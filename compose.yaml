@@ -1,0 +1,68 @@
+# Dev stack (D14). `docker compose up -d` boots everything.
+# Prod: docker compose -f compose.yaml -f compose.prod.yaml up -d
+
+name: petshop
+
+services:
+  db:
+    image: timescale/timescaledb:2.31.0-pg17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-petshop}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-petshop}
+      POSTGRES_DB: ${POSTGRES_DB:-petshop}
+      TZ: UTC
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: [db-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: { context: ./backend, target: dev }
+    env_file: [{ path: .env, required: false }]
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-petshop}:${POSTGRES_PASSWORD:-petshop}@db:5432/${POSTGRES_DB:-petshop}
+      CORS_ORIGINS: '["http://localhost:3000"]'
+    # Dev only: migrate on start. Prod runs `alembic upgrade head` as a deploy step.
+    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: [./backend/app:/app/app, ./backend/alembic:/app/alembic, ./backend/tests:/app/tests]
+    depends_on: { db: { condition: service_healthy } }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/api/v1/health').status==200 else 1)"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  worker:
+    build: { context: ./backend, target: dev }
+    env_file: [{ path: .env, required: false }]
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-petshop}:${POSTGRES_PASSWORD:-petshop}@db:5432/${POSTGRES_DB:-petshop}
+    command: python -m app.worker.main
+    volumes: [./backend/app:/app/app]
+    depends_on: { backend: { condition: service_healthy } }
+
+  frontend:
+    build: { context: ./frontend, target: dev }
+    environment:
+      API_PROXY_TARGET: http://backend:8000  # browser /api → Vite proxy → backend
+      API_INTERNAL_URL: http://backend:8000  # SSR loaders → backend directly
+    ports: ["127.0.0.1:3000:3000"]
+    volumes: [./frontend/app:/app/app, ./frontend/public:/app/public]
+    depends_on: { backend: { condition: service_started } }
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-petshop}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-petshop-dev-secret}
+    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
+    volumes: [minio-data:/data]
+
+volumes:
+  db-data:
+  minio-data:

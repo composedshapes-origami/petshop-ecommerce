@@ -1,0 +1,67 @@
+import { Link, NavLink } from "react-router";
+
+import { t } from "~/i18n/id";
+import { selectGuestCartCount, useGuestCart } from "~/stores/guestCart";
+
+// M0 placeholder for V3. In M3 the items come from the `header` menu (A13), rendered
+// server-side with usednd-menu's buildTree() (D19).
+const NAV = [
+  { to: "/", label: t.nav.home },
+  { to: "/anjing", label: t.nav.dog },
+  { to: "/kucing", label: t.nav.cat },
+  { to: "/blog", label: t.nav.blog },
+  { to: "/kontak", label: t.nav.contact },
+] as const;
+
+export function SiteHeader() {
+  const count = useGuestCart(selectGuestCartCount);
+  return (
+    <header className="sticky top-0 z-40 border-b border-navy-900/10 bg-white/95 backdrop-blur">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4">
+        <Link to="/" className="font-display text-2xl font-bold text-navy-900">
+          {t.brand}
+        </Link>
+        <nav aria-label="Utama" className="hidden flex-1 md:block">
+          <ul className="flex gap-6">
+            {NAV.map((item) => (
+              <li key={item.to}>
+                <NavLink
+                  to={item.to}
+                  end
+                  className={({ isActive }) =>
+                    `font-medium ${isActive ? "text-navy-900" : "text-navy-700 hover:text-navy-900"}`
+                  }
+                >
+                  {item.label}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <Link
+          to="/keranjang"
+          className="relative ml-auto inline-flex size-11 items-center justify-center rounded-full hover:bg-card"
+          aria-label={`${t.nav.cart} (${count})`}
+        >
+          <svg
+            aria-hidden
+            viewBox="0 0 24 24"
+            className="size-6 fill-none stroke-navy-900 stroke-2"
+          >
+            <path d="M3 4h2l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L20 8H6" />
+            <circle cx="9" cy="20" r="1.5" />
+            <circle cx="17" cy="20" r="1.5" />
+          </svg>
+          {count > 0 ? (
+            <span
+              data-testid="cart-count"
+              className="absolute -top-0.5 -right-0.5 min-w-5 rounded-full bg-red-600 px-1 text-center text-xs leading-5 font-semibold text-white"
+            >
+              {count}
+            </span>
+          ) : null}
+        </Link>
+      </div>
+    </header>
+  );
+}

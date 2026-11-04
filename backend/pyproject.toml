@@ -1,0 +1,55 @@
+[project]
+name = "petshop-backend"
+version = "0.1.0"
+description = "Petshop e-commerce API (FastAPI + SQLModel + TimescaleDB)"
+requires-python = ">=3.14"
+dependencies = [
+  "fastapi>=0.120",
+  "uvicorn[standard]>=0.38",
+  "pydantic>=2.12",
+  "pydantic-settings>=2.11",
+  "sqlmodel>=0.0.27",
+  "sqlalchemy[asyncio]>=2.0.44",
+  "asyncpg>=0.30",
+  "alembic>=1.17",
+  "apscheduler>=3.11,<4",
+  "httpx>=0.28",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8.4",
+  "pytest-asyncio>=1.2",
+  "ruff>=0.14",
+  "pyright>=1.1.407",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "ASYNC", "S", "RUF"]
+ignore = ["S101"] # assert is fine in tests
+
+[tool.ruff.lint.per-file-ignores]
+"alembic/versions/*" = ["E501"]
+
+[tool.pyright]
+pythonVersion = "3.14"
+typeCheckingMode = "strict"
+include = ["app", "tests"]
+reportMissingTypeStubs = false
+reportUnknownMemberType = false # SQLModel/SQLAlchemy stubs are partial
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+testpaths = ["tests"]
+markers = [
+  "db: needs a running TimescaleDB (DATABASE_URL)",
+  "sandbox: calls real Midtrans/RajaOngkir sandboxes",
+]

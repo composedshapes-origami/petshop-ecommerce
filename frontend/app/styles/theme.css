@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens (requirements V1, V2; D13).
+ * Hex values were sampled from the Petly reference screenshots and are
+ * placeholders until the client's brand guide arrives. Change them here only;
+ * components must never hard-code colours.
+ */
+@theme {
+  --color-navy-950: #061f33;
+  --color-navy-900: #0a2e4a;
+  --color-navy-700: #1d4a6e;
+  --color-sun-400: #ffd100;
+  --color-sun-500: #f2c200;
+  --color-aqua-100: #d4f5f7;
+  --color-aqua-300: #9be6ee;
+  --color-card: #eef5fd;
+  --color-lavender: #ede3fb;
+  --color-sage: #e5eed3;
+  --color-ink: #0a2e4a;
+  --color-muted: #4b6378;
+
+  --font-display: "Fredoka", ui-rounded, system-ui, sans-serif;
+  --font-sans: "Jost", ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: 1rem;
+}
+
+@layer base {
+  html {
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+}
+
+/* Inner-page hero: aqua gradient with a wave bottom edge (V4). */
+@utility hero-wave {
+  background: linear-gradient(120deg, var(--color-aqua-100), var(--color-aqua-300));
+  clip-path: ellipse(140% 100% at 40% 0%);
+}

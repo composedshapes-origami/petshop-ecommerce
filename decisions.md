@@ -1,0 +1,180 @@
+# Petshop E-commerce: decisions
+
+Every decision that shapes the build, with the reason for it. Newest entries go last. When a decision changes, add a new entry that names the one it replaces; don't edit old entries.
+
+**Status values:** *Accepted* (in effect), *Pending* (waiting on Iwan or the client), *Superseded* (replaced by a later entry).
+
+---
+
+### D1 · React 19, not "React 20" — Accepted, 2026-11-04 (Iwan confirmed)
+- **Decision:** use React **19.x**, the current major. Use Node **24 LTS** for the SSR runtime and tooling, and Bun as the package manager and script runner.
+- **Why:** the stack list said "React.js 20". There's no React 20 release to target. It may have meant Node 20, but Node 20 hit end-of-life in April 2026, so use Node 24.
+- **Confirmed:** Iwan accepted React 19 on 2026-11-04.
+
+### D2 · React Router v7 in framework mode with SSR for public pages — Accepted, 2026-11-04 (Iwan confirmed)
+- **Decision:** use React Router v7 **framework mode** (Vite plugin).
+  - Public storefront routes are server-rendered so search engines get full HTML.
+  - Cart, checkout, account and `/admin` routes are client-rendered (`clientLoader` and React Query only).
+- **Why:**
+  - SEO is a hard requirement (M1).
+  - A plain SPA serves an empty `<div>` to crawlers and to link previews on WhatsApp and Facebook. Product pages shared on WhatsApp are a big part of how Indonesian shops sell.
+  - Framework mode is still React Router, so it keeps item 3 of the stack.
+- **Cost:** the frontend container runs a Node server instead of static files behind nginx.
+- **Alternative:** plain SPA + prerendering. It's cheaper but stale for prices and stock. Rejected.
+
+### D3 · API client generated with `swagger-typescript-api` — Accepted, 2026-11-04
+- **Decision:** FastAPI's `/openapi.json` is the contract. `swagger-typescript-api` generates `frontend/app/api/generated/` from it; `bun run api:gen` regenerates it. Never hand-edit generated files.
+- **How:**
+  - FastAPI uses a custom `generate_unique_id_function` so operation names are stable and readable (`products_list`, `cart_merge`) instead of `list_products_api_v1_products_get`.
+  - React Query hooks live in `frontend/app/api/queries/` and wrap the generated client.
+  - A CI check fails if the generated client is out of date with the backend schema.
+
+### D4 · React Query owns server state, Zustand owns client state — Accepted, 2026-11-04
+- **Decision:**
+  - **TanStack Query** for everything that comes from the API (products, server cart, orders, admin lists).
+  - **Zustand** only for state that lives in the browser: the guest cart (D7), the guest wishlist, UI state (drawers, search overlay, filters drafts), and auth session flags.
+- **Rule:** never copy API data into a Zustand store. If it came from the server, read it through a query.
+
+### D5 · TimescaleDB: plain tables for transactions, hypertables for time series — Accepted, 2026-11-04
+- **Decision:** TimescaleDB is Postgres, so all transactional data (users, products, variants, carts, orders, vouchers) lives in **regular tables** with normal foreign keys. **Hypertables** are used only for append-only, time-ordered data:
+  - `sales_events`: one row per order item when an order becomes `paid`, and a negative row on refund. **Continuous aggregates** (`sales_daily`, `sales_by_variant_daily`) feed the reports (A8, A9).
+  - `stock_movements` (R4)
+  - `order_status_events` (R18)
+  - `payment_notifications` (raw Midtrans webhook log, A5)
+- **Why:**
+  - It uses the database the stack asks for where it actually helps: fast date-range reports without hand-written rollups.
+  - Hypertables are leaf tables (nothing points *to* them), which avoids hypertable foreign-key limits.
+- **How:** hypertables and continuous aggregates are created in Alembic migrations with `op.execute(...)`, since autogenerate can't see them.
+
+### D6 · UUIDv7 primary keys, generated in the app — Accepted, 2026-11-04
+- **Decision:** every primary key is a UUID **v7** stored as the Postgres `uuid` type. It's generated in Python (`uuid.uuid7()`, stdlib since Python 3.14) through one helper, `app.core.ids.new_id()`, used as the `default_factory` on every SQLModel table.
+- **Why:**
+  - Time-ordered IDs keep B-tree inserts sequential, so they're fast and the index stays small.
+  - They're safe to show in URLs and don't reveal how many orders exist.
+  - Generating them in the app means the ID is known before the insert, which makes outbox rows and related inserts easier, and it doesn't depend on the Postgres version.
+- **Exception:** customers see a separate human-readable **order number**, `PS-YYMMDD-XXXX`, and Midtrans gets it as `order_id`. The UUID stays internal.
+- **Known trade-off:** a UUIDv7 reveals its creation time. That's fine for this shop.
+
+### D7 · Guest cart in the browser, merged into the server cart on login — Accepted, 2026-11-04
+- **Decision:**
+  - **Guests:** the cart is a Zustand store persisted to `localStorage` as `{ variantId, qty }[]`. Prices and stock are always fetched fresh from `POST /cart/preview`, never stored.
+  - **Logged-in customers:** the cart lives on the server (`carts`, `cart_items`), read through React Query.
+  - **On login or register:** the frontend calls `POST /cart/merge` with the local items. The server adds quantities (capped at stock, skips inactive variants) and returns the merged cart with a list of any adjustments. The local cart is then cleared, and the user is sent to `next` (usually `/checkout`).
+  - **Checkout requires login** (R12).
+- **Why:**
+  - No anonymous rows piling up in the database.
+  - Works without cookies across subdomains.
+  - The merge is one well-tested endpoint.
+- **Rejected:** a server cart keyed by an anonymous cookie. It's more moving parts, and its one benefit (abandoned-cart emails for guests) isn't needed because guests have no email address.
+
+### D8 · Midtrans Snap with three methods — Accepted, 2026-11-04
+- **Decision:** use **Snap**, not the Core API, with `enabled_payments` limited to credit card, QRIS and the VAs (BCA, BNI, BRI, Mandiri bill/echannel, Permata).
+  - Check the exact Snap method codes against the current Midtrans docs when building. QRIS is `other_qris` in Snap at the time of writing.
+  - Credit card always uses 3DS.
+- **Why:** Snap handles 3DS, card data (PCI scope stays with Midtrans) and the VA instruction screens. Building that with the Core API would take weeks and add risk.
+- **Rules:**
+  - Only the webhook changes order status. It checks `signature_key = SHA512(order_id + status_code + gross_amount + server_key)` and re-checks with the Status API.
+  - The handler is idempotent.
+  - `expiry` is set per method (D9).
+
+### D9 · Reserve stock when the order is created — Accepted, 2026-11-04
+- **Decision:**
+  - Creating an order locks the variant rows (`SELECT … FOR UPDATE`, in a fixed ID order to avoid deadlocks), checks stock, decrements it, and writes `stock_movements(reason='reserve')`, all in one transaction.
+  - If payment expires, fails or is cancelled, the stock is released with a `release` movement.
+  - A worker job expires unpaid orders past their window as a backstop for missed webhooks.
+- **Why:** two people buying the last pack of treats must not both succeed. Reserving at payment time instead would let a paid order fail for lack of stock.
+
+### D10 · RajaOngkir behind a `ShippingProvider` interface — Accepted, 2026-11-04
+- **Decision:**
+  - All shipping calls go through `app.integrations.shipping.ShippingProvider` (`destinations()`, `rates()`, `track()`). `RajaOngkirProvider` is the only implementation for now.
+  - The courier service → tier mapping (`sameday`, `nextday`, `regular`, `cargo`) is config, not code.
+- **Why:**
+  - RajaOngkir moved to the Komerce platform in 2025 with a new API and keys. The interface keeps any future change contained, and makes Biteship a drop-in if the client switches.
+  - The service codes that fall in each tier change by courier and plan.
+- **Limitation (tell the client):** RajaOngkir quotes rates and tracks waybills. It does **not** book courier pickups. The client ships as they do today and the admin enters the resi (R17). Automatic pickup booking needs Biteship or Komship (P2).
+
+### D11 · Email marketing provider — Pending (client), 2026-11-04
+- **Options:** Brevo (free for 300 emails a day, also handles transactional email) or Mailchimp.
+- **Leaning:** Brevo, so one account covers order emails (R19) and newsletters (M8).
+
+### D12 · Petly template is a visual reference only — Accepted, 2026-11-04
+- **Decision:** the screenshots guide layout and mood. All components are built from scratch in Tailwind. No template HTML, CSS, images, logo or text is copied.
+- **Why:**
+  - The template is a commercial theme. Copying it without a license is a legal risk handed to the client.
+  - Its markup wouldn't fit React components anyway.
+  - The client's brand replaces Petly's.
+- **If the client wants the exact template:** they buy the license and we port it. That's quoted separately.
+
+### D13 · Tailwind CSS v4 for styling — Accepted, 2026-11-04
+- **Decision:** Tailwind v4 with design tokens (colors, radii, fonts from requirements V1–V2) defined once in `app/styles/theme.css` via `@theme`. Use headless Radix primitives only where accessibility is hard to get right (dialog, dropdown, popover, tabs, accordion).
+- **Why:**
+  - Styling wasn't in the stack list, so pick the one Iwan already ships with (usednd-menu uses Tailwind v4).
+  - Tokens make the client's rebrand a one-file change.
+
+### D14 · Docker Compose layout — Accepted, 2026-11-04
+- **Decision:** one `compose.yaml` for dev, plus `compose.prod.yaml` as an overlay. Services:
+
+  | Service | Image / build | Role |
+  |---|---|---|
+  | `db` | `timescale/timescaledb:latest-pg17` (pin the exact tag) | Database, named volume |
+  | `backend` | `./backend` (Python 3.14, uvicorn) | API on `:8000`. Runs `alembic upgrade head` on start in dev only |
+  | `worker` | same image as backend, different command | Scheduled jobs (expire orders, refresh aggregates, send outbox emails) |
+  | `frontend` | `./frontend` (Node 24) | React Router SSR server on `:3000` |
+  | `minio` | `minio/minio` (dev only) | S3-compatible image storage |
+  | `proxy` | `caddy` (prod) | HTTPS (automatic Let's Encrypt), routes `/api` → backend and everything else → frontend |
+  | `backup` | small image with `pg_dump` + `rclone` (prod) | Nightly dump to off-site storage (N4) |
+
+- **Why:**
+  - One command boots everything (handover requirement N8).
+  - The worker shares the backend image, so there's nothing extra to maintain.
+  - There's no Redis. Jobs use APScheduler, and emails use an outbox table polled every 30 s, which is reliable enough at this size without another service.
+
+### D15 · Backend runtime and tooling — Accepted, 2026-11-04
+- **Decision:**
+  - Python 3.14 (stdlib `uuid7`, D6), managed with **uv**.
+  - Async FastAPI with async SQLAlchemy 2 over `asyncpg`.
+  - SQLModel for table models and Pydantic v2 for request and response schemas.
+  - Alembic for migrations.
+  - Ruff for lint and format, Pyright strict for types, pytest for tests.
+- **Why:** it's the stack Iwan listed, plus the standard tools that go with it.
+
+### D16 · Money is an integer number of rupiah — Accepted, 2026-11-04
+- **Decision:** every amount is a `BIGINT` of whole rupiah, and an `int` in Python and a `number` in TypeScript. Never use float or decimal math in the app. Percentage discounts round **down** to the rupiah.
+- **Why:** IDR has no minor unit in practice, and Midtrans `gross_amount` must be an integer that exactly equals the sum of `item_details`.
+
+### D17 · Auth: short JWT plus a rotating refresh cookie — Accepted, 2026-11-04
+- **Decision:**
+  - Login returns a 15-minute access token in the response body (kept in memory on the client) and sets a 30-day refresh token in an httpOnly, Secure, SameSite=Lax cookie scoped to `/api/v1/auth`.
+  - Refresh tokens rotate on each use and are stored hashed, so a reused token revokes the whole family.
+  - Passwords use Argon2id.
+- **Why:** no tokens in `localStorage` where XSS could read them, and it still works with SSR and the generated client.
+
+### D18 · Images in S3-compatible storage, resized on upload — Accepted, 2026-11-04
+- **Decision:** admin uploads go to the backend, which uses Pillow to create WebP versions at 400, 800 and 1600 px wide and stores them in an S3-compatible bucket (MinIO in dev; Cloudflare R2 or a local provider in prod). The database stores only the keys.
+- **Why:** fast images for N1, a stateless API for N5, and backups that don't depend on the server's disk.
+
+### D19 · usednd-menu for the Menu Builder, Roles & Permissions and the admin sidebar — Accepted, 2026-11-04
+- **Decision:** use Iwan's `usednd-menu` library for A13 (tree editor), A14 (RBAC table) and the admin sidebar (production `sidebar` with `visibleRoles`).
+  - Menus are stored as the library's flat JSON in `menus(key, items jsonb, updated_at)`.
+  - Node IDs are UUIDv7 via `generateId`.
+- **Not used for the storefront header and footer.** Those are our own Tailwind components, server-rendered from the same JSON with `buildTree()`, because:
+  - They must be server-rendered for SEO (D2).
+  - They must match the brand design (V3, V5).
+  - The library's Bootstrap-style navbar would add its CSS to every public page.
+- **Install:** the packed `.tgz` is vendored in `frontend/vendor/` and installed with `file:`. The library repo is private and not on npm, and the client must receive all source (N8). The library is MIT-licensed, so shipping it inside the client's repo is fine.
+- **Why:**
+  - It's already built and tested (drag and drop with mouse, touch and keyboard, plus the RBAC model).
+  - Building a second editor would waste the timeline.
+- **Watch:**
+  - Its React peer range was an exact `19.3.1`. That was loosened to `^19.0.0` on 2026-11-04 (usednd-menu D37). Vendor a tarball packed after that change.
+  - It hasn't been tested on real phones yet. Admins use desktops mostly, so the risk is low.
+
+### D20 · RBAC grants are enforced by the API, not just the sidebar — Accepted, 2026-11-04
+- **Decision:**
+  - Tables: `roles(id, name, is_system)`, `user_roles(user_id, role_id)`, `role_menu_permissions(role_id, node_id)`.
+  - Each `admin` menu node's URL maps to a permission section (`/admin/orders` → `orders`), with the section list kept in `app.core.permissions.SECTIONS`.
+  - Every admin router depends on `require_permission(section)`. It loads the user's roles and the granted node IDs, cached per request, and returns 403 if none grants that section.
+  - The `admin` system role skips the check and can't be edited or deleted.
+- **Why:** the usednd-menu table only controls what's shown. A staff member who types `/api/v1/admin/vouchers` must still be refused.
+- **Consequence:** deleting a menu node in A13 revokes that section for every role except `admin`. The Menu Builder warns before deleting a node that has grants.
+- **Replaces:** the fixed "Staff" role that requirements had listed as P2.

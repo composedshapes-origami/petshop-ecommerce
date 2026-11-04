@@ -1,0 +1,205 @@
+# Petshop E-commerce: requirements
+
+What we're building, as numbered requirements. `CLAUDE.md` covers the stack and rules, `decisions.md` covers why, and `project_status.md` tracks progress. Every requirement has an ID so commits, tests and status can point to it.
+
+**Source:** the client's Website Development Brief (sections 1–10) plus Iwan's stack list, both from 2026-11-04.
+**Visual reference:** the "Petly" template screenshots in `docs/design-references/` (see V1–V6).
+
+---
+
+## 1. Business goals
+
+The client sells snacks, treats and supplies for dogs and cats. The site has to:
+
+- **G1** build brand identity and credibility
+- **G2** sell direct, with no marketplace in between
+- **G3** reduce dependence on Shopee and Tokopedia
+- **G4** build a customer database the client owns
+- **G5** drive repeat orders
+
+When a feature trade-off comes up, pick the option that serves G2 and G5. Fewer checkout steps beats more homepage sections.
+
+## 2. Users
+
+| Role | Can do |
+|---|---|
+| **Guest** | Browse, search, filter, read the blog, add to cart, add to a local wishlist. Must log in or register to check out (R12). |
+| **Customer** | Everything a guest can, plus checkout, pay, track orders, see order history, manage addresses, review purchased products, keep a server-side wishlist. |
+| **Admin** | Everything in the admin dashboard (section 6). |
+| **Staff roles** | Custom roles the admin creates (for example "Gudang" or "CS"). Each one sees and can use only the admin sections ticked for it in Roles & Permissions (A14). |
+
+## 3. Storefront pages
+
+Language: Bahasa Indonesia by default. Currency: IDR shown as `Rp 125.000`, with no decimals.
+
+| ID | Page | Route | Reference | Notes |
+|---|---|---|---|---|
+| P1 | Homepage | `/` | `14-home-variant-b`, `08-home-variant-a` | See section 8 for the sections |
+| P2 | Shop / catalog | `/shop` | `13-shop-list-filters`, `09-collections-grid` | Grid/list toggle, filters, sorting, pagination |
+| P3 | Product detail | `/produk/:slug` | `12-product-detail` | Gallery, variants, stock, reviews tab, related products |
+| P4 | Dog category | `/anjing` | `09-collections-grid` | Shop page pre-filtered to `pet_type=dog` |
+| P5 | Cat category | `/kucing` | `09-collections-grid` | Shop page pre-filtered to `pet_type=cat` |
+| P6 | Cart | `/keranjang` | `15-cart` | Works for guests (R12) |
+| P7 | Checkout | `/checkout` | `10-checkout` | Login required. Indonesian address form, not the template's |
+| P8 | Payment | `/checkout/bayar/:orderId` | (none) | Midtrans Snap. Pending, success and failure states |
+| P9 | My account | `/akun` | `01-login` style | Profile, addresses, password |
+| P10 | Order history | `/akun/pesanan`, `/akun/pesanan/:id` | `15-cart` table style | Status timeline and tracking |
+| P11 | About us | `/tentang-kami` | `11-about` | |
+| P12 | Contact us | `/kontak` | `04-contact` | Form, WhatsApp button, Google Maps embed of the client's address |
+| P13 | FAQ | `/faq` | (none) | Accordion, managed from admin |
+| P14 | Shipping & return policy | `/kebijakan-pengiriman` | (none) | Static page managed from admin |
+| P15 | Blog list and article | `/blog`, `/blog/:slug` | `06-blog-list`, `05-blog-detail` | Categories, tags, share buttons |
+| P16 | Wishlist | `/wishlist` | `03-wishlist` | |
+| P17 | Login, register, forgot/reset password | `/masuk`, `/daftar`, `/lupa-password` | `01-login` | Google login is P2 |
+| P18 | 404 | `*` | `07-404` | |
+| P19 | Search overlay | (overlay) | `02-search-overlay` | Opened from the header search icon |
+
+## 4. Product and catalog
+
+- **R1 Products.** Name, slug, description (rich text), short description, brand, category, `pet_type` (`dog` / `cat` / `both`), tags, images (up to 8, the first is the cover), weight in grams per variant (for shipping), SEO title and meta description, active/draft.
+- **R2 Variants.** Every product has one or more variants: size or weight (for example 100 g / 500 g / 1 kg) and/or flavour. Each variant has its own SKU, price, compare-at price (shows the "Sale" or "-20%" badge), stock, weight and image. A product with no options still has one default variant.
+- **R3 Categories.** Two levels at most, for example Makanan → Treats. A category can be tied to a pet type.
+- **R4 Stock.** Tracked per variant. Every change is written to a `stock_movements` log with the reason (sale, restock, adjustment, return, cancel). Stock is **reserved when an order is created** and **released if payment expires or fails** (see decision D9). Out-of-stock variants show but can't be added to the cart. Admins get a low-stock alert at a threshold set per variant.
+- **R5 Catalog browsing.** Filters for category, pet type, price range, brand, in stock and on sale. Sorting by newest, price ascending/descending, best-selling and top-rated. Search by name, SKU and tag. Results are paginated, with page and filters in the URL so they're shareable and work for SEO.
+- **R6 Reviews and ratings.** 1–5 stars plus text and optional photos. Only customers with a **delivered** order containing the product can review it, once per order item. Admins can hide reviews. The product shows the average rating and review count.
+- **R7 Wishlist.** Guests' wishlists are kept in local storage and merged into the server wishlist on login.
+
+## 5. Cart, checkout, payment, shipping
+
+- **R8 Cart.** Add, change quantity and remove. Price and stock are re-checked against the server on every cart view and at checkout. Show a message if a price changed or an item ran out.
+- **R12 Guest cart → login → checkout.** Guests can fill a cart without an account. Pressing "Checkout" while logged out sends them to login/register with `?next=/checkout`. After login, the guest cart **merges** into the server cart (quantities add up, capped at stock) and they land back on checkout with nothing lost. Details are in D7.
+- **R13 Checkout.** Steps on one page:
+  1. Shipping address: saved address or a new one. Fields: recipient, phone (+62), province → city → district picked from RajaOngkir, postal code, street, notes. "Save to my addresses" checkbox.
+  2. Shipping option (R16).
+  3. Voucher code (R14).
+  4. Summary: subtotal, discount, shipping, total.
+  5. "Bayar Sekarang" creates the order and opens payment.
+- **R14 Vouchers and discounts.** Types: percentage (with a max cap), fixed amount, and free shipping (with a max cap). Rules: minimum spend, start and end date, total usage limit, per-customer limit, limit to categories or products, first-order-only. One voucher per order. Product-level sale prices come from compare-at price (R2) and stack with a voucher.
+- **R15 Payment (Midtrans).** Methods are **QRIS**, **credit card** (3DS) and **virtual account** (BCA, BNI, BRI, Mandiri, Permata). Use Snap and limit `enabled_payments` to those methods.
+  - Payment window: 24 hours for VA, 15 minutes for QRIS. Then the order expires and stock is released.
+  - Order status is driven **only by the Midtrans HTTP notification webhook**. It's verified by `signature_key` and re-checked with the Midtrans Status API. The redirect back from Snap is never trusted.
+  - The webhook is idempotent: the same notification twice changes nothing.
+- **R16 Shipping (RajaOngkir).** Live shipping cost from the store's origin to the customer's district, by total cart weight. Options are grouped into four tiers that the customer picks from:
+
+  | Tier | Label | Example courier services *(map in config, confirm with RajaOngkir's live list)* |
+  |---|---|---|
+  | `sameday` | Sampai hari ini | Courier same-day services where the origin/destination supports it |
+  | `nextday` | Besok sampai | JNE YES, SiCepat BEST, J&T Next Day class |
+  | `regular` | Reguler | JNE REG, SiCepat REG, J&T EZ, POS Reguler |
+  | `cargo` | Kargo (berat) | JNE JTR, SiCepat GOKIL, J&T Cargo |
+
+  - Each tier shows its available courier services with price and ETA. Hide a tier when nothing is available for that route.
+  - Show `cargo` only when the cart is ≥ 10 kg (configurable).
+  - Cache rate lookups for 6 hours per origin, destination, weight bucket and courier.
+- **R17 Order tracking.** The admin enters the waybill (resi) number when shipping. The customer's order page shows status plus courier tracking from the RajaOngkir waybill API, refreshed when opened and cached for 1 hour.
+- **R18 Order statuses:** `pending_payment` → `paid` → `processing` → `shipped` → `delivered` → `completed`, plus `cancelled`, `expired` and `refunded`. Every change is logged with who made it and when.
+- **R19 Order notifications.**
+  - Email to the customer on order created, paid, shipped (with resi) and delivered.
+  - Email plus an admin-dashboard badge to the admin on a new paid order.
+  - WhatsApp notifications are P2 (they need the WhatsApp Business API, which costs extra). P1 is a click-to-chat link with the order number filled in.
+
+## 6. Admin dashboard (`/admin`)
+
+Separate route tree with an admin-only layout. Reuses the same API with admin scopes.
+
+- **A1 Products:** list with search and filters, create/edit with variants, image upload with drag-to-reorder, bulk activate/deactivate, duplicate.
+- **A2 Categories:** CRUD, ordering, pet type.
+- **A3 Inventory:** stock per variant, quick edit, restock with a note, movement history, low-stock list.
+- **A4 Orders:** list filtered by status, date and payment method; order detail; change status; enter resi; print packing slip and shipping label data; cancel and refund (refund is marked manually and the Midtrans refund is done in its dashboard).
+- **A5 Payments:** list of Midtrans transactions with status, method, amount and a raw notification log per order.
+- **A6 Customers:** list, detail (orders, total spend, last order date), search, CSV/Excel export.
+- **A7 Vouchers:** CRUD for R14 with usage stats.
+- **A8 Sales reports:** revenue, order count and average order value by day, week and month, with a date range picker. Chart plus table. Built on TimescaleDB continuous aggregates (D5).
+- **A9 Best sellers:** top products and variants by quantity and by revenue for a date range.
+- **A10 Excel export:** `.xlsx` export for orders, customers, products/stock, sales reports and best sellers, with the current filters applied.
+- **A11 Content:** homepage banners (image, link, schedule), blog posts (rich text, cover, category, tags, SEO fields), FAQ entries, static pages (About, Shipping & Return), store settings (store name, origin address, WhatsApp number, social links, tracking IDs).
+- **A13 Menu Builder** (`/admin/menus/:menuKey`, built with usednd-menu's tree editor). Covers three menus: `header` (storefront main nav, 2 levels), `footer` (link groups, 2 levels) and `admin` (dashboard sidebar).
+  - Drag to reorder and nest, plus Add New, Edit and Delete for text, URL and icon.
+  - Changes save automatically. The storefront picks them up on the next page load.
+- **A14 Roles & Permissions** (`/admin/roles`, built with usednd-menu's RBAC table).
+  - Create, rename and delete roles, and assign roles to staff users.
+  - The matrix has a row for each `admin` menu item and a column for each role, with tri-state "tick all" per role.
+  - The admin sidebar shows each user only their sections, and the **API refuses** any section the user's roles don't grant.
+  - The built-in `admin` role always has full access and is locked.
+- **A12 Dashboard home:** today's and this month's revenue, orders waiting to be processed, low-stock count, a 30-day sales chart.
+
+## 7. Marketing and SEO
+
+- **M1 SEO.** Server-rendered public pages (D2). Unique `<title>` and meta description, canonical URLs, Open Graph and Twitter cards, JSON-LD (`Product` with offers and aggregateRating, `BreadcrumbList`, `Article`, `Organization`), `sitemap.xml` generated from the database, `robots.txt`, clean Indonesian slugs.
+- **M2 Google Analytics 4** with the e-commerce events `view_item`, `add_to_cart`, `begin_checkout`, `add_payment_info` and `purchase`. `purchase` fires server-confirmed: only when the order page loads with status `paid`.
+- **M3 Google Search Console:** verification via a meta tag set in admin settings, and the sitemap submitted.
+- **M4 Meta Pixel** with the matching standard events (ViewContent, AddToCart, InitiateCheckout, Purchase). Conversions API is P2.
+- **M5 WhatsApp:** a floating chat button on every page, a button on product pages with the product prefilled, and a contact page link.
+- **M6 Instagram:** homepage gallery section (`14-home-variant-b`, "Happy Pets Gallery") from the client's feed, with links to the posts. Use the Instagram Graph API if the client has a Business account, otherwise images curated in admin.
+- **M7 Promo banners:** homepage hero slider and the "Up to 30% OFF" style promo block, both managed in A11.
+- **M8 Email marketing:** newsletter signup (footer and homepage) synced to Brevo or Mailchimp (client's choice, D11). Customers who register get an opt-in checkbox.
+
+## 8. Design (from the reference screenshots)
+
+The screenshots are the **Petly** HTML template. Use them for layout, spacing, components and mood only. **Don't copy its logo, name, text, photos or icons.** The client's brand replaces all of it (D12).
+
+- **V1 Look.** Clean and friendly with rounded shapes:
+  - Navy primary `#0A2E4A` (headings, buttons, footer).
+  - Sunflower yellow accent `#FFD100` (CTAs, active pagination, badges).
+  - Hero with an aqua gradient (`#D4F5F7` → `#9BE6EE`), a wave bottom edge and faint paw prints.
+  - Cards on pale blue `#EEF5FD`.
+  - Soft section tints: lavender `#EDE3FB`, sage `#E5EED3`.
+  - Corner radius 12–16 px on cards and full pills on buttons.
+  - Hex values are sampled from the screenshots. Final values come from the client's brand.
+- **V2 Type.** Rounded heavy display font for headings (Fredoka-like, weight 700) and a clean geometric sans for body text (Jost-like). Load from Google Fonts or self-host. Pick final fonts with the client.
+- **V3 Header:** logo, main nav with dropdowns (default items Home, Tentang Kami, Belanja, Blog, Kontak; editable in A13), language switch (P2), search, account, wishlist, and cart with a count badge. Sticky. On mobile it becomes a hamburger plus cart icon.
+- **V4 Inner page hero:** big centered title, breadcrumb, aqua gradient with a wave (every inner screenshot).
+- **V5 Footer:** dark navy with a faint pet photo overlay. Tagline, logo, social icons, address, email, WhatsApp, and Terms/Privacy/Cookie links. **Drop the "Download For" app-store buttons** since there's no app.
+- **V6 Homepage sections**, in this order (from `14-home-variant-b`, trimmed to scope):
+  1. Hero with headline, CTA and pet photo
+  2. Pet categories: **Anjing and Kucing only**, not the template's birds, fish, hamster and rabbit, plus product-type chips (Treats, Snack, Makanan, Aksesoris)
+  3. Featured products
+  4. Promo banner ("Up to 30% OFF" block)
+  5. "Why choose us" (4 cards, rewritten for products: Original, Fast shipping, Secure payment, Responsive CS)
+  6. Customer reviews carousel (pulled from real R6 reviews)
+  7. Instagram gallery (M6)
+  8. Newsletter signup (M8)
+  9. Latest blog posts (3 cards)
+
+  **Out of scope from the template:** grooming, vet, adoption, events, community and app-download sections. The client sells products only.
+- **V7 Mobile-first.** Design at 375 px first, then 768 and 1280. Tap targets ≥ 44 px. A sticky "Add to cart" bar on mobile product pages. Checkout fits on a phone without sideways scrolling.
+
+## 9. Non-functional
+
+- **N1 Speed.** Lighthouse mobile ≥ 90 for Performance, SEO, Accessibility and Best Practices on Home, Shop and Product. LCP < 2.5 s on 4G. Images are served as WebP/AVIF, resized, and lazy-loaded below the fold.
+- **N2 Security.**
+  - HTTPS only (Let's Encrypt via the reverse proxy).
+  - Passwords hashed with Argon2id.
+  - JWT access token (15 min) plus a rotating refresh token in an httpOnly, Secure, SameSite=Lax cookie.
+  - Rate limits on login, register, forgot-password and voucher check.
+  - Input validated by Pydantic.
+  - Parameterized SQL only, through SQLModel/SQLAlchemy.
+  - Admin routes check the role on the server.
+  - Secrets live only in env vars, never in the repo.
+  - CORS is limited to the site's own origin.
+- **N3 Accessibility:** WCAG 2.2 AA contrast, keyboard navigation, labels on every input, alt text required on product images in admin.
+- **N4 Backups.** Daily `pg_dump` (TimescaleDB-aware) at 02:00 WIB, 14 daily + 8 weekly kept, copied off the server to S3-compatible storage. Uploaded images are backed up the same way. The restore steps are written down in the docs and tested once before launch.
+- **N5 Scalability:** stateless API (any number of replicas), images in S3-compatible storage, not local disk. Indexes on every filter/sort column.
+- **N6 Observability:** structured JSON logs, a request ID on every request, a `/health` endpoint, error tracking (Sentry, free tier).
+- **N7 Time.** Store everything in UTC and show it in `Asia/Jakarta` (WIB).
+- **N8 Handover.** Source code in a Git repo owned by the client, database access, domain/hosting/Midtrans/RajaOngkir accounts in the client's name, `README` that boots everything with `docker compose up`, an admin user manual (Bahasa Indonesia, with screenshots), a maintenance runbook (deploy, backup, restore, rotate keys), and a 1–2 hour training session.
+
+## 10. Deliverables (from brief section 9)
+
+Live website · admin dashboard · source code · database access · domain and hosting access · documentation and user manual · tested and bug-fixed build · admin training · 3-month warranty after launch.
+
+## 11. Priorities
+
+- **P1 (launch):** everything above unless marked P2.
+- **P2 (after launch, quoted separately):** Google/Facebook login, WhatsApp Business API notifications, Meta Conversions API, English language, Shopee/Tokopedia stock sync, abandoned-cart emails.
+
+## 12. Open questions for the client
+
+1. Store origin address (district) for shipping cost. One warehouse or several?
+2. How many products and variants at launch? Who uploads them, and is there a spreadsheet to import?
+3. Will they keep selling on Shopee/Tokopedia? If yes, do they need stock synced (P2)?
+4. Brevo or Mailchimp for email marketing?
+5. Instagram Business account available for the Graph API?
+6. Do they have a brand guide (logo, colors, fonts), or does the design start from the template mood?
+7. Which couriers should be enabled in RajaOngkir? This depends on their RajaOngkir plan.
+8. Do they accept returns for opened food or treats? This sets the Shipping & Return policy text and the refund flow.

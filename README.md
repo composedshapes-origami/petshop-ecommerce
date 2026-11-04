@@ -1,0 +1,50 @@
+# Petshop E-commerce
+
+Direct-to-customer shop for dog and cat treats, snacks and supplies. It has a storefront and an admin dashboard.
+Spec: `requirements.md`. Architecture: `decisions.md`. Progress: `project_status.md`.
+
+## Run it
+
+```bash
+cp .env.example .env
+docker compose up -d --build
+```
+
+| URL | What |
+|---|---|
+| http://localhost:3000 | Storefront (React Router SSR) |
+| http://localhost:8000/api/docs | API docs (Swagger UI, dev only) |
+| http://localhost:8000/api/v1/health | Health: API, database, TimescaleDB |
+| http://localhost:9001 | MinIO console (dev image storage) |
+
+The backend runs `alembic upgrade head` on start in dev.
+
+## Everyday commands
+
+```bash
+# Backend (uv, Python 3.14)
+cd backend
+uv sync
+uv run pytest -q
+uv run ruff check . && uv run ruff format . && uv run pyright
+uv run alembic revision --autogenerate -m "add products"   # then READ and fix it
+
+# Frontend (Bun, Node 24)
+cd frontend
+bun install
+bun run api:gen      # regenerate the TS client from FastAPI (no server needed)
+bun run dev          # http://localhost:3000, proxies /api to :8000
+bun run typecheck && bun run lint && bun run test && bun run build
+```
+
+`bun run api:gen` dumps the OpenAPI schema with `python -m app.openapi_dump` and regenerates `frontend/app/api/generated/`. Commit both. CI fails if they're stale.
+
+## Production
+
+```bash
+# .env: APP_ENV=production, DOMAIN=…, strong POSTGRES_PASSWORD, S3_*, BACKUP_RCLONE_REMOTE
+docker compose -f compose.yaml -f compose.prod.yaml up -d --build
+docker compose -f compose.yaml -f compose.prod.yaml exec backend alembic upgrade head
+```
+
+Caddy gets the HTTPS certificate automatically. Backups run nightly at 02:00 WIB.
