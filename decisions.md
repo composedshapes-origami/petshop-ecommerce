@@ -224,14 +224,14 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
   - Money is written as numbers with a rupiah format, so the client can sum and pivot in Excel.
 - **Also:** every admin write goes to `admin_audit_log` (who, what, before, after). It isn't an Excel concern, but it's decided in the same pass so A3, A4 and A7 build it from day one.
 
-### D25 · Admin users request access and the SUPERADMIN approves them — Accepted, 2026-11-04
-- **Decision:** admin users register at `/admin/daftar`, verify their email with a 6-digit code, and wait as `pending`. Only a SUPERADMIN can approve (with at least one role) or reject, in `/admin/users`. Login codes for `/admin/masuk` are sent only to `approved` users. `users.admin_status` (`none`, `pending`, `approved`, `rejected`, `suspended`) is re-checked on every admin request.
+### D25 · The SUPERADMIN adds staff by email; there's no admin registration — Accepted, 2026-11-04
+- **Decision:** only a SUPERADMIN can add staff, in `/admin/users`, by email plus at least one role. `users.staff_status` (`none`, `active`, `suspended`) is re-checked on every admin request. `/admin/masuk` sends a login code only to `active` staff, and gives every other email the same `202` and no email.
 - **Why:**
-  - Iwan's call. The owner controls exactly who gets in, and nobody gets in by being added without knowing.
-  - The email code on registration stops anyone from filing a request in someone else's name.
-  - Approval is a hard-coded SUPERADMIN check, not an RBAC grant, so no role can tick itself into approving people.
-  - Same `202` for every email keeps the "no account probing" rule from D21.
-- **Replaces:** "a superadmin adds staff by email" in D22 and A14. Customers still have no register page (D21).
+  - Iwan's call, and it's the safer one. No public admin form means no request spam, no requests filed in someone else's name, and no "approved the wrong person" mistakes.
+  - Managing staff is a hard-coded SUPERADMIN check, not an RBAC grant, so no role can tick itself into it.
+  - Same `202` for every email keeps the D21 "no account probing" rule.
+- **Considered and dropped (same day):** a public `/admin/daftar` request form with SUPERADMIN approve/reject. Iwan chose direct adding as safer.
+- **Unchanged from D22:** this is how D22 described adding staff. D25 adds `staff_status`, suspension and the admin-only code rule.
 
 ### D26 · RBAC is (menu node × action), with Roles and Permissions as their own tables — Accepted, 2026-11-04
 - **Decision:** `roles` (client-managed), `permissions` (6 seeded actions: `list`, `view`, `create`, `update`, `delete`, `export`), and `role_permissions(role_id, menu_node_id, permission_code)`. The usednd-menu RBAC table is shown **per role, with the actions as its columns**. Every admin route uses `require_permission("<key>", "<action>")`. Any action implies `list`.

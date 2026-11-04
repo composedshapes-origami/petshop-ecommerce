@@ -26,7 +26,7 @@ When a feature trade-off comes up, pick the option that serves G2 and G5. Fewer 
 | **Guest** | Browse, search, filter, read the blog, add to cart, add to a local wishlist. Must log in with an email code to check out (R12). There's no separate sign-up. |
 | **Customer** | Everything a guest can, plus checkout, pay, track orders, see order history, manage addresses, review purchased products, keep a server-side wishlist. |
 | **Admin** | Everything in the admin dashboard (section 6). |
-| **Staff roles** | Custom roles the admin creates (for example "Gudang" or "CS"). They must request access and be approved by the SUPERADMIN first (A15). Each role sees and can do only the actions ticked for it per menu and sub menu (A14). |
+| **Staff roles** | Custom roles the admin creates (for example "Gudang" or "CS"). Only the SUPERADMIN can add staff, by email (A15). Each role sees and can do only the actions ticked for it per menu and sub menu (A14). |
 
 ## 3. Storefront pages
 
@@ -133,11 +133,10 @@ Separate route tree with an admin-only layout. Reuses the same API with admin sc
   - **Access matrix** (`/admin/roles/:roleId/access`): for one role, a row for each `admin` menu and sub menu, a column for each action, with tri-state "tick all" per action. Ticking any action also ticks List.
   - The sidebar shows each user the menus they can List. Buttons for actions they lack are hidden, and the **API refuses** any (menu, action) their roles don't grant.
   - The built-in `superadmin` role always has full access and is locked (R21).
-- **A15 Admin users & approvals** (`/admin/users`, SUPERADMIN only, D25).
-  - People who want admin access register at `/admin/daftar` (name, email, note) and prove the email with a 6-digit code. The request is `pending`, and SUPERADMINs are emailed.
-  - The SUPERADMIN approves (choosing at least one role) or rejects (optional reason). The applicant is emailed either way.
-  - Only approved users can get a login code at `/admin/masuk`. Pending, rejected, suspended and unknown emails get the same response and no email.
-  - The SUPERADMIN can suspend an approved user (effective on their next request) and change their roles. They can't suspend themselves, and at least one active SUPERADMIN must remain.
+- **A15 Admin users** (`/admin/users`, SUPERADMIN only, D25).
+  - The SUPERADMIN adds staff by name, email and at least one role. That creates the user if needed, and the staff member is emailed a notice to log in at `/admin/masuk`. There's no admin registration page.
+  - Only active staff can get a login code at `/admin/masuk`. Suspended users, customers and unknown emails get the same response and no email.
+  - The SUPERADMIN can change roles, suspend (effective on the next request), reactivate and remove staff. They can't do this to themselves, and at least one active SUPERADMIN must remain.
 - **A12 Dashboard home:** today's and this month's revenue, orders waiting to be processed, low-stock count, a 30-day sales chart.
 
 ## 7. Marketing and SEO
