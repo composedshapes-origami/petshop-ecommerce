@@ -120,7 +120,7 @@ Separate route tree with an admin-only layout. Reuses the same API with admin sc
 - **A5 Payments:** list of Midtrans transactions with status, method, amount and a raw notification log per order.
 - **A6 Customers:** list, detail (orders, total spend, last order date), search, CSV/Excel export.
 - **A7 Vouchers:** CRUD for R14 with usage stats.
-- **A8 Sales reports:** revenue, order count and average order value by day, week and month, with a date range picker. Chart plus table. Built on TimescaleDB continuous aggregates (D5).
+- **A8 Sales reports:** revenue, order count and average order value by day, week and month, with a date range picker. Chart (D3.js, D28) plus table. Built on TimescaleDB continuous aggregates (D5).
 - **A9 Best sellers:** top products and variants by quantity and by revenue for a date range.
 - **A10 Excel export:** `.xlsx` export for orders, customers, products/stock, sales reports and best sellers, with the current filters applied.
 - **A11 Content:** homepage banners (image, link, schedule), blog posts (rich text, cover, category, tags, SEO fields), FAQ entries, static pages (About, Shipping & Return), store settings (store name, origin address, WhatsApp number, social links, tracking IDs).
@@ -137,6 +137,7 @@ Separate route tree with an admin-only layout. Reuses the same API with admin sc
   - The SUPERADMIN adds staff by name, email and at least one role. That creates the user if needed, and the staff member is emailed a notice to log in at `/admin/masuk`. There's no admin registration page.
   - Only active staff can get a login code at `/admin/masuk`. Suspended users, customers and unknown emails get the same response and no email.
   - The SUPERADMIN can change roles, suspend (effective on the next request), reactivate and remove staff. They can't do this to themselves, and at least one active SUPERADMIN must remain.
+- **A16 Activity log** (`/admin/activity`, D27): every Admin Dashboard activity by every staff member, the SUPERADMIN included. Logins, lists, views, creates, updates (before/after), deletes, exports, denied requests, staff and RBAC changes. Filter by person, action, menu and date. Exportable. Nobody can edit or delete entries.
 - **A12 Dashboard home:** today's and this month's revenue, orders waiting to be processed, low-stock count, a 30-day sales chart.
 
 ## 7. Marketing and SEO
@@ -220,3 +221,4 @@ Live website · admin dashboard · source code · database access · domain and 
 7. Which couriers should be enabled in RajaOngkir? This depends on their RajaOngkir plan.
 8. Do they accept returns for opened food or treats? This sets the Shipping & Return policy text and the refund flow.
 9. Which email should be the SUPERADMIN (R21)? It has to be an inbox they actually check, since every login goes through it.
+10. How long should the admin activity log be kept (D27)? The default is 2 years.

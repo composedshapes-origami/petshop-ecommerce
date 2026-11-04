@@ -216,13 +216,14 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
 - **Replaces:** "MinIO in dev" in D14 and D18.
 - **Check in M2:** confirm that the `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` env vars create SeaweedFS's S3 identity, once the upload code exists.
 
-### D24 · Excel export is built by the backend with openpyxl — Accepted, 2026-11-04
+### D24 · Excel export is built by the backend with openpyxl — Confirmed by Iwan, 2026-11-04
 - **Decision:** every admin list that can be exported (A1, A3, A4, A6, A8, A9) has `GET /api/v1/admin/<key>/export.xlsx`. It takes the same filter params as the list endpoint, checks the same `require_permission("<key>")`, and streams the file with `openpyxl` in write-only mode. Limit: 50,000 rows, beyond which it returns `422 EXPORT_TOO_LARGE`.
 - **Why:**
   - The filters, permissions and WIB date handling already live in the backend, so the export can't drift from what's on screen.
   - A browser-side library (SheetJS and similar) would have to download every page of data first, and it adds a large bundle to the admin.
   - Money is written as numbers with a rupiah format, so the client can sum and pivot in Excel.
-- **Also:** every admin write goes to `admin_audit_log` (who, what, before, after). It isn't an Excel concern, but it's decided in the same pass so A3, A4 and A7 build it from day one.
+- **Confirmed:** Iwan confirmed the backend + openpyxl approach on 2026-11-04.
+- **Also:** each export is written to the activity log with its filters and row count (D27). The earlier `admin_audit_log` (writes only) is replaced by D27.
 
 ### D25 · The SUPERADMIN adds staff by email; there's no admin registration — Accepted, 2026-11-04
 - **Decision:** only a SUPERADMIN can add staff, in `/admin/users`, by email plus at least one role. `users.staff_status` (`none`, `active`, `suspended`) is re-checked on every admin request. `/admin/masuk` sends a login code only to `active` staff, and gives every other email the same `202` and no email.
@@ -240,3 +241,22 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
   - The library's table takes any `{ id, label }[]` as columns and stores `{ [columnId]: nodeIds[] }`. So actions-as-columns works with **no library change and no second permission matrix** (D19 still holds).
   - Permissions are read-only because a new action does nothing until code checks it.
 - **Replaces:** `role_menu_permissions` and the role-per-column layout in D19/D20. The D20 rule (the API enforces, the sidebar only hides) is unchanged.
+
+### D27 · Every Admin Dashboard activity is logged to the database, SUPERADMIN included — Accepted, 2026-11-04
+- **Decision:** every request a staff member or SUPERADMIN makes to `/api/v1/admin/*`, plus admin login and logout events, is written to `admin_activity_log`. That covers reads, writes with before/after snapshots, exports, denied (`403`) requests, staff changes and RBAC changes. It's a TimescaleDB **hypertable** with compression after 30 days and a 2-year retention policy by default. Writes log in the same transaction as the change. The table is append-only: there's no API to change it, and the backend connects as a non-owner role (`petshop_app`) with only `INSERT, SELECT` on it. Migrations and the retention job run as the owner. This means M5 splits `DATABASE_URL` (app) from `MIGRATION_DATABASE_URL` (owner).
+- **Why:**
+  - Iwan's call. The owner must be able to answer "who changed this price, who cancelled this order, who exported the customer list".
+  - The SUPERADMIN is logged too. An owner's account can be shared or stolen, and a log with an exception isn't a log.
+  - It's append-only, time-ordered and grows fast, which is exactly what hypertables are for (D5). Compression keeps it small.
+  - Same-transaction writes mean no change without a record, and no record of a change that rolled back.
+- **Replaces:** `admin_audit_log` (writes only) from D24.
+- **Open:** the retention period is for the client to confirm. 2 years is the default.
+
+### D28 · Admin charts use D3.js, rendered by React — Accepted, 2026-11-04
+- **Decision:** A8, A9 and A12 charts are built with D3.js modules (`d3-scale`, `d3-shape`, `d3-axis`, `d3-array`, `d3-time`, `d3-format`) in our own components under `app/components/admin/charts/`. D3 computes scales, paths and ticks, and React renders the SVG. No other chart library.
+- **Why:**
+  - Iwan's call.
+  - Full control over the look, so charts match the brand tokens instead of a library's theme.
+  - Letting React own the DOM avoids D3 and React fighting over the same nodes, and keeps components testable.
+  - It's admin only (client-rendered, D2), so it adds nothing to the storefront bundle. Import individual modules, not the whole `d3` package.
+- **Cost:** tooltips, legends, resizing and accessibility are ours to build. Keep them in the shared chart components, and always show a table with the same numbers.
