@@ -5,7 +5,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.v1 import auth, system
+from app.api.v1 import auth, brand, system
+from app.api.v1.admin import branding as admin_branding
 from app.core.bootstrap import ensure_superadmin
 from app.core.config import get_settings
 from app.core.db import SessionFactory
@@ -56,6 +57,8 @@ def create_app() -> FastAPI:
     install_error_handlers(app)
     app.include_router(system.router, prefix=API_PREFIX)
     app.include_router(auth.router, prefix=API_PREFIX)
+    app.include_router(brand.router, prefix=API_PREFIX)
+    app.include_router(admin_branding.router, prefix=API_PREFIX)
     return app
 
 
