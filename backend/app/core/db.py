@@ -1,7 +1,8 @@
-from collections.abc import AsyncIterator
-from typing import Annotated
+from collections.abc import AsyncIterator, Sequence
+from typing import Annotated, Any
 
 from fastapi import Depends
+from sqlalchemy import Executable, Row
 from sqlalchemy.ext.asyncio import AsyncEngine, async_sessionmaker, create_async_engine
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -25,3 +26,18 @@ async def get_session() -> AsyncIterator[AsyncSession]:
 
 
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
+
+
+async def fetch_rows(session: AsyncSession, stmt: Executable) -> Sequence[Row[Any]]:
+    """Run a multi-column SQLAlchemy Core select (lists with aggregates, reports).
+
+    SQLModel's typed `select()` only overloads a few columns; wide queries are
+    built with `sqlalchemy.select` and run here. Always bound parameters (D30).
+    """
+    conn = await session.connection()  # same transaction as the ORM work
+    return (await conn.execute(stmt)).all()
+
+
+async def fetch_scalar(session: AsyncSession, stmt: Executable) -> Any:
+    conn = await session.connection()
+    return (await conn.execute(stmt)).scalar()
