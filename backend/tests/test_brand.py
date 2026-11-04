@@ -13,6 +13,7 @@ from app.models.auth import User
 from app.models.brand import BrandVersion
 from app.schemas.brand import BrandColors, BrandData
 from app.services.contrast import check_contrast, contrast_ratio
+from tests.factories import seed_rbac
 
 OWNER = "owner@toko.id"
 
@@ -54,6 +55,7 @@ def test_unknown_fonts_and_fields_are_rejected() -> None:
 
 
 async def superadmin_headers(session: AsyncSession) -> dict[str, str]:
+    await seed_rbac(session)
     owner = await ensure_superadmin(session, Settings(app_env="test", superadmin_email=OWNER))  # pyright: ignore[reportCallIssue]
     assert owner is not None
     return {"Authorization": f"Bearer {create_access_token(owner.id)}"}
@@ -92,15 +94,15 @@ async def test_admin_needs_login_and_permission(
     client: httpx.AsyncClient, session: AsyncSession
 ) -> None:
     assert (await client.get("/api/v1/admin/branding")).status_code == 401
+    # Customers get a 404: /admin doesn't advertise itself (D25).
     r = await client.get("/api/v1/admin/branding", headers=await customer_headers(session))
-    assert r.status_code == 403
-    assert r.json()["error"]["details"] == {"menu": "branding", "action": "view"}
+    assert r.status_code == 404
     r = await client.put(
         "/api/v1/admin/branding/draft",
         json={"store_name": "Hack"},
         headers=await customer_headers_again(session),
     )
-    assert r.status_code == 403
+    assert r.status_code == 404
 
 
 async def customer_headers_again(session: AsyncSession) -> dict[str, str]:

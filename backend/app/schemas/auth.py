@@ -28,6 +28,11 @@ class MeRead(BaseModel):
     phone: str | None
     roles: list[str]
     is_superadmin: bool
+    staff_status: str = "none"
+    permissions: dict[str, list[str]] = Field(default_factory=lambda: {})
+    """`{ section: [actions] }` for showing/hiding admin controls. The API re-checks (D26)."""
+    admin_node_ids: list[uuid.UUID] = Field(default_factory=lambda: [])
+    """Admin menu nodes this user may List (usednd-menu sidebar, D19)."""
 
 
 class TokenRead(BaseModel):

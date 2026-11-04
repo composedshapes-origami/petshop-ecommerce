@@ -81,3 +81,22 @@ def login_code_email(to: str, code: str, minutes: int) -> OutgoingEmail:
         "</div>"
     )
     return OutgoingEmail(to=to, subject=f"{code} adalah kode masuk Anda", text=text, html=html)
+
+
+def staff_added_email(to: str, name: str, store: str, login_url: str) -> OutgoingEmail:
+    """Notice only (D25): no link token, no password. They log in with a code."""
+    from html import escape
+
+    text = (
+        f"Halo {name},\n\n"
+        f"Anda ditambahkan sebagai staf admin {store}.\n"
+        f"Masuk di {login_url} dengan email ini. Kami akan mengirim kode 6 angka.\n"
+    )
+    html = (
+        '<div style="font-family:sans-serif;color:#0a2e4a">'
+        f"<p>Halo {escape(name)},</p>"
+        f"<p>Anda ditambahkan sebagai staf admin <strong>{escape(store)}</strong>.</p>"
+        f'<p>Masuk di <a href="{escape(login_url)}">{escape(login_url)}</a> dengan email ini. '
+        "Kami akan mengirim kode 6 angka.</p></div>"
+    )
+    return OutgoingEmail(to=to, subject=f"Akses admin {store}", text=text, html=html)

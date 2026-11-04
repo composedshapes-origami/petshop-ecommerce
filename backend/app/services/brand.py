@@ -1,5 +1,7 @@
 """Store branding: draft → publish, history, restore, reset (A17, D31).
 
+Admin writes only flush; the request's AuditDep commits them with the log row (D27).
+
 Invariants (enforced by partial unique indexes too):
 - exactly one `published` version; it's created from the defaults if missing,
 - at most one `draft`; saving replaces its data, restore/reset overwrite it.
@@ -8,6 +10,7 @@ Invariants (enforced by partial unique indexes too):
 import uuid
 from datetime import UTC, datetime
 
+from sqlalchemy import text
 from sqlalchemy.dialects.postgresql import insert
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -40,7 +43,9 @@ async def get_published(session: AsyncSession) -> BrandVersion:
             published_at=utcnow(),
         )
         .on_conflict_do_nothing(
-            index_elements=["status"], index_where=col(BrandVersion.status) == "published"
+            # A literal predicate: Postgres can't match a partial index to a bound parameter.
+            index_elements=["status"],
+            index_where=text("status = 'published'"),
         )
     )
     await session.commit()
@@ -66,7 +71,7 @@ async def save_draft(session: AsyncSession, data: BrandData, user: User) -> Bran
         draft.data = data.model_dump()
         draft.created_by = user.id
         draft.updated_at = utcnow()
-    await session.commit()
+    await session.flush()
     await session.refresh(draft)
     return draft
 
@@ -75,7 +80,7 @@ async def discard_draft(session: AsyncSession) -> None:
     draft = await get_draft(session, lock=True)
     if draft is not None:
         await session.delete(draft)
-        await session.commit()
+        await session.flush()
 
 
 async def publish(session: AsyncSession, user: User) -> BrandVersion:
@@ -105,7 +110,7 @@ async def publish(session: AsyncSession, user: User) -> BrandVersion:
     draft.published_by = user.id
     draft.published_at = now
     draft.updated_at = now
-    await session.commit()
+    await session.flush()
     await session.refresh(draft)
     return draft
 

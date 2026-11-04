@@ -2,13 +2,17 @@
 
 import uuid
 from datetime import datetime
+from typing import Literal
 
-from sqlalchemy import Column, DateTime, ForeignKey, Index, String, Uuid
+from sqlalchemy import CheckConstraint, Column, DateTime, ForeignKey, Index, String, Uuid
 from sqlmodel import Field, SQLModel
 
 from app.models.base import IdMixin, TimestampMixin
 
 SUPERADMIN_ROLE = "superadmin"
+
+# D25: `none` = customer only; `active` = may use the Admin Dashboard; `suspended` = blocked.
+StaffStatus = Literal["none", "active", "suspended"]
 
 
 def _tz() -> DateTime:
@@ -17,12 +21,19 @@ def _tz() -> DateTime:
 
 class User(IdMixin, TimestampMixin, table=True):
     __tablename__ = "users"  # pyright: ignore[reportAssignmentType]
+    __table_args__ = (
+        CheckConstraint(
+            "staff_status IN ('none', 'active', 'suspended')", name="ck_users_staff_status"
+        ),
+    )
 
     email: str = Field(sa_column=Column(String(320), unique=True, nullable=False))
     """Always stored trimmed and lowercased (normalize_email)."""
     name: str | None = Field(default=None, max_length=120)
     phone: str | None = Field(default=None, max_length=32)
     is_active: bool = True
+    staff_status: str = Field(default="none", max_length=16, index=True)
+    """StaffStatus. Only the SUPERADMIN changes it (services/staff.py, D25)."""
     last_login_at: datetime | None = Field(default=None, sa_type=_tz())  # pyright: ignore[reportArgumentType]
 
 
@@ -30,6 +41,7 @@ class Role(IdMixin, TimestampMixin, table=True):
     __tablename__ = "roles"  # pyright: ignore[reportAssignmentType]
 
     name: str = Field(sa_column=Column(String(60), unique=True, nullable=False))
+    description: str = Field(default="", max_length=200)
     is_system: bool = False
     """System roles (superadmin) can't be renamed, edited or deleted."""
 

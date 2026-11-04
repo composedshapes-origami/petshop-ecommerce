@@ -8,6 +8,7 @@ The frontend switches on `code`, never on `message`.
 from typing import Any
 
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -54,7 +55,11 @@ def install_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def _validation(_: Request, exc: RequestValidationError) -> JSONResponse:  # pyright: ignore[reportUnusedFunction]
-        return error_response(422, "VALIDATION_ERROR", "Invalid request", {"errors": exc.errors()})
+        # `ctx` can hold the raw exception object, which isn't JSON; drop it and keep `msg`.
+        errors = [{k: v for k, v in err.items() if k not in ("ctx", "url")} for err in exc.errors()]
+        return error_response(
+            422, "VALIDATION_ERROR", "Invalid request", jsonable_encoder({"errors": errors})
+        )
 
     @app.exception_handler(StarletteHTTPException)
     async def _http(_: Request, exc: StarletteHTTPException) -> JSONResponse:  # pyright: ignore[reportUnusedFunction]

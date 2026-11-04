@@ -3,8 +3,10 @@
 import uuid
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import Depends, Response, status
 
+from app.api.v1.admin import admin_router
+from app.core.audit import AuditDep
 from app.core.db import SessionDep
 from app.core.errors import ErrorResponse
 from app.core.permissions import require_permission
@@ -12,16 +14,13 @@ from app.models.auth import User
 from app.schemas.brand import BrandAdminRead, BrandData, BrandVersionRead
 from app.services import brand as brand_service
 
-router = APIRouter(prefix="/admin/branding", tags=["admin-branding"])
+router = admin_router("/branding", "admin-branding")
 
 CanList = Annotated[User, Depends(require_permission("branding", "list"))]
 CanView = Annotated[User, Depends(require_permission("branding", "view"))]
 CanUpdate = Annotated[User, Depends(require_permission("branding", "update"))]
 
-_errors: dict[int | str, dict[str, Any]] = {
-    401: {"model": ErrorResponse},
-    403: {"model": ErrorResponse},
-}
+_errors: dict[int | str, dict[str, Any]] = {409: {"model": ErrorResponse}}
 
 
 @router.get(
@@ -48,8 +47,13 @@ async def get(session: SessionDep, _: CanView) -> BrandAdminRead:
     summary="Save the draft (contrast warnings included, never blocks)",
     responses={**_errors, 422: {"model": ErrorResponse}},
 )
-async def update(session: SessionDep, user: CanUpdate, body: BrandData) -> BrandVersionRead:
+async def update(
+    session: SessionDep, user: CanUpdate, audit: AuditDep, body: BrandData
+) -> BrandVersionRead:
+    current = await brand_service.get_draft(session) or await brand_service.get_published(session)
+    before = dict(current.data)
     draft = await brand_service.save_draft(session, body, user)
+    audit.record("brand_draft", draft.id, before=before, after=dict(draft.data))
     return await brand_service.to_read(session, draft)
 
 
@@ -59,7 +63,9 @@ async def update(session: SessionDep, user: CanUpdate, body: BrandData) -> Brand
     summary="Discard the draft",
     responses=_errors,
 )
-async def delete(session: SessionDep, _: CanUpdate) -> Response:
+async def delete(session: SessionDep, _: CanUpdate, audit: AuditDep) -> Response:
+    draft = await brand_service.get_draft(session)
+    audit.record("brand_draft", draft.id if draft else None, discarded=draft is not None)
     await brand_service.discard_draft(session)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -71,8 +77,10 @@ async def delete(session: SessionDep, _: CanUpdate) -> Response:
     summary="Publish the draft (refused if contrast fails)",
     responses={**_errors, 409: {"model": ErrorResponse}, 422: {"model": ErrorResponse}},
 )
-async def publish(session: SessionDep, user: CanUpdate) -> BrandVersionRead:
+async def publish(session: SessionDep, user: CanUpdate, audit: AuditDep) -> BrandVersionRead:
+    before = dict((await brand_service.get_published(session)).data)
     version = await brand_service.publish(session, user)
+    audit.record("brand", version.id, before=before, after=dict(version.data), published=True)
     return await brand_service.to_read(session, version)
 
 
@@ -95,8 +103,11 @@ async def list_versions(session: SessionDep, _: CanList) -> list[BrandVersionRea
     summary="Copy an earlier version into the draft",
     responses={**_errors, 404: {"model": ErrorResponse}},
 )
-async def restore(session: SessionDep, user: CanUpdate, version_id: uuid.UUID) -> BrandVersionRead:
+async def restore(
+    session: SessionDep, user: CanUpdate, audit: AuditDep, version_id: uuid.UUID
+) -> BrandVersionRead:
     draft = await brand_service.restore(session, version_id, user)
+    audit.record("brand_draft", draft.id, restored_from=str(version_id))
     return await brand_service.to_read(session, draft)
 
 
@@ -107,6 +118,7 @@ async def restore(session: SessionDep, user: CanUpdate, version_id: uuid.UUID) -
     summary="Replace the draft with the default brand",
     responses=_errors,
 )
-async def reset(session: SessionDep, user: CanUpdate) -> BrandVersionRead:
+async def reset(session: SessionDep, user: CanUpdate, audit: AuditDep) -> BrandVersionRead:
     draft = await brand_service.reset_to_defaults(session, user)
+    audit.record("brand_draft", draft.id, reset_to_defaults=True)
     return await brand_service.to_read(session, draft)

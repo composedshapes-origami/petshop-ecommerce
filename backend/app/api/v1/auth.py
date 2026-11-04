@@ -12,6 +12,7 @@ from app.integrations.email import EmailSender, get_email_sender
 from app.models.auth import SUPERADMIN_ROLE, User
 from app.schemas.auth import LoginCodeRequest, LoginCodeSent, LoginVerifyRequest, MeRead, TokenRead
 from app.services import auth as auth_service
+from app.services import roles as role_service
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -25,13 +26,23 @@ _errors: dict[int | str, dict[str, Any]] = {
 
 async def _me(session: SessionDep, user: User) -> MeRead:
     roles = await auth_service.role_names(session, user.id)
+    superadmin = SUPERADMIN_ROLE in roles
+    is_staff = superadmin or (user.staff_status == "active" and bool(roles))
+    permissions, nodes = (
+        await role_service.permissions_for_user(session, user.id, superadmin)
+        if is_staff
+        else ({}, [])
+    )
     return MeRead(
         id=user.id,
         email=user.email,
         name=user.name,
         phone=user.phone,
         roles=roles,
-        is_superadmin=SUPERADMIN_ROLE in roles,
+        is_superadmin=superadmin,
+        staff_status=user.staff_status,
+        permissions=permissions,
+        admin_node_ids=nodes,
     )
 
 

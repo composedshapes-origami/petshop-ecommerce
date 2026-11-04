@@ -38,6 +38,8 @@ async def ensure_superadmin(session: AsyncSession, settings: Settings) -> User |
     )
     role = (await session.exec(select(Role).where(Role.name == SUPERADMIN_ROLE))).one()
     user = (await session.exec(select(User).where(User.email == email))).one()
+    if user.staff_status != "active":
+        user.staff_status = "active"  # the SUPERADMIN is always active staff (D25)
     await session.exec(  # pyright: ignore[reportCallIssue, reportArgumentType]
         insert(UserRole)
         .values(user_id=user.id, role_id=role.id)
