@@ -178,3 +178,34 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
 - **Why:** the usednd-menu table only controls what's shown. A staff member who types `/api/v1/admin/vouchers` must still be refused.
 - **Consequence:** deleting a menu node in A13 revokes that section for every role except `admin`. The Menu Builder warns before deleting a node that has grants.
 - **Replaces:** the fixed "Staff" role that requirements had listed as P2.
+
+### D21 · Passwordless login: email + 6-digit code, no register page — Accepted, 2026-11-04
+- **Decision:** every user logs in by entering their email, receiving a 6-digit code, and typing it into `/masuk`. That covers customers, staff and superadmins.
+  - The first successful verify for a new email creates the customer account.
+  - There's no register page, no password and no forgot-password flow.
+  - Endpoints: `POST /api/v1/auth/code` (always `202`, so it can't be used to probe which emails exist) and `POST /api/v1/auth/verify` (issues the D17 tokens).
+  - Code rules (full list in `CLAUDE.md` § Login):
+    - `secrets` generation, HMAC-SHA256 storage keyed with `AUTH_CODE_SECRET`.
+    - 10-minute expiry, single use, burned after 5 wrong tries.
+    - Send limits per email and per IP.
+- **Why:**
+  - Iwan's call.
+  - Fewer pages and no password database to leak.
+  - It fits shoppers who mostly buy from a phone with their inbox open.
+- **Supersedes:** the password parts of D17 (Argon2id hashing and a password login). D17's access token and rotating refresh cookie stay as they are.
+- **Consequences:**
+  - **Email delivery is now on the login path.** A transactional provider must be live before M3, which makes D11 urgent.
+  - Dev compose adds **Mailpit** (SMTP catcher, UI `:8025`) next to the D14 services.
+  - Changing an account's email needs a code sent to the new address.
+  - A 6-digit code is only safe because of the attempt limit and short expiry, so tests must cover both.
+
+### D22 · The first user is the SUPERADMIN named in `.env` — Accepted, 2026-11-04
+- **Decision:** `SUPERADMIN_EMAIL` sets the very first user. On every backend start, `ensure_superadmin()` runs in the FastAPI lifespan. It normalises the email, upserts the user with `ON CONFLICT DO NOTHING` (safe with several workers) and makes sure they hold the `superadmin` system role.
+  - It **only grants, never revokes.** A changed email adds a new superadmin, and the old one is removed by hand in A14. A warning lists any other superadmins.
+  - Production refuses to start without a valid `SUPERADMIN_EMAIL`. Development and tests only warn.
+  - The superadmin logs in with the D21 email code. There are no seeded passwords or credentials.
+- **Why:**
+  - Iwan's call.
+  - The client controls who the owner is from their own server config, with no hard-coded email in the code or migrations.
+  - It's idempotent, so restarts and redeploys are harmless.
+- **Replaces:** the name of the built-in full-access role in D20 (`admin` → `superadmin`). The D20 enforcement model is unchanged.

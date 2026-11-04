@@ -7,7 +7,7 @@ Read these before writing code:
 | File | What it holds |
 |---|---|
 | `requirements.md` | Every page and feature, with IDs (P*, R*, A*, M*, V*, N*). **The spec.** |
-| `decisions.md` | Why the stack and architecture are what they are (D1–D20). Check it before changing anything structural. |
+| `decisions.md` | Why the stack and architecture are what they are (D1–D22). Check it before changing anything structural. |
 | `coding_style.md` | How code is written: layout, layers, naming, tests. |
 | `project_status.md` | What's done, what's next and what's blocked. **Update it at the end of every work session.** |
 | `docs/design-references/` | Screenshots of the Petly template, which is the visual reference only (D12). |
@@ -37,7 +37,7 @@ Read these before writing code:
 
 1. **Guest cart, then login, then checkout.**
    - Guests keep their cart in a persisted Zustand store.
-   - Checkout needs login. Login and register call `POST /api/v1/cart/merge` and then go to `next`.
+   - Checkout needs login. After the login code is verified, the frontend calls `POST /api/v1/cart/merge` and then goes to `next`.
    - Never lose a guest's items (R12, D7).
 2. **Money is integer rupiah** everywhere: `BIGINT`, `int`, `number`. Show it only through `formatRupiah()` (D16).
 3. **Stock is reserved at order creation**, with row locks, and released on expire, cancel or fail. Every change writes `stock_movements` (R4, D9).
@@ -50,6 +50,8 @@ Read these before writing code:
 8. **SEO is a requirement, not a nice-to-have.** Every public route has `meta`, canonical and OG tags; product and article routes have JSON-LD; the sitemap is generated (M1).
 9. **Secrets only in `.env`** (gitignored). Keep `.env.example` complete and up to date. Midtrans and RajaOngkir run in sandbox mode unless `APP_ENV=production`.
 10. **The UI is in Bahasa Indonesia** and the strings live in `app/i18n/id.ts`. Code, comments and commits are in English.
+11. **No passwords anywhere.** Everyone logs in by email + 6-digit code (see below). Never add a register page, a password field or a "forgot password" flow (D21).
+12. **The first user is the SUPERADMIN from `.env`.** Never hard-code an admin email or seed an admin in a migration (D22).
 
 ## usednd-menu in the admin (A13, A14, D19, D20)
 
@@ -70,13 +72,50 @@ Iwan's own drag-and-drop tree menu library. Use it for exactly three admin scree
 - **Route through React Router:** `onNavigate: (node, e) => { e.preventDefault(); navigate(node.url!); }`.
 - **Theme with CSS variables** (`--udm-*`) in `app/styles/admin-menu.css` so it matches our tokens. Don't fork the library's CSS. Its Tailwind uses the `udm:` prefix and no preflight, so it doesn't clash with ours.
 - **The menu isn't security.** The checkbox matrix only decides what shows in the sidebar. The **backend enforces the same grants**: every admin router depends on `require_permission("<section>")`, which checks the user's roles against `role_menu_permissions` through the node's `url` (`/admin/orders` → `orders`). A hidden link with an open API is a bug (D20).
-- The `admin` role always has every permission and can't be edited or deleted. This prevents a lock-out.
+- The `superadmin` system role always has every permission and can't be edited or deleted. This prevents a lock-out (D22).
 
 ### Installing it
 - The repo is private and not on npm, and the client must own every line of source (N8). So **vendor the packed build**: `frontend/vendor/usednd-menu-<version>.tgz`, with `"usednd-menu": "file:vendor/usednd-menu-<version>.tgz"` in `package.json`.
 - To update it, run `bun run build && bun pm pack` in the library, replace the `.tgz`, bump the path and commit. **Re-pack before every update.** The old `0.1.0` tarball in the library folder is stale.
 - It needs `react` / `react-dom` `^19.0.0` as peers. The old exact `19.3.1` pin was loosened in usednd-menu D37, so pack a version that includes that fix.
 - Bugs in the library get fixed **in the library repo**, then re-vendored. Never patch files inside `node_modules` or the tarball.
+
+## Login: email + 6-digit code, no passwords (D21)
+
+There's **no register page and no password**. The same flow works for customers, staff and the SUPERADMIN:
+
+1. **`/masuk` step 1:** the user enters their email. `POST /api/v1/auth/code` sends a 6-digit code.
+2. **Step 2:** the user types the code. `POST /api/v1/auth/verify` checks it and logs them in, using the D17 tokens: a 15-minute access token plus the rotating refresh cookie.
+3. **First successful verify for an unknown email creates the customer account.** That's the whole sign-up. Then cart merge (R12), then redirect to `next`.
+
+### Rules for the code
+- **Generation:** 6 digits from `secrets.randbelow(10**6)`, zero-padded. Never use `random`.
+- **Storage:** only an HMAC-SHA256 of the code is stored, keyed with `AUTH_CODE_SECRET`, in `login_codes(id, email, code_hash, expires_at, attempts, consumed_at, ip, created_at)`. Never store or log the plain code. In development it shows up in Mailpit only.
+- **Lifetime:** the code expires after **10 minutes** and works **once**. Requesting a new code invalidates the previous one for that email.
+- **Wrong guesses:** after **5** wrong tries the code is burned and the user must request a new one. Compare with `hmac.compare_digest`.
+- **Send limits:**
+  - Per email: 1 code every 60 seconds, 5 per hour.
+  - Per IP: 20 per hour.
+  - Over the limit returns `429 RATE_LIMITED` with `retry_after`.
+- **No account probing:** `/auth/code` always answers `202` with the same message, whether the email exists or not.
+- **Normalisation:** emails are trimmed and lowercased before every lookup, insert and comparison. `users.email` is unique.
+- **Who can reach the admin:** a verified login only grants what the user's roles allow. A customer who logs in never sees `/admin`, and the API checks with `require_permission` (D20).
+- **Email delivery is now critical**, because nobody can log in without it.
+  - Dev compose runs **Mailpit** to catch emails, with its UI on `:8025`.
+  - Prod needs a transactional email provider before M3 (D11).
+
+## SUPERADMIN: the first user, from `.env` (D22)
+
+- `SUPERADMIN_EMAIL` in `.env` names the first user. On every backend start, `app.core.bootstrap.ensure_superadmin()` (called from the FastAPI lifespan) does this:
+  - Normalises the email.
+  - Upserts the user with `INSERT … ON CONFLICT (email) DO NOTHING`, so it's safe with several workers starting at once.
+  - Makes sure the user holds the `superadmin` system role.
+- **It only ever grants.** Changing `SUPERADMIN_EMAIL` adds the new person as a superadmin, and the old one keeps the role until it's removed in Roles & Permissions. On start, a warning is logged listing every superadmin that isn't the configured one.
+- **Missing or invalid `SUPERADMIN_EMAIL`:**
+  - In production the backend refuses to start.
+  - In development and tests it logs a warning and carries on.
+- The SUPERADMIN logs in through the same email-code flow. There's no special password, no backdoor and no seeded credentials.
+- Staff are added by a superadmin in A14 by email, which creates the user if needed and assigns roles. They then log in with a code like everyone else.
 
 ## Commands
 

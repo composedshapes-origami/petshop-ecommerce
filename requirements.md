@@ -23,7 +23,7 @@ When a feature trade-off comes up, pick the option that serves G2 and G5. Fewer 
 
 | Role | Can do |
 |---|---|
-| **Guest** | Browse, search, filter, read the blog, add to cart, add to a local wishlist. Must log in or register to check out (R12). |
+| **Guest** | Browse, search, filter, read the blog, add to cart, add to a local wishlist. Must log in with an email code to check out (R12). There's no separate sign-up. |
 | **Customer** | Everything a guest can, plus checkout, pay, track orders, see order history, manage addresses, review purchased products, keep a server-side wishlist. |
 | **Admin** | Everything in the admin dashboard (section 6). |
 | **Staff roles** | Custom roles the admin creates (for example "Gudang" or "CS"). Each one sees and can use only the admin sections ticked for it in Roles & Permissions (A14). |
@@ -42,7 +42,7 @@ Language: Bahasa Indonesia by default. Currency: IDR shown as `Rp 125.000`, with
 | P6 | Cart | `/keranjang` | `15-cart` | Works for guests (R12) |
 | P7 | Checkout | `/checkout` | `10-checkout` | Login required. Indonesian address form, not the template's |
 | P8 | Payment | `/checkout/bayar/:orderId` | (none) | Midtrans Snap. Pending, success and failure states |
-| P9 | My account | `/akun` | `01-login` style | Profile, addresses, password |
+| P9 | My account | `/akun` | `01-login` style | Profile (name, phone), addresses. Changing the email sends a code to the **new** address and only switches after it's verified |
 | P10 | Order history | `/akun/pesanan`, `/akun/pesanan/:id` | `15-cart` table style | Status timeline and tracking |
 | P11 | About us | `/tentang-kami` | `11-about` | |
 | P12 | Contact us | `/kontak` | `04-contact` | Form, WhatsApp button, Google Maps embed of the client's address |
@@ -50,7 +50,7 @@ Language: Bahasa Indonesia by default. Currency: IDR shown as `Rp 125.000`, with
 | P14 | Shipping & return policy | `/kebijakan-pengiriman` | (none) | Static page managed from admin |
 | P15 | Blog list and article | `/blog`, `/blog/:slug` | `06-blog-list`, `05-blog-detail` | Categories, tags, share buttons |
 | P16 | Wishlist | `/wishlist` | `03-wishlist` | |
-| P17 | Login, register, forgot/reset password | `/masuk`, `/daftar`, `/lupa-password` | `01-login` | Google login is P2 |
+| P17 | Login (email → 6-digit code) | `/masuk` | `01-login` | Step 1 email, step 2 code, with "Kirim ulang kode" after 60 s. **No register, password or forgot-password pages** (R20). Admin and staff use the same page |
 | P18 | 404 | `*` | `07-404` | |
 | P19 | Search overlay | (overlay) | `02-search-overlay` | Opened from the header search icon |
 
@@ -67,7 +67,7 @@ Language: Bahasa Indonesia by default. Currency: IDR shown as `Rp 125.000`, with
 ## 5. Cart, checkout, payment, shipping
 
 - **R8 Cart.** Add, change quantity and remove. Price and stock are re-checked against the server on every cart view and at checkout. Show a message if a price changed or an item ran out.
-- **R12 Guest cart → login → checkout.** Guests can fill a cart without an account. Pressing "Checkout" while logged out sends them to login/register with `?next=/checkout`. After login, the guest cart **merges** into the server cart (quantities add up, capped at stock) and they land back on checkout with nothing lost. Details are in D7.
+- **R12 Guest cart → login → checkout.** Guests can fill a cart without an account. Pressing "Checkout" while logged out sends them to `/masuk?next=/checkout`. After the code is verified, the guest cart **merges** into the server cart (quantities add up, capped at stock) and they land back on checkout with nothing lost. Details are in D7.
 - **R13 Checkout.** Steps on one page:
   1. Shipping address: saved address or a new one. Fields: recipient, phone (+62), province → city → district picked from RajaOngkir, postal code, street, notes. "Save to my addresses" checkbox.
   2. Shipping option (R16).
@@ -98,6 +98,17 @@ Language: Bahasa Indonesia by default. Currency: IDR shown as `Rp 125.000`, with
   - Email plus an admin-dashboard badge to the admin on a new paid order.
   - WhatsApp notifications are P2 (they need the WhatsApp Business API, which costs extra). P1 is a click-to-chat link with the order number filled in.
 
+- **R20 Passwordless login.** Everyone logs in the same way: customers, staff and superadmins.
+  1. Enter an email.
+  2. Receive a 6-digit code by email.
+  3. Enter it.
+
+  A first-time email becomes a customer account on its first successful verify. No passwords and no register page. Details in `CLAUDE.md` § Login and D21.
+- **R21 SUPERADMIN from `.env`.** `SUPERADMIN_EMAIL` names the very first user.
+  - The backend creates that user and gives them the `superadmin` role on start. This is idempotent and only ever grants.
+  - Production refuses to start without it.
+  - Details in D22.
+
 ## 6. Admin dashboard (`/admin`)
 
 Separate route tree with an admin-only layout. Reuses the same API with admin scopes.
@@ -120,7 +131,8 @@ Separate route tree with an admin-only layout. Reuses the same API with admin sc
   - Create, rename and delete roles, and assign roles to staff users.
   - The matrix has a row for each `admin` menu item and a column for each role, with tri-state "tick all" per role.
   - The admin sidebar shows each user only their sections, and the **API refuses** any section the user's roles don't grant.
-  - The built-in `admin` role always has full access and is locked.
+  - The built-in `superadmin` role always has full access and is locked (R21).
+  - A superadmin adds staff by email. That creates the user if needed and assigns roles, and staff then log in with a code (R20).
 - **A12 Dashboard home:** today's and this month's revenue, orders waiting to be processed, low-stock count, a 30-day sales chart.
 
 ## 7. Marketing and SEO
@@ -132,7 +144,7 @@ Separate route tree with an admin-only layout. Reuses the same API with admin sc
 - **M5 WhatsApp:** a floating chat button on every page, a button on product pages with the product prefilled, and a contact page link.
 - **M6 Instagram:** homepage gallery section (`14-home-variant-b`, "Happy Pets Gallery") from the client's feed, with links to the posts. Use the Instagram Graph API if the client has a Business account, otherwise images curated in admin.
 - **M7 Promo banners:** homepage hero slider and the "Up to 30% OFF" style promo block, both managed in A11.
-- **M8 Email marketing:** newsletter signup (footer and homepage) synced to Brevo or Mailchimp (client's choice, D11). Customers who register get an opt-in checkbox.
+- **M8 Email marketing:** newsletter signup (footer and homepage) synced to Brevo or Mailchimp (client's choice, D11). New customers see an opt-in checkbox on their first login (unticked by default).
 
 ## 8. Design (from the reference screenshots)
 
@@ -169,9 +181,9 @@ The screenshots are the **Petly** HTML template. Use them for layout, spacing, c
 - **N1 Speed.** Lighthouse mobile ≥ 90 for Performance, SEO, Accessibility and Best Practices on Home, Shop and Product. LCP < 2.5 s on 4G. Images are served as WebP/AVIF, resized, and lazy-loaded below the fold.
 - **N2 Security.**
   - HTTPS only (Let's Encrypt via the reverse proxy).
-  - Passwords hashed with Argon2id.
+  - No passwords are stored (R20). Login codes are stored only as an HMAC-SHA256, expire in 10 minutes, work once, and are burned after 5 wrong tries.
   - JWT access token (15 min) plus a rotating refresh token in an httpOnly, Secure, SameSite=Lax cookie.
-  - Rate limits on login, register, forgot-password and voucher check.
+  - Rate limits on login-code sending (per email: 1 a minute, 5 an hour; per IP: 20 an hour), code verification and voucher check.
   - Input validated by Pydantic.
   - Parameterized SQL only, through SQLModel/SQLAlchemy.
   - Admin routes check the role on the server.
@@ -203,3 +215,4 @@ Live website · admin dashboard · source code · database access · domain and 
 6. Do they have a brand guide (logo, colors, fonts), or does the design start from the template mood?
 7. Which couriers should be enabled in RajaOngkir? This depends on their RajaOngkir plan.
 8. Do they accept returns for opened food or treats? This sets the Shipping & Return policy text and the refund flow.
+9. Which email should be the SUPERADMIN (R21)? It has to be an inbox they actually check, since every login goes through it.

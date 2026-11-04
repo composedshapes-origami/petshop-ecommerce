@@ -10,7 +10,8 @@
 |---|---|---|
 | Bid accepted + 30% deposit | Client | M1 onwards (M0 was built ahead) |
 | Add Iwan's user to the `docker` group | Iwan | Booting the stack locally |
-| D11: Brevo or Mailchimp | Client | M8, R19 email sender |
+| D11: transactional email provider (Brevo or Mailchimp) | Client | **M3 login** (D21: no email, no login), R19, M8 |
+| SUPERADMIN email (open question 9) | Client | Production start (D22) |
 | Open questions 1–8 in `requirements.md` §12 | Client | Shipping origin, product import, design |
 | Midtrans and RajaOngkir sandbox accounts (in the client's name) | Client | M4 |
 
@@ -21,7 +22,7 @@
 | M0 | Scaffold: compose, backend app factory, uuid7 ids, Alembic + TimescaleDB, RR7 frontend, `api:gen`, CI (lint, types, tests) | 1 | D3, D6, D14, D15 | Built. Docker boot + CI run not verified |
 | M1 | Design in Figma: tokens, mobile + desktop for P1–P19, admin shell. Client approval = payment milestone 2 | 1–2 | V1–V7 | Not started |
 | M2 | Catalog backend: products, variants, categories, stock movements, image upload, search and filters | 3–4 | R1–R5, D5, D18 | Not started |
-| M3 | Auth + storefront: login/register, header/footer, home, shop, dog/cat, product detail, blog, static pages, wishlist | 4–6 | P1–P5, P9, P11–P19, R7, D17 | Not started |
+| M3 | Auth + storefront: email-code login (R20, D21), SUPERADMIN bootstrap (R21, D22), Mailpit in dev, header/footer, home, shop, dog/cat, product detail, blog, static pages, wishlist | 4–6 | P1–P5, P9, P11–P19, R7, R20, R21, D17, D21, D22 | Not started |
 | M4 | Cart → checkout → pay → ship: guest cart + merge, addresses, RajaOngkir tiers, vouchers, Midtrans Snap + webhook, stock reservation, order statuses, tracking, emails | 6–8 | R8, R12–R19, D7–D10 | Not started |
 | M5 | Admin dashboard: products, categories, inventory, orders, payments, customers, vouchers, content, reports + best sellers (continuous aggregates), Excel export, Menu Builder + Roles & Permissions with usednd-menu, API permission checks | 8–10 | A1–A14, D19, D20 | Not started |
 | M6 | Marketing + SEO: meta, JSON-LD, sitemap, GA4 + Pixel events, Search Console, WhatsApp, Instagram, newsletter | 9–10 | M1–M8 | Not started |
@@ -69,3 +70,4 @@ Only the items that are started, done or at risk go here. Everything else is "No
   - Frontend: React Router 7 SSR, Tailwind v4 tokens, generated client + React Query with SSR hydration, Zustand guest cart, header/footer/home/cart/404 shells.
   - Infra: compose (dev + prod overlay with Caddy and backups), `.env.example`, GitHub Actions CI.
   - Upgraded local uv 0.8 → 0.13.7 to get the final Python 3.14 (rc2 broke Pydantic).
+- **2026-11-04:** switched to passwordless login. Everyone uses email + 6-digit code, and there's no register page (R20, D21, which supersedes D17's password parts). Added the SUPERADMIN from `SUPERADMIN_EMAIL` as the first user (R21, D22). Renamed the system role `admin` → `superadmin`. Docs only, no code changed yet.
