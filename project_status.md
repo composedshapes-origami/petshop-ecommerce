@@ -2,7 +2,7 @@
 
 **As of:** 2026-11-04.
 
-**In one line:** M0 and the email-code login are built, and the full Docker stack runs and passes its checks. CI hasn't run yet because there's no GitHub remote. The bid still hasn't been sent (proposal: `Work & Projects/Proposals/2026-11-04 - Petshop E-commerce Website.md`).
+**In one line:** M0 and the email-code login are built, and the full Docker stack runs and passes its checks. CI passes on GitHub (private repo `composedshapes-origami/petshop-ecommerce`). The bid still hasn't been sent (proposal: `Work & Projects/Proposals/2026-11-04 - Petshop E-commerce Website.md`).
 
 ## Blockers
 
@@ -19,7 +19,7 @@
 
 | # | Milestone | Weeks | Covers | Status |
 |---|---|---|---|---|
-| M0 | Scaffold: compose, backend app factory, uuid7 ids, Alembic + TimescaleDB, RR7 frontend, `api:gen`, CI (lint, types, tests) | 1 | D3, D6, D14, D15 | Done. Docker stack verified; CI not run yet (no remote) |
+| M0 | Scaffold: compose, backend app factory, uuid7 ids, Alembic + TimescaleDB, RR7 frontend, `api:gen`, CI (lint, types, tests) | 1 | D3, D6, D14, D15 | Done. Docker stack and CI verified |
 | M1 | Design in Figma: tokens, mobile + desktop for P1–P19, admin shell. Client approval = payment milestone 2 | 1–2 | V1–V7 | Not started |
 | M2 | Catalog backend: products, variants, categories, stock movements, image upload, search and filters | 3–4 | R1–R5, D5, D18 | Not started |
 | M3 | Auth + storefront: email-code login (R20, D21), SUPERADMIN bootstrap (R21, D22), Mailpit in dev, header/footer, home, shop, dog/cat, product detail, blog, static pages, wishlist | 4–6 | P1–P5, P9, P11–P19, R7, R20, R21, D17, D21, D22 | Not started |
@@ -62,7 +62,9 @@ Only the items that are started, done or at risk go here. Everything else is "No
   - Login through Mailpit works: send → verify → `/me` → refresh 200 → logout → refresh 401.
   - In the browser, a brand-new email got a customer account by code alone.
   - Prod overlay only validated, not booted |
-| CI workflow | Written, never run (no GitHub remote yet) |
+| CI (GitHub Actions) | First run green in 1m12s.
+  - Backend: ruff, pyright, migrations up/down/up on TimescaleDB, `alembic check`, pytest.
+  - Frontend: API-client drift check, typecheck, lint, prettier, tests, build. |
 | E2E (guest → login → merge → pay) | — |
 | Lighthouse mobile (Home, Shop, Product) | — |
 | Restore-from-backup drill | — |
@@ -95,3 +97,4 @@ Only the items that are started, done or at risk go here. Everything else is "No
   - `minio/minio` is gone from Docker Hub, so dev S3 is now SeaweedFS (D23).
   - `bun install` stalled inside the image build, so builds now use `network: host` and Bun is capped at 16 parallel downloads.
   - Host ports are now configurable (`BACKEND_PORT` etc.). On Iwan's machine the backend uses 8010 because another app holds 8000.
+- **2026-11-04:** created the private GitHub repo `composedshapes-origami/petshop-ecommerce` and pushed `main`. Added `workflow_dispatch` to CI. The first run (manual) was green. Handover note: transfer the repo to the client's GitHub account at launch (N8).
