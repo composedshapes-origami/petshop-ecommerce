@@ -242,15 +242,19 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
   - Permissions are read-only because a new action does nothing until code checks it.
 - **Replaces:** `role_menu_permissions` and the role-per-column layout in D19/D20. The D20 rule (the API enforces, the sidebar only hides) is unchanged.
 
-### D27 · Every Admin Dashboard activity is logged to the database, SUPERADMIN included — Accepted, 2026-11-04
-- **Decision:** every request a staff member or SUPERADMIN makes to `/api/v1/admin/*`, plus admin login and logout events, is written to `admin_activity_log`. That covers reads, writes with before/after snapshots, exports, denied (`403`) requests, staff changes and RBAC changes. It's a TimescaleDB **hypertable** with compression after 30 days and a 2-year retention policy by default. Writes log in the same transaction as the change. The table is append-only: there's no API to change it, and the backend connects as a non-owner role (`petshop_app`) with only `INSERT, SELECT` on it. Migrations and the retention job run as the owner. This means M5 splits `DATABASE_URL` (app) from `MIGRATION_DATABASE_URL` (owner).
+### D27 · Every Admin Dashboard action is permission-gated and logged; the log is SUPERADMIN-only — Accepted, 2026-11-04
+- **Decision:**
+  - **Gated:** in every admin section, a user can only List, View Details, Create New, Update, Delete or Export (Excel) if one of their roles is granted that permission on that menu (D26). Otherwise the API returns `403` and the UI hides the control.
+  - **Logged:** every admin request by any staff member or the SUPERADMIN, allowed or denied, plus admin logins, goes to `admin_activity_log`. Each row records the permission needed and whether it was granted, with before/after snapshots for Create, Update and Delete. Writes log in the same transaction as the change.
+  - **Read-only log:** there's no API to edit or delete entries, and the backend connects as a non-owner role (`petshop_app`) with only `INSERT, SELECT` on it. Migrations and the retention job run as the owner. This means M5 splits `DATABASE_URL` (app) from `MIGRATION_DATABASE_URL` (owner).
+  - **Viewable by the SUPERADMIN only** (hard-coded `require_superadmin()`, not an RBAC grant).
+  - **Kept 18 months**, then dropped by a TimescaleDB retention policy. It's a hypertable, compressed after 30 days.
 - **Why:**
-  - Iwan's call. The owner must be able to answer "who changed this price, who cancelled this order, who exported the customer list".
+  - Iwan's call. The owner must be able to answer "who changed this price, who cancelled this order, who exported the customer list", and see who tried something they weren't allowed to.
   - The SUPERADMIN is logged too. An owner's account can be shared or stolen, and a log with an exception isn't a log.
-  - It's append-only, time-ordered and grows fast, which is exactly what hypertables are for (D5). Compression keeps it small.
-  - Same-transaction writes mean no change without a record, and no record of a change that rolled back.
-- **Replaces:** `admin_audit_log` (writes only) from D24.
-- **Open:** the retention period is for the client to confirm. 2 years is the default.
+  - Only the SUPERADMIN sees it, because it shows every staff member's activity, IPs included.
+  - It's append-only, time-ordered and grows fast, which is exactly what hypertables are for (D5).
+- **Replaces:** `admin_audit_log` (writes only) from D24, and the earlier "2 years, viewable via RBAC".
 
 ### D28 · Admin charts use D3.js, rendered by React — Accepted, 2026-11-04
 - **Decision:** A8, A9 and A12 charts are built with D3.js modules (`d3-scale`, `d3-shape`, `d3-axis`, `d3-array`, `d3-time`, `d3-format`) in our own components under `app/components/admin/charts/`. D3 computes scales, paths and ticks, and React renders the SVG. No other chart library.
@@ -260,3 +264,8 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
   - Letting React own the DOM avoids D3 and React fighting over the same nodes, and keeps components testable.
   - It's admin only (client-rendered, D2), so it adds nothing to the storefront bundle. Import individual modules, not the whole `d3` package.
 - **Cost:** tooltips, legends, resizing and accessibility are ours to build. Keep them in the shared chart components, and always show a table with the same numbers.
+
+### D29 · The Admin Dashboard is the only source of storefront content — Accepted, 2026-11-04
+- **Decision:** products, categories, prices, discounts, banners, blog, FAQ, static pages, store settings and menus are all entered in the admin and read live by the storefront through public API endpoints (R22). Nothing on the storefront is hard-coded except layout and UI labels in `app/i18n/id.ts`. Only published or active data is public. Admin-only data (customers, orders, payments, staff, reports, logs) never is.
+- **Why:** Iwan's call. The client must be able to run the shop without a developer, and one set of tables shared by admin and public APIs means nothing gets out of sync.
+- **How:** separate public and admin routers over the same services. SSR fetches per request with at most 60 s of shared cache, and admin saves invalidate public query keys. No rebuild to publish.

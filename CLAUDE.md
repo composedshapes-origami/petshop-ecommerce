@@ -7,7 +7,7 @@ Read these before writing code:
 | File | What it holds |
 |---|---|
 | `requirements.md` | Every page and feature, with IDs (P*, R*, A*, M*, V*, N*). **The spec.** |
-| `decisions.md` | Why the stack and architecture are what they are (D1–D28). Check it before changing anything structural. |
+| `decisions.md` | Why the stack and architecture are what they are (D1–D29). Check it before changing anything structural. |
 | `coding_style.md` | How code is written: layout, layers, naming, tests. |
 | `project_status.md` | What's done, what's next and what's blocked. **Update it at the end of every work session.** |
 | `docs/design-references/` | Screenshots of the Petly template, which is the visual reference only (D12). |
@@ -54,6 +54,7 @@ Read these before writing code:
 11. **No passwords anywhere.** Everyone logs in by email + 6-digit code (see below). There is no register page for anyone: customers sign up by their first code login, and staff are added by the SUPERADMIN (D25). Never add a password field or a "forgot password" flow (D21).
 12. **The first user is the SUPERADMIN from `.env`.** It's the first account with Admin Dashboard access, and the only one that can add, suspend or remove other admin users. Never hard-code an admin email or seed an admin in a migration (D22, D25).
 13. **Admin access = added by the SUPERADMIN + active + role + action.** Nobody can make themselves an admin. Every admin API call checks the user is active staff, then `(menu, action)` against their roles (D20, D25, D26).
+14. **Everything added in the Admin Dashboard shows up in the shop** (R22). The storefront has no hard-coded catalog, banners, menus or page text. See "Admin data on the storefront".
 
 ## Admin Dashboard (`/admin`, A1–A16)
 
@@ -75,7 +76,7 @@ One client-rendered route tree (D2) under `app/routes/admin/`, with its own layo
 | A11 | Content | `/admin/content/*` | `content` | Banners, blog, FAQ, static pages, store settings |
 | A13 | Menu Builder | `/admin/menus/:menuKey` | `menus` | usednd-menu tree editor (next section) |
 | A14 | Roles & Permissions | `/admin/roles`, `/admin/permissions` | `roles` | Roles CRUD, the Permissions list, and the usednd-menu RBAC table (see "Roles, Permissions and RBAC") |
-| A16 | Activity log | `/admin/activity` | `activity` | Every staff action, the SUPERADMIN's included, filterable and exportable. Read-only (D27) |
+| A16 | Activity log | `/admin/activity` | **SUPERADMIN only** | Every staff action, the SUPERADMIN's included, kept 18 months, filterable and exportable. Read-only (D27) |
 | A15 | Admin users | `/admin/users` | **SUPERADMIN only** | Add staff by email, assign roles, suspend, reactivate and remove staff (see "Admin access") |
 
 ### Rules
@@ -89,8 +90,27 @@ One client-rendered route tree (D2) under `app/routes/admin/`, with its own layo
 - **Every staff activity is logged, the SUPERADMIN's included** (D27). See "Admin activity log" below.
 - **Charts use D3.js** (D28) across A8, A9 and A12. Components live in `app/components/admin/charts/` (`LineChart`, `BarChart`, `ChartTooltip`). **React owns the DOM:** use `d3-scale`, `d3-shape`, `d3-axis` maths, `d3-time` and `d3-format` to compute paths and ticks, then render `<svg>` elements in JSX. Never let `d3.select()` mutate React-rendered nodes. Size charts with a `ResizeObserver` hook. Axis money labels go through `formatRupiah()` (short form, `Rp 1,2 jt`), and dates are shown in WIB. Every chart has a table of the same numbers beside or under it, and colours come from `theme.css` tokens.
 
+- **Desktop first, mobile usable.** The storefront is mobile-first, but staff work on laptops. Admin tables must still scroll horizontally on a phone, and orders (A4) must be workable on one.
+- **Every action is gated by its permission (D26, D27).** In every admin section, a staff member can only List, View Details, Create New (Add New), Update, Delete or Export (Excel) if one of their roles has been granted that permission on that menu. No grant means `403`, the button is hidden, and the attempt is still logged.
+
+### Admin data on the storefront (R22)
+Whatever staff add or change in the admin appears in the Petshop shop. The admin is the **only** source of storefront content.
+
+| Added in | Shows up on the storefront |
+|---|---|
+| A1 Products, A3 Inventory | Shop, category, search and product pages (P3–P6): name, variants, prices, images, stock status, SEO fields |
+| A2 Categories | Category pages, filters and the header dropdowns |
+| A7 Discounts & vouchers | Sale prices and badges on product cards and pages; vouchers work at checkout. Codes are never listed publicly unless marked "show on shop" |
+| A11 Content | Homepage banners and promo blocks (on schedule), blog, FAQ, About, Shipping & Return, store name, WhatsApp, social links in the footer |
+| A13 Menu Builder | Header and footer menus |
+
+- **Only published data shows.** Products need `is_active` and at least one image and variant. Banners show within their schedule. Blog posts need `published_at` in the past. Drafts, deactivated and soft-deleted items never reach public APIs.
+- **Public and admin APIs are separate.** The storefront reads `/api/v1/<resource>` (public schemas, no cost price, no internal notes). The admin writes to `/api/v1/admin/<resource>`. They share services and tables, so there's no copying or syncing step.
+- **Changes appear on the next page load.** SSR pages fetch on every request, with `Cache-Control: public, max-age=0, s-maxage=60, stale-while-revalidate=300` at most. An admin save also invalidates the matching public React Query keys. No rebuild or redeploy is ever needed to show new data.
+- **Admin-only data never appears in the shop:** customers, orders, payments, staff, roles, reports and the activity log.
+
 ### Admin activity log (D27)
-- **What's logged:** every request a staff member makes to `/api/v1/admin/*`, plus admin login events. That covers:
+- **What's logged:** every request a staff member or the SUPERADMIN makes to `/api/v1/admin/*`, allowed or denied, plus admin login events. Each row records which permission the request needed and whether the user's roles granted it. That covers:
   - **Auth:** code requested, login succeeded, code failed or locked, logout, refresh-token reuse.
   - **Reads:** List, View Details and Export (with the filters used and the row count for exports).
   - **Writes:** Create New, Update and Delete, with a `before` and `after` JSON snapshot of the changed fields.
@@ -101,9 +121,8 @@ One client-rendered route tree (D2) under `app/routes/admin/`, with its own layo
   - Writes log **inside the same transaction** as the change, from the service, so a change can't happen without its log row and a failed change leaves none.
   - Never log codes, tokens, cookies or full customer addresses. Snapshots store only changed fields.
 - **Nobody can edit or delete it, the SUPERADMIN included.** No update or delete endpoint exists. The backend runs as a **non-owner DB role** (`petshop_app`, created in a migration) that has only `INSERT, SELECT` on this table. Alembic and the TimescaleDB retention job run as the owner (`petshop`). A table owner can always delete rows, so the app must not connect as the owner.
-- **Viewing:** `/admin/activity` (menu key `activity`, List / View Details / Export like any other section, so the SUPERADMIN decides who sees it). Filter by staff member, action, menu, entity and date range in WIB.
-- **Retention:** keep 2 years by default (`ADMIN_LOG_RETENTION_DAYS`), dropped by a TimescaleDB retention policy. The client should confirm this period (Open question).
-- **Desktop first, mobile usable.** The storefront is mobile-first, but staff work on laptops. Admin tables must still scroll horizontally on a phone, and orders (A4) must be workable on one.
+- **Viewing: SUPERADMIN only.** `/admin/activity` is guarded by `require_superadmin()`, a hard-coded check like staff management (A15). It is **not** in the RBAC matrix, so no role can be granted it. The SUPERADMIN can list, view details and export (Excel) entries. Filter by staff member, action, menu, entity and date range in WIB.
+- **Retention: 18 months.** A TimescaleDB retention policy (`add_retention_policy('admin_activity_log', INTERVAL '18 months')`) drops older chunks automatically. Set in the migration, not in `.env`.
 
 ## usednd-menu in the admin (A13, A14, D19, D20)
 

@@ -108,6 +108,7 @@ Language: Bahasa Indonesia by default. Currency: IDR shown as `Rp 125.000`, with
   - The backend creates that user and gives them the `superadmin` role on start. This is idempotent and only ever grants.
   - Production refuses to start without it.
   - Details in D22.
+- **R22 Admin data appears in the shop.** Everything staff add in the Admin Dashboard (products and variants, categories, prices, discounts, banners, blog posts, FAQ, static pages, store settings, menus) shows on the Petshop storefront on the next page load, with no developer or redeploy. Only active or published items show. Customers, orders, payments, staff, reports and logs stay admin-only (D29).
 
 ## 6. Admin dashboard (`/admin`)
 
@@ -137,7 +138,7 @@ Separate route tree with an admin-only layout. Reuses the same API with admin sc
   - The SUPERADMIN adds staff by name, email and at least one role. That creates the user if needed, and the staff member is emailed a notice to log in at `/admin/masuk`. There's no admin registration page.
   - Only active staff can get a login code at `/admin/masuk`. Suspended users, customers and unknown emails get the same response and no email.
   - The SUPERADMIN can change roles, suspend (effective on the next request), reactivate and remove staff. They can't do this to themselves, and at least one active SUPERADMIN must remain.
-- **A16 Activity log** (`/admin/activity`, D27): every Admin Dashboard activity by every staff member, the SUPERADMIN included. Logins, lists, views, creates, updates (before/after), deletes, exports, denied requests, staff and RBAC changes. Filter by person, action, menu and date. Exportable. Nobody can edit or delete entries.
+- **A16 Activity log** (`/admin/activity`, D27): **viewable by the SUPERADMIN only.** Records every Admin Dashboard activity by every staff member, the SUPERADMIN included: logins, lists, views, creates, updates (before/after), deletes, exports, denied requests, staff and RBAC changes. Filter by person, action, menu and date, and export to Excel. Nobody can edit or delete entries. **Records are kept for 18 months**, then deleted automatically.
 - **A12 Dashboard home:** today's and this month's revenue, orders waiting to be processed, low-stock count, a 30-day sales chart.
 
 ## 7. Marketing and SEO
@@ -221,4 +222,3 @@ Live website · admin dashboard · source code · database access · domain and 
 7. Which couriers should be enabled in RajaOngkir? This depends on their RajaOngkir plan.
 8. Do they accept returns for opened food or treats? This sets the Shipping & Return policy text and the refund flow.
 9. Which email should be the SUPERADMIN (R21)? It has to be an inbox they actually check, since every login goes through it.
-10. How long should the admin activity log be kept (D27)? The default is 2 years.
