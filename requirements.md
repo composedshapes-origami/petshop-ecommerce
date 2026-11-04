@@ -185,16 +185,17 @@ The screenshots are the **Petly** HTML template. Use them for layout, spacing, c
 ## 9. Non-functional
 
 - **N1 Speed.** Lighthouse mobile ≥ 90 for Performance, SEO, Accessibility and Best Practices on Home, Shop and Product. LCP < 2.5 s on 4G. Images are served as WebP/AVIF, resized, and lazy-loaded below the fold.
-- **N2 Security.**
-  - HTTPS only (Let's Encrypt via the reverse proxy).
+- **N2 Security.** Details in `CLAUDE.md` § Security and D30.
+  - **HTTPS for frontend and backend.** Production and staging serve both only over HTTPS (Let's Encrypt via Caddy, auto-renewed). HTTP redirects to HTTPS. HSTS is on, and the backend and frontend containers are never exposed except through the proxy. Cookies are `Secure`.
+  - **CORS: only our frontend can talk to the backend.** An exact allow-list of the shop's own HTTPS origin, with no wildcards. Requests from any other site are refused, and production won't start with a wildcard, HTTP or localhost origin. Cookie and state-changing requests must also carry an allowed `Origin` (CSRF protection).
+  - **SQL injection.** Parameterised queries only, through SQLModel/SQLAlchemy. No SQL built from strings. Sort and filter fields come from allow-lists. The app's database role has least privilege. Injection payloads are covered by tests.
+  - **XSS.** React's escaping is kept, and raw HTML renders only through one sanitised component (rich text sanitised server-side with `nh3` on save and in the browser with DOMPurify). JSON-LD is escaped. `javascript:` links are rejected. A nonce-based Content-Security-Policy is enforced. Tokens are never in `localStorage`. Uploads are re-encoded images only (no SVG). Excel exports are protected from formula injection.
   - No passwords are stored (R20). Login codes are stored only as an HMAC-SHA256, expire in 10 minutes, work once, and are burned after 5 wrong tries.
   - JWT access token (15 min) plus a rotating refresh token in an httpOnly, Secure, SameSite=Lax cookie.
   - Rate limits on login-code sending (per email: 1 a minute, 5 an hour; per IP: 20 an hour), code verification and voucher check.
-  - Input validated by Pydantic.
-  - Parameterized SQL only, through SQLModel/SQLAlchemy.
-  - Admin routes check the role on the server.
+  - Input validated by Pydantic. Admin routes check roles and permissions on the server (D26).
   - Secrets live only in env vars, never in the repo.
-  - CORS is limited to the site's own origin.
+  - Dependency audits (`pip-audit`, `bun audit`) in CI, and an OWASP ZAP baseline scan of staging before launch.
 - **N3 Accessibility:** WCAG 2.2 AA contrast, keyboard navigation, labels on every input, alt text required on product images in admin.
 - **N4 Backups.** Daily `pg_dump` (TimescaleDB-aware) at 02:00 WIB, 14 daily + 8 weekly kept, copied off the server to S3-compatible storage. Uploaded images are backed up the same way. The restore steps are written down in the docs and tested once before launch.
 - **N5 Scalability:** stateless API (any number of replicas), images in S3-compatible storage, not local disk. Indexes on every filter/sort column.

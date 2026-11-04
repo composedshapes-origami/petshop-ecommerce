@@ -26,7 +26,7 @@
 | M4 | Cart → checkout → pay → ship: guest cart + merge, addresses, RajaOngkir tiers, vouchers, Midtrans Snap + webhook, stock reservation, order statuses, tracking, emails | 6–8 | R8, R12–R19, D7–D10 | Not started |
 | M5 | Admin dashboard: products, categories, inventory, orders, payments, customers, vouchers, content, reports + best sellers (continuous aggregates), Excel export, Menu Builder + Roles & Permissions with usednd-menu, SUPERADMIN adds/suspends staff by email, Roles/Permissions/RBAC per action, API permission checks, admin activity log (hypertable, SUPERADMIN-only, 18 months), D3 charts, admin data live on the storefront | 8–10 | A1–A16, R22, D19, D20, D24–D29 | Not started |
 | M6 | Marketing + SEO: meta, JSON-LD, sitemap, GA4 + Pixel events, Search Console, WhatsApp, Instagram, newsletter | 9–10 | M1–M8 | Not started |
-| M7 | Hardening + launch: Lighthouse ≥ 90, security pass, backups + restore drill, prod compose + Caddy + SSL, user manual, runbook, training | 11–12 | N1–N8 | Not started |
+| M7 | Hardening + launch: Lighthouse ≥ 90, security pass (ZAP scan, CSP enforced, headers, CORS refusals), backups + restore drill, prod compose + Caddy + SSL, user manual, runbook, training | 11–12 | N1–N8, D30 | Not started |
 
 ## Requirement tracker
 

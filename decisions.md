@@ -269,3 +269,16 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
 - **Decision:** products, categories, prices, discounts, banners, blog, FAQ, static pages, store settings and menus are all entered in the admin and read live by the storefront through public API endpoints (R22). Nothing on the storefront is hard-coded except layout and UI labels in `app/i18n/id.ts`. Only published or active data is public. Admin-only data (customers, orders, payments, staff, reports, logs) never is.
 - **Why:** Iwan's call. The client must be able to run the shop without a developer, and one set of tables shared by admin and public APIs means nothing gets out of sync.
 - **How:** separate public and admin routers over the same services. SSR fetches per request with at most 60 s of shared cache, and admin saves invalidate public query keys. No rebuild to publish.
+
+### D30 · Security baseline: HTTPS everywhere public, strict CORS, no string SQL, sanitised HTML + CSP — Accepted, 2026-11-04
+- **Decision:**
+  - **HTTPS:** Caddy terminates TLS for the frontend and the backend in production and staging (Let's Encrypt, HTTP→HTTPS redirect, HSTS). The containers publish no ports, and plain HTTP exists only on the internal Docker network. An optional `https` compose profile gives dev HTTPS (`tls internal`).
+  - **CORS:** an exact origin allow-list from `CORS_ORIGINS`, with no wildcard or regex. Production refuses to start otherwise. An `Origin` check guards cookie and state-changing requests against CSRF.
+  - **SQL injection:** SQLAlchemy/SQLModel expressions or `text()` with bound params only. Allow-listed sort and filter fields. Ruff `S608` is enforced. The app uses a least-privilege DB role (shared with D27).
+  - **XSS:** React escaping, `react/no-danger` except in `<RichText>` and `<JsonLd>`. Rich text sanitised with `nh3` on save and DOMPurify on render. URL scheme allow-list. Nonce-based CSP from the SSR server. In-memory access token. Image-only re-encoded uploads. Autoescaped emails. Excel formula-injection guard.
+- **Why:**
+  - Iwan's call: the client takes payments and stores customer addresses, so these are launch requirements, not polish.
+  - Terminating TLS at one proxy keeps certificates in one place with automatic renewal. Encrypting inside the Docker network adds certificate management for no real gain, since it never leaves the host.
+  - CORS alone doesn't stop non-browser clients, so it's paired with auth, RBAC (D26) and an Origin check. Each layer covers a different attack.
+  - Sanitising on save means bad HTML never reaches the database, and sanitising again on render covers anything stored before a rule changed.
+- **Cost:** the CSP needs maintaining whenever a third-party script is added (GA4, Meta Pixel, Midtrans Snap). It ships report-only on staging first.

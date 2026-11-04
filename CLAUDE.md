@@ -7,7 +7,7 @@ Read these before writing code:
 | File | What it holds |
 |---|---|
 | `requirements.md` | Every page and feature, with IDs (P*, R*, A*, M*, V*, N*). **The spec.** |
-| `decisions.md` | Why the stack and architecture are what they are (D1–D29). Check it before changing anything structural. |
+| `decisions.md` | Why the stack and architecture are what they are (D1–D30). Check it before changing anything structural. |
 | `coding_style.md` | How code is written: layout, layers, naming, tests. |
 | `project_status.md` | What's done, what's next and what's blocked. **Update it at the end of every work session.** |
 | `docs/design-references/` | Screenshots of the Petly template, which is the visual reference only (D12). |
@@ -55,6 +55,7 @@ Read these before writing code:
 12. **The first user is the SUPERADMIN from `.env`.** It's the first account with Admin Dashboard access, and the only one that can add, suspend or remove other admin users. Never hard-code an admin email or seed an admin in a migration (D22, D25).
 13. **Admin access = added by the SUPERADMIN + active + role + action.** Nobody can make themselves an admin. Every admin API call checks the user is active staff, then `(menu, action)` against their roles (D20, D25, D26).
 14. **Everything added in the Admin Dashboard shows up in the shop** (R22). The storefront has no hard-coded catalog, banners, menus or page text. See "Admin data on the storefront".
+15. **Security is part of done** (N2, D30). Frontend and backend are HTTPS only, CORS lets only our frontend in, all SQL is parameterised and all user content is escaped or sanitised. See "Security".
 
 ## Admin Dashboard (`/admin`, A1–A16)
 
@@ -225,6 +226,52 @@ There is **no password**, and **customers have no register page**. The same code
   - In development and tests it logs a warning and carries on.
 - The SUPERADMIN logs in through the same email-code flow. There's no special password, no backdoor and no seeded credentials.
 - Staff are added by a SUPERADMIN in `/admin/users` by email, with at least one role. They then log in at `/admin/masuk` with a code like everyone else (D25).
+
+## Security (N2, D30)
+
+### HTTPS for the frontend and the backend
+- **Production and staging are HTTPS only.** Caddy terminates TLS for both: `https://<domain>/` → frontend, `https://<domain>/api/*` → backend, with automatic Let's Encrypt certificates and renewal. Plain HTTP on `:80` only redirects to HTTPS (`308`). TLS 1.2 is the minimum (Caddy's default, TLS 1.3 preferred).
+- **The backend and frontend are never exposed directly.** In `compose.prod.yaml` they publish no ports. They're reachable only through Caddy on the internal Docker network, which is the only place plain HTTP is allowed.
+- **HSTS:** `Strict-Transport-Security: max-age=31536000; includeSubDomains`. Add `preload` only after the client confirms every subdomain is HTTPS.
+- **The backend knows it's behind HTTPS:** uvicorn runs with `--proxy-headers --forwarded-allow-ips=<proxy network>`, never `*`. Then `request.url` is `https://…` and redirects, OpenAPI URLs and email links all use HTTPS.
+- **Cookies:** the refresh cookie is `Secure; HttpOnly; SameSite=Lax; Path=/api/v1/auth` in every non-dev environment. Production refuses to start if `APP_URL` isn't `https://`.
+- **Third parties:** the Midtrans notification URL, RajaOngkir, SMTP (STARTTLS or TLS) and S3 are all called over HTTPS/TLS. `httpx` keeps certificate verification on, and `verify=False` is never allowed.
+- **Dev:** plain `http://localhost` is fine by default. `docker compose --profile https up` adds Caddy with `tls internal` at `https://petshop.localhost:8443` for testing Secure cookies, CSP and Midtrans redirects like production.
+
+### CORS: only our frontend can call the backend
+- `CORSMiddleware` with an **exact allow-list** from `CORS_ORIGINS`. In production that's only `https://<domain>` (and `https://www.<domain>` only if it isn't just redirected). Never `"*"`, never `allow_origin_regex`, never reflect the request's `Origin`.
+- `allow_credentials=True` (for the refresh cookie), `allow_methods=["GET","POST","PUT","PATCH","DELETE"]`, `allow_headers=["Authorization","Content-Type","X-Request-ID"]`, `max_age=600`.
+- **Production refuses to start** if any origin is `*`, isn't `https://`, or contains `localhost`. This is the same `model_validator` that checks secrets.
+- **CORS only stops browsers**, not `curl`, so it isn't the access control. Auth and `require_permission` are. On top of CORS:
+  - **Origin check (CSRF):** every cookie-authenticated request (`/auth/refresh`, `/auth/logout`) and every state-changing request must carry an `Origin` header that's in `CORS_ORIGINS`, or it gets `403 BAD_ORIGIN`.
+  - **Midtrans webhooks** are server-to-server, so CORS doesn't apply. They're trusted only through the `signature_key` check and a Status API re-check (D8).
+- Storefront and API share one origin in production (`/api` behind Caddy), so normal traffic never needs a CORS preflight. The allow-list is there to refuse every other site.
+
+### SQL injection
+- **Only SQLAlchemy/SQLModel expressions, always with bound parameters.** `select(Product).where(Product.slug == slug)`, never string-built SQL.
+- **`text()` only with named binds** (`text("… WHERE id = :id").bindparams(id=…)`). Never put user input into SQL with an f-string, `%`, `.format()` or concatenation, and that includes `ORDER BY`, column names, `LIMIT` and `INTERVAL`.
+- **Sort and filter fields come from allow-lists:** `SORTS = {"price": Product.price, "newest": Product.created_at}`. An unknown key returns `422`. A user string never becomes an identifier.
+- **Search:** `ilike` with `%` and `_` escaped in the user's term (`escape="\\"`), or Postgres full-text with `plainto_tsquery(:q)`.
+- **Least privilege:** the app connects as `petshop_app`, with no DDL, no superuser and only `INSERT, SELECT` on the activity log (D27). Only migrations run as the owner.
+- **Ruff `S608`** (SQL built from strings) is on and must not be ignored. Tests send `' OR 1=1 --`, `'; DROP TABLE …` and similar payloads to every search, filter and sort parameter and expect normal results or `422`.
+
+### XSS
+- **React escapes by default. Keep it that way.** `dangerouslySetInnerHTML` is banned by ESLint (`react/no-danger`) except inside two components:
+  - `<RichText html>` renders blog, static page and product description HTML. That HTML is **sanitised on the backend when it's saved** with `nh3`, using an allow-list of tags and attributes (`p, h2–h4, ul, ol, li, a[href], strong, em, img[src alt], blockquote`). No `script`, `style`, `iframe`, event handlers or `style` attributes. It's sanitised again in the browser with DOMPurify, belt and braces.
+  - `<JsonLd>` serialises with `JSON.stringify` and escapes `<`, `>` and `&` as `\u003c` etc., so a product name can't close the `<script>` tag.
+- **URLs from admin input** (menu items, banner links, social links) must be `https:`, `http:`, `mailto:`, `tel:` or a relative `/path`. This is validated in Pydantic and again at render, so `javascript:` and `data:` links are rejected.
+- **Content-Security-Policy**, set by the SSR server with a per-request nonce (`entry.server.tsx` passes it to `<Scripts nonce>`):
+  `default-src 'self'; script-src 'self' 'nonce-…' https://www.googletagmanager.com https://connect.facebook.net https://app.midtrans.com https://app.sandbox.midtrans.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://<S3 public host> https://www.google-analytics.com https://www.facebook.com; connect-src 'self' https://*.google-analytics.com https://*.midtrans.com; frame-src https://app.midtrans.com https://app.sandbox.midtrans.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`.
+  Ship it as `Content-Security-Policy-Report-Only` in staging first, then enforce it. Add any new third party to the CSP deliberately.
+- **Other headers** (Caddy): `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, `Cross-Origin-Opener-Policy: same-origin`.
+- **Tokens never live in `localStorage`.** The access token is in memory (Zustand session store) and the refresh token is an httpOnly cookie, so an XSS bug can't read a long-lived credential.
+- **Uploads:** images are re-encoded with Pillow to WebP/AVIF and JPEG. SVG, HTML and anything else is rejected, and the original file is never served. S3 objects get a fixed `Content-Type` and `Content-Disposition: inline`.
+- **Emails:** Jinja2 templates with `autoescape=True`. Order notes, names and addresses are escaped.
+- **Excel exports (formula injection):** a cell whose text starts with `=`, `+`, `-`, `@`, tab or carriage return gets a leading `'`, so a customer named `=HYPERLINK(…)` can't run in the client's Excel (D24).
+
+### Checks
+- CI runs `uv run pip-audit` and `bun audit` on every push. A high or critical finding fails the build.
+- Before launch: an OWASP ZAP baseline scan against staging, plus a manual check of the headers, the CSP and the CORS refusals (`curl -H "Origin: https://evil.example"` must get no `Access-Control-Allow-Origin`).
 
 ## Commands
 
