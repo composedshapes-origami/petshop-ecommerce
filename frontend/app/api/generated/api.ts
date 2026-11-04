@@ -10,6 +10,27 @@
  * ---------------------------------------------------------------
  */
 
+/** ErrorBody */
+export interface ErrorBody {
+  /** Code */
+  code: string;
+  /** Message */
+  message: string;
+  /** Details */
+  details?: Record<string, any> | null;
+}
+
+/** ErrorResponse */
+export interface ErrorResponse {
+  error: ErrorBody;
+}
+
+/** HTTPValidationError */
+export interface HTTPValidationError {
+  /** Detail */
+  detail?: ValidationError[];
+}
+
 /** HealthRead */
 export interface HealthRead {
   /** Status */
@@ -20,6 +41,89 @@ export interface HealthRead {
   timescaledb?: string | null;
   /** Version */
   version: string;
+}
+
+/** LoginCodeRequest */
+export interface LoginCodeRequest {
+  /**
+   * Email
+   * @format email
+   */
+  email: string;
+}
+
+/** LoginCodeSent */
+export interface LoginCodeSent {
+  /**
+   * Status
+   * @default "sent"
+   */
+  status?: "sent";
+  /** Resend After */
+  resend_after: number;
+  /** Expires In */
+  expires_in: number;
+}
+
+/** LoginVerifyRequest */
+export interface LoginVerifyRequest {
+  /**
+   * Email
+   * @format email
+   */
+  email: string;
+  /**
+   * Code
+   * @pattern ^\d{6}$
+   */
+  code: string;
+}
+
+/** MeRead */
+export interface MeRead {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Email */
+  email: string;
+  /** Name */
+  name: string | null;
+  /** Phone */
+  phone: string | null;
+  /** Roles */
+  roles: string[];
+  /** Is Superadmin */
+  is_superadmin: boolean;
+}
+
+/** TokenRead */
+export interface TokenRead {
+  /** Access Token */
+  access_token: string;
+  /**
+   * Token Type
+   * @default "bearer"
+   */
+  token_type?: "bearer";
+  /** Expires In */
+  expires_in: number;
+  user: MeRead;
+}
+
+/** ValidationError */
+export interface ValidationError {
+  /** Location */
+  loc: (string | number)[];
+  /** Message */
+  msg: string;
+  /** Error Type */
+  type: string;
+  /** Input */
+  input?: any;
+  /** Context */
+  ctx?: object;
 }
 
 export type QueryParamsType = Record<string | number, any>;
@@ -297,6 +401,92 @@ export class Api<
       this.request<HealthRead, HealthRead>({
         path: `/api/v1/health`,
         method: "GET",
+        format: "json",
+        ...params,
+      }),
+  };
+  auth = {
+    /**
+     * No description
+     *
+     * @tags auth
+     * @name AuthRequestCode
+     * @summary Email a 6-digit login code (same answer whether or not the account exists)
+     * @request POST:/api/v1/auth/code
+     */
+    authRequestCode: (data: LoginCodeRequest, params: RequestParams = {}) =>
+      this.request<LoginCodeSent, HTTPValidationError | ErrorResponse>({
+        path: `/api/v1/auth/code`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags auth
+     * @name AuthVerify
+     * @summary Check the code and log in; a new email becomes a customer account
+     * @request POST:/api/v1/auth/verify
+     */
+    authVerify: (data: LoginVerifyRequest, params: RequestParams = {}) =>
+      this.request<TokenRead, ErrorResponse | HTTPValidationError>({
+        path: `/api/v1/auth/verify`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags auth
+     * @name AuthRefresh
+     * @summary Rotate the refresh cookie and get a new access token
+     * @request POST:/api/v1/auth/refresh
+     */
+    authRefresh: (params: RequestParams = {}) =>
+      this.request<TokenRead, ErrorResponse | HTTPValidationError>({
+        path: `/api/v1/auth/refresh`,
+        method: "POST",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags auth
+     * @name AuthLogout
+     * @summary Log out this device (revokes its refresh token family)
+     * @request POST:/api/v1/auth/logout
+     */
+    authLogout: (params: RequestParams = {}) =>
+      this.request<void, HTTPValidationError>({
+        path: `/api/v1/auth/logout`,
+        method: "POST",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags auth
+     * @name AuthMe
+     * @summary The logged-in user
+     * @request GET:/api/v1/auth/me
+     * @secure
+     */
+    authMe: (params: RequestParams = {}) =>
+      this.request<MeRead, ErrorResponse>({
+        path: `/api/v1/auth/me`,
+        method: "GET",
+        secure: true,
         format: "json",
         ...params,
       }),

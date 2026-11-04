@@ -12,7 +12,12 @@ services:
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2 --proxy-headers --forwarded-allow-ips=*
     environment:
       APP_ENV: production
+      APP_URL: https://${DOMAIN}
       CORS_ORIGINS: '["https://${DOMAIN}"]'
+      SMTP_HOST: ${SMTP_HOST:?set SMTP_HOST in .env}
+      SMTP_PORT: ${SMTP_PORT:-587}
+    depends_on: !override
+      db: { condition: service_healthy }
     ports: !reset []
     volumes: !reset []
     restart: unless-stopped
@@ -31,6 +36,9 @@ services:
     ports: !reset []
     volumes: !reset []
     restart: unless-stopped
+
+  mailpit:
+    profiles: ["dev-only"]  # prod sends through the real provider's SMTP (D11)
 
   minio:
     profiles: ["dev-only"]  # prod uses external S3-compatible storage (D18)

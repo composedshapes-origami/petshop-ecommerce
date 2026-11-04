@@ -14,6 +14,7 @@ import type { Route } from "./+types/root";
 import { SiteFooter } from "./components/layout/SiteFooter";
 import { SiteHeader } from "./components/layout/SiteHeader";
 import { NotFound } from "./components/layout/NotFound";
+import { refreshSession } from "./api/client";
 import { useGuestCart } from "./stores/guestCart";
 import "./styles/theme.css";
 
@@ -51,8 +52,11 @@ export default function App() {
   );
 
   // The guest cart lives in localStorage; load it after mount so SSR HTML matches (D7).
+  // Restore the login from the refresh cookie, if any (D17). Status goes
+  // "unknown" → "authenticated" or "anonymous".
   useEffect(() => {
     void useGuestCart.persist.rehydrate();
+    void refreshSession();
   }, []);
 
   return (

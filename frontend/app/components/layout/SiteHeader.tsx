@@ -2,6 +2,7 @@ import { Link, NavLink } from "react-router";
 
 import { t } from "~/i18n/id";
 import { selectGuestCartCount, useGuestCart } from "~/stores/guestCart";
+import { useSession } from "~/stores/session";
 
 // M0 placeholder for V3. In M3 the items come from the `header` menu (A13), rendered
 // server-side with usednd-menu's buildTree() (D19).
@@ -15,6 +16,7 @@ const NAV = [
 
 export function SiteHeader() {
   const count = useGuestCart(selectGuestCartCount);
+  const loggedIn = useSession((s) => s.status === "authenticated");
   return (
     <header className="sticky top-0 z-40 border-b border-navy-900/10 bg-white/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4">
@@ -39,8 +41,23 @@ export function SiteHeader() {
           </ul>
         </nav>
         <Link
+          to={loggedIn ? "/akun" : "/masuk"}
+          className="ml-auto inline-flex size-11 items-center justify-center rounded-full hover:bg-card"
+          aria-label={loggedIn ? t.nav.account : t.nav.login}
+          data-testid="account-link"
+        >
+          <svg
+            aria-hidden
+            viewBox="0 0 24 24"
+            className="size-6 fill-none stroke-navy-900 stroke-2"
+          >
+            <circle cx="12" cy="8" r="4" />
+            <path d="M4 21a8 8 0 0 1 16 0" />
+          </svg>
+        </Link>
+        <Link
           to="/keranjang"
-          className="relative ml-auto inline-flex size-11 items-center justify-center rounded-full hover:bg-card"
+          className="relative inline-flex size-11 items-center justify-center rounded-full hover:bg-card"
           aria-label={`${t.nav.cart} (${count})`}
         >
           <svg

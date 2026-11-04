@@ -34,18 +34,27 @@ Only the items that are started, done or at risk go here. Everything else is "No
 
 | ID | Status | Note |
 |---|---|---|
-| (none yet) | | |
+| R20 | Done (backend + `/masuk`) | Guest-cart merge after login waits for M4 cart tables (TODO in `login.tsx`) |
+| R21 | Done | Bootstrap runs in the FastAPI lifespan |
+| P17 | Done | Single page, email → code |
+| P9 | Shell | Shows email and roles, plus logout. Profile and addresses come later |
 
 ## Checks
 
 | Check | Result |
 |---|---|
-| Backend tests (pytest) | 10 passed (uuid7 ordering, health ok/degraded/down, error shape, operation ids) |
+| Backend tests (pytest) | 42 passed: uuid7, health, error shape, plus 32 auth/bootstrap tests (code hashing, resend wait, per-email and per-IP limits, 5-try lock, expiry, single use, new code retires old, normalisation, disabled account, refresh rotation, reuse revokes family, logout, superadmin idempotent/grant-only/prod refusal). DB tests ran on local Postgres 17 |
 | Backend lint / types | ruff clean, pyright strict 0 errors |
-| Frontend unit tests (Vitest) | 12 passed (formatRupiah, guest cart incl. persist + rehydrate) |
+| Frontend unit tests (Vitest) | 25 passed (formatRupiah, guest cart, session store, safeNext open-redirect cases) |
 | Frontend typecheck / lint / build | Clean |
-| Migration | Renders offline. Against plain Postgres 17 it fails at `CREATE EXTENSION timescaledb`, as it should. Not yet run on TimescaleDB |
-| Live check (local, no Docker) | SSR home shows health from the API, `/api` proxy works, unknown route returns 404, guest cart survives reload and remove updates the badge, no horizontal scroll at 375 px |
+| Migration | 0001 fails on plain Postgres at `CREATE EXTENSION timescaledb`, as it should. 0002 (auth) applied, downgraded and re-applied locally; `alembic check` finds no drift from the models. Not yet run on TimescaleDB |
+| Live check (local, no Docker) | M0 items, plus the login flow in the browser:
+  - `/akun` → `/masuk?next=/akun`.
+  - Code emailed (local SMTP catcher) to the normalised address.
+  - Wrong code shows "Sisa 4 percobaan"; right code lands on `/akun` with the Superadmin badge.
+  - Session survives reload. Logout ends it.
+  - Token isn't in localStorage, and the refresh cookie isn't readable from JS.
+  - `/daftar`, `/lupa-password` and register/reset APIs all 404. |
 | Docker Compose | `config` validates (dev and prod overlay). Not booted |
 | CI workflow | Written, never run (no GitHub remote yet) |
 | E2E (guest → login → merge → pay) | — |
@@ -71,3 +80,7 @@ Only the items that are started, done or at risk go here. Everything else is "No
   - Infra: compose (dev + prod overlay with Caddy and backups), `.env.example`, GitHub Actions CI.
   - Upgraded local uv 0.8 → 0.13.7 to get the final Python 3.14 (rc2 broke Pydantic).
 - **2026-11-04:** switched to passwordless login. Everyone uses email + 6-digit code, and there's no register page (R20, D21, which supersedes D17's password parts). Added the SUPERADMIN from `SUPERADMIN_EMAIL` as the first user (R21, D22). Renamed the system role `admin` → `superadmin`. Docs only, no code changed yet.
+- **2026-11-04:** built R20/R21.
+  - Backend: `users`, `roles`, `user_roles`, `login_codes` and `refresh_tokens` tables (migration 0002). Email-code login with HMAC-stored codes and DB-backed rate limits. JWT access token plus a rotating refresh cookie with reuse detection. `ensure_superadmin()` in the lifespan. SMTP sender. Production refuses to start without SUPERADMIN_EMAIL or with dev secrets.
+  - Frontend: `/masuk` (two steps, auto-submit, resend countdown), `/akun` shell, session restore on load, refresh-and-retry on 401.
+  - Infra: Mailpit in dev compose, `.env.example` vars, CI test DB plus `alembic check`.

@@ -17,6 +17,7 @@ jobs:
           --health-cmd "pg_isready -U petshop" --health-interval 5s --health-retries 20
     env:
       DATABASE_URL: postgresql+asyncpg://petshop:petshop@localhost:5432/petshop
+      TEST_DATABASE_URL: postgresql+asyncpg://petshop:petshop@localhost:5432/petshop_test
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v7
@@ -27,6 +28,8 @@ jobs:
       - run: uv run pyright
       - run: uv run alembic upgrade head
       - run: uv run alembic downgrade base && uv run alembic upgrade head
+      - run: PGPASSWORD=petshop psql -h localhost -U petshop -c "CREATE DATABASE petshop_test"
+      - run: uv run alembic check
       - run: uv run pytest -q
 
   frontend:

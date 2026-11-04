@@ -25,11 +25,16 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-petshop}:${POSTGRES_PASSWORD:-petshop}@db:5432/${POSTGRES_DB:-petshop}
       CORS_ORIGINS: '["http://localhost:3000"]'
+      SMTP_HOST: mailpit  # dev: every email lands in Mailpit (D21)
+      SMTP_PORT: "1025"
+      SMTP_STARTTLS: "false"
     # Dev only: migrate on start. Prod runs `alembic upgrade head` as a deploy step.
     command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
     ports: ["127.0.0.1:8000:8000"]
     volumes: [./backend/app:/app/app, ./backend/alembic:/app/alembic, ./backend/tests:/app/tests]
-    depends_on: { db: { condition: service_healthy } }
+    depends_on:
+      db: { condition: service_healthy }
+      mailpit: { condition: service_started }
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/api/v1/health').status==200 else 1)"]
       interval: 10s
@@ -53,6 +58,11 @@ services:
     ports: ["127.0.0.1:3000:3000"]
     volumes: [./frontend/app:/app/app, ./frontend/public:/app/public]
     depends_on: { backend: { condition: service_started } }
+
+  # Catches every outgoing email in dev. Read login codes at http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.29
+    ports: ["127.0.0.1:8025:8025", "127.0.0.1:1025:1025"]
 
   minio:
     image: minio/minio:latest

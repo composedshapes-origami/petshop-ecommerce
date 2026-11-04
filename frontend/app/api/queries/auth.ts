@@ -1,0 +1,52 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { useSession } from "~/stores/session";
+
+import { api } from "../client";
+import type { MeRead, TokenRead } from "../generated/api";
+
+export const authKeys = {
+  all: ["auth"] as const,
+  me: () => [...authKeys.all, "me"] as const,
+};
+
+/** The logged-in user. Only runs once a session exists. */
+export function useMe() {
+  const status = useSession((s) => s.status);
+  return useQuery({
+    queryKey: authKeys.me(),
+    queryFn: () => api.auth.authMe(),
+    enabled: status === "authenticated",
+    staleTime: 60_000,
+  });
+}
+
+export function useRequestLoginCode() {
+  return useMutation({
+    mutationFn: (email: string) => api.auth.authRequestCode({ email }),
+  });
+}
+
+export function useVerifyLoginCode() {
+  const queryClient = useQueryClient();
+  const signIn = useSession((s) => s.signIn);
+  return useMutation({
+    mutationFn: (input: { email: string; code: string }) => api.auth.authVerify(input),
+    onSuccess: (data: TokenRead) => {
+      signIn(data.access_token);
+      queryClient.setQueryData<MeRead>(authKeys.me(), data.user);
+    },
+  });
+}
+
+export function useLogout() {
+  const queryClient = useQueryClient();
+  const signOut = useSession((s) => s.signOut);
+  return useMutation({
+    mutationFn: () => api.auth.authLogout(),
+    onSettled: () => {
+      signOut();
+      queryClient.removeQueries({ queryKey: authKeys.all });
+    },
+  });
+}
