@@ -6,8 +6,11 @@ TimescaleDB isn't needed for them; CI also runs the real Alembic migrations on
 the TimescaleDB image.
 """
 
+import importlib.util
 import os
 from collections.abc import AsyncIterator
+from pathlib import Path
+from types import ModuleType
 
 import httpx
 import pytest
@@ -23,6 +26,16 @@ from app.main import create_app
 
 FRONTEND_ORIGIN = "http://localhost:3000"  # the default CORS_ORIGINS entry
 
+
+def _migration(filename: str) -> ModuleType:
+    path = Path(__file__).parents[1] / "alembic" / "versions" / filename
+    spec = importlib.util.spec_from_file_location(filename.removesuffix(".py"), path)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 TEST_DATABASE_URL = os.environ.get(
     "TEST_DATABASE_URL", "postgresql+asyncpg://petshop@127.0.0.1:55432/petshop_test"
 )
@@ -33,8 +46,13 @@ async def engine() -> AsyncIterator[AsyncEngine]:
     eng = create_async_engine(TEST_DATABASE_URL)
     try:
         async with eng.begin() as conn:
+            for view in ("sales_by_variant_daily", "sales_daily"):
+                await conn.execute(text(f"DROP VIEW IF EXISTS {view}"))
             await conn.run_sync(SQLModel.metadata.drop_all)
             await conn.run_sync(SQLModel.metadata.create_all)
+            # Report views, exactly as migration 0008 creates them without TimescaleDB.
+            for sql in _migration("20261104_0008_sales_aggregates.py").plain_statements():
+                await conn.execute(text(sql))
     except OSError as exc:
         await eng.dispose()
         pytest.skip(f"test database unavailable at {TEST_DATABASE_URL}: {exc}")

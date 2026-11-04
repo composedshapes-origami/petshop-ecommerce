@@ -259,6 +259,7 @@ async def list_products(
     is_active: bool | None,
     low_stock: bool | None,
     sort: ProductSort,
+    limit: int | None = None,
 ) -> tuple[list[ProductListItem], int]:
     vt = sa.inspect(ProductVariant).local_table
     pt = sa.inspect(Product).local_table
@@ -327,9 +328,9 @@ async def list_products(
         "stock_asc": [agg.c.total_stock.asc().nulls_first()],
     }
     total = int(await fetch_scalar(session, sa.select(func.count()).select_from(stmt.subquery())))
-    rows = await fetch_rows(
-        session, stmt.order_by(*sorts[sort], pt.c.id).offset(page.offset).limit(page.page_size)
-    )
+    ordered = stmt.order_by(*sorts[sort], pt.c.id)
+    ordered = ordered.limit(limit) if limit else ordered.offset(page.offset).limit(page.page_size)
+    rows = await fetch_rows(session, ordered)
     items = [
         ProductListItem(
             id=r.id,
@@ -560,6 +561,8 @@ async def list_inventory(
     q: str | None,
     low_stock: bool | None,
     product_id: uuid.UUID | None,
+    product_ids: list[uuid.UUID] | None = None,
+    limit: int | None = None,
 ) -> tuple[list[InventoryItem], int]:
     vt = sa.inspect(ProductVariant).local_table
     pt = sa.inspect(Product).local_table
@@ -581,13 +584,12 @@ async def list_inventory(
         stmt = stmt.where(vt.c.is_active, vt.c.stock <= vt.c.low_stock_threshold)
     if product_id:
         stmt = stmt.where(vt.c.product_id == product_id)
+    if product_ids is not None:
+        stmt = stmt.where(vt.c.product_id.in_(product_ids))
     total = int(await fetch_scalar(session, sa.select(func.count()).select_from(stmt.subquery())))
-    rows = await fetch_rows(
-        session,
-        stmt.order_by(vt.c.stock.asc(), func.lower(pt.c.name), vt.c.position, vt.c.id)
-        .offset(page.offset)
-        .limit(page.page_size),
-    )
+    ordered = stmt.order_by(vt.c.stock.asc(), func.lower(pt.c.name), vt.c.position, vt.c.id)
+    ordered = ordered.limit(limit) if limit else ordered.offset(page.offset).limit(page.page_size)
+    rows = await fetch_rows(session, ordered)
     return [
         InventoryItem(
             variant_id=r.id,

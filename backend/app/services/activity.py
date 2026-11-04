@@ -44,17 +44,13 @@ def _filtered(
 
 
 async def list_activity(
-    session: AsyncSession, page: PageParams, **filters: object
+    session: AsyncSession, page: PageParams, *, limit: int | None = None, **filters: object
 ) -> tuple[list[AdminActivity], int]:
     stmt = _filtered(**filters)  # type: ignore[arg-type]
     total = (await session.exec(select(func.count()).select_from(stmt.subquery()))).one()
-    rows = (
-        await session.exec(
-            stmt.order_by(col(AdminActivity.created_at).desc())
-            .offset(page.offset)
-            .limit(page.page_size)
-        )
-    ).all()
+    ordered = stmt.order_by(col(AdminActivity.created_at).desc())
+    ordered = ordered.limit(limit) if limit else ordered.offset(page.offset).limit(page.page_size)
+    rows = (await session.exec(ordered)).all()
     return list(rows), total
 
 
