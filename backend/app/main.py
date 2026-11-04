@@ -11,8 +11,12 @@ from app.core.config import get_settings
 from app.core.db import SessionFactory
 from app.core.errors import install_error_handlers
 from app.core.openapi import operation_id
+from app.core.origin import OriginCheckMiddleware
 
 API_PREFIX = "/api/v1"
+
+# Server-to-server endpoints that can't send our Origin; they authenticate by signature (D8, D30).
+ORIGIN_EXEMPT_PATHS: tuple[str, ...] = ()
 
 
 @asynccontextmanager
@@ -34,12 +38,20 @@ def create_app() -> FastAPI:
         openapi_url="/api/openapi.json",
         lifespan=lifespan,
     )
+    # Starlette runs the last-added middleware first: CORS answers preflights,
+    # then the Origin check refuses cross-site writes (D30).
+    app.add_middleware(
+        OriginCheckMiddleware,
+        allowed_origins=settings.cors_origins,
+        exempt_paths=ORIGIN_EXEMPT_PATHS,
+    )
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=settings.cors_origins,
+        allow_origins=settings.cors_origins,  # exact list, validated in Settings
         allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
+        max_age=600,
     )
     install_error_handlers(app)
     app.include_router(system.router, prefix=API_PREFIX)

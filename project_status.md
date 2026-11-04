@@ -43,7 +43,7 @@ Only the items that are started, done or at risk go here. Everything else is "No
 
 | Check | Result |
 |---|---|
-| Backend tests (pytest) | 42 passed on local Postgres 17 **and** on the TimescaleDB container: uuid7, health, error shape, plus 32 auth/bootstrap tests (code hashing, resend wait, per-email and per-IP limits, 5-try lock, expiry, single use, new code retires old, normalisation, disabled account, refresh rotation, reuse revokes family, logout, superadmin idempotent/grant-only/prod refusal). DB tests ran on local Postgres 17 |
+| Backend tests (pytest) | 68 passed on local Postgres 17. Earlier: 42 on local Postgres **and** the TimescaleDB container (uuid7, health, error shape, auth/bootstrap). New: 26 security tests for D30 (exact-origin validation, production refuses `*`/HTTP/localhost origins and HTTP `APP_URL`, Origin check refuses missing, foreign, `null` and lookalike origins, CORS preflight allows only our origin and listed headers) |
 | Backend lint / types | ruff clean, pyright strict 0 errors |
 | Frontend unit tests (Vitest) | 25 passed (formatRupiah, guest cart, session store, safeNext open-redirect cases) |
 | Frontend typecheck / lint / build | Clean |
@@ -79,6 +79,7 @@ Only the items that are started, done or at risk go here. Everything else is "No
 
 ## Session log
 
+- **2026-11-04 (security):** backend now enforces D30's CORS rules. `Settings` rejects inexact origins everywhere and, in production, any non-https or local origin or `APP_URL`. A new `OriginCheckMiddleware` returns `403 BAD_ORIGIN` for POST/PUT/PATCH/DELETE under `/api/` without an allowed `Origin` (webhooks will be exempted by path). CORS methods and headers narrowed to the D30 list, `max_age=600`. Still open from D30: `--forwarded-allow-ips` is `*` in `compose.prod.yaml`, the CSP and headers, the dev `https` profile, and the CI audits.
 - **2026-11-04:** wrote `CLAUDE.md`, `requirements.md`, `coding_style.md`, `decisions.md` and this file from the client brief, Iwan's stack list and 16 Petly screenshots (saved in `docs/design-references/`).
 - **2026-11-04:** Iwan accepted D1 (React 19) and D2 (React Router v7 framework mode with SSR). The stack is final, and the scaffold is blocked only by the bid.
 - **2026-11-04:** added usednd-menu for the Menu Builder (A13), Roles & Permissions (A14) and the admin sidebar. Decided it's vendored as a `.tgz` and the API enforces grants (D19, D20). Custom staff roles replace the P2 "Staff" role.

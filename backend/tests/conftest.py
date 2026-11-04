@@ -21,6 +21,8 @@ from app.core.db import get_session
 from app.integrations.email import RecordingEmailSender, get_email_sender
 from app.main import create_app
 
+FRONTEND_ORIGIN = "http://localhost:3000"  # the default CORS_ORIGINS entry
+
 TEST_DATABASE_URL = os.environ.get(
     "TEST_DATABASE_URL", "postgresql+asyncpg://petshop@127.0.0.1:55432/petshop_test"
 )
@@ -72,5 +74,8 @@ async def client(
     app.dependency_overrides[get_session] = _session
     app.dependency_overrides[get_email_sender] = lambda: mailbox
     transport = httpx.ASGITransport(app=app)
-    async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as c:
+    # Browsers send Origin on every write; the Origin check (D30) requires it.
+    async with httpx.AsyncClient(
+        transport=transport, base_url="http://localhost", headers={"Origin": FRONTEND_ORIGIN}
+    ) as c:
         yield c

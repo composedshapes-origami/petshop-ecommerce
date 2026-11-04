@@ -1,5 +1,6 @@
 from functools import lru_cache
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import EmailStr, Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -22,6 +23,7 @@ class Settings(BaseSettings):
     db_echo: bool = False
 
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
+    """Exact browser origins allowed to call the API (CORS + Origin check, D30). No wildcards."""
 
     # First user (D22). Required in production.
     superadmin_email: EmailStr | None = None
@@ -50,6 +52,18 @@ class Settings(BaseSettings):
         return self.app_env == "production"
 
     @model_validator(mode="after")
+    def _origins_are_exact(self) -> Settings:
+        """Every environment: CORS origins must be plain scheme://host[:port] values (D30)."""
+        self.cors_origins = [normalize_origin(o) for o in self.cors_origins]
+        bad = [o for o in self.cors_origins if not _is_exact_origin(o)]
+        if bad:
+            raise ValueError(
+                "CORS_ORIGINS must be exact origins like https://shop.example (no '*', "
+                "no path, no trailing slash): " + ", ".join(bad)
+            )
+        return self
+
+    @model_validator(mode="after")
     def _production_requirements(self) -> Settings:
         if not self.is_production:
             return self
@@ -65,11 +79,57 @@ class Settings(BaseSettings):
             )
             if bad
         ]
+        problems: list[str] = []
         if missing:
-            raise ValueError(
+            problems.append(
                 "production needs these set (secrets: 32+ random chars): " + ", ".join(missing)
             )
+        problems += _production_url_problems(self.app_url, self.cors_origins)
+        if problems:
+            raise ValueError("; ".join(problems))
         return self
+
+
+_LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "0.0.0.0"}  # noqa: S104 (a name to reject, not a bind)
+
+
+def normalize_origin(origin: str) -> str:
+    """Browsers send origins lowercased and without a trailing slash."""
+    return origin.strip().rstrip("/").lower()
+
+
+def _is_exact_origin(origin: str) -> bool:
+    if "*" in origin:
+        return False
+    parts = urlsplit(origin)
+    return (
+        parts.scheme in {"http", "https"}
+        and bool(parts.hostname)
+        and parts.path == ""
+        and not parts.query
+        and not parts.fragment
+        and parts.username is None
+    )
+
+
+def _is_local(host: str | None) -> bool:
+    return host is None or host in _LOCAL_HOSTS or host.endswith(".localhost")
+
+
+def _production_url_problems(app_url: str, origins: list[str]) -> list[str]:
+    problems: list[str] = []
+    app = urlsplit(app_url)
+    if app.scheme != "https" or _is_local(app.hostname):
+        problems.append(f"APP_URL must be a public https:// URL, got {app_url!r}")
+    if not origins:
+        problems.append("CORS_ORIGINS is empty")
+    for origin in origins:
+        parts = urlsplit(origin)
+        if parts.scheme != "https":
+            problems.append(f"CORS origin must be https://, got {origin!r}")
+        elif _is_local(parts.hostname):
+            problems.append(f"CORS origin must not be local, got {origin!r}")
+    return problems
 
 
 @lru_cache
