@@ -108,7 +108,7 @@ Language: Bahasa Indonesia by default. Currency: IDR shown as `Rp 125.000`, with
   - The backend creates that user and gives them the `superadmin` role on start. This is idempotent and only ever grants.
   - Production refuses to start without it.
   - Details in D22.
-- **R22 Admin data appears in the shop.** Everything staff add in the Admin Dashboard (products and variants, categories, prices, discounts, banners, blog posts, FAQ, static pages, store settings, menus) shows on the Petshop storefront on the next page load, with no developer or redeploy. Only active or published items show. Customers, orders, payments, staff, reports and logs stay admin-only (D29).
+- **R22 Admin data appears in the shop.** Everything staff add in the Admin Dashboard (products and variants, categories, prices, discounts, banners, blog posts, FAQ, static pages, store settings, menus, store branding) shows on the Petshop storefront on the next page load, with no developer or redeploy. Only active or published items show. Customers, orders, payments, staff, reports and logs stay admin-only (D29).
 
 ## 6. Admin dashboard (`/admin`)
 
@@ -139,6 +139,11 @@ Separate route tree with an admin-only layout. Reuses the same API with admin sc
   - Only active staff can get a login code at `/admin/masuk`. Suspended users, customers and unknown emails get the same response and no email.
   - The SUPERADMIN can change roles, suspend (effective on the next request), reactivate and remove staff. They can't do this to themselves, and at least one active SUPERADMIN must remain.
 - **A16 Activity log** (`/admin/activity`, D27): **viewable by the SUPERADMIN only.** Records every Admin Dashboard activity by every staff member, the SUPERADMIN included: logins, lists, views, creates, updates (before/after), deletes, exports, denied requests, staff and RBAC changes. Filter by person, action, menu and date, and export to Excel. Nobody can edit or delete entries. **Records are kept for 18 months**, then deleted automatically.
+- **A17 Store branding** (`/admin/branding`, D31): edit the Petshop brand without a developer, saved in the database: store name, tagline, legal name, logo, footer logo, favicon, default share image, the theme colours, display and body fonts (from an allow-list) and corner style.
+  - Save as a draft, preview it on the real shop (staff only), then publish. The shop updates on the next page load.
+  - Version history with who published what and when, restore any earlier version, and reset to default.
+  - Publishing is refused if text or button colours fail WCAG AA contrast (N3).
+  - Logos are PNG, JPEG or WebP (no SVG, N2). The brand also applies to emails, the favicon and the web manifest.
 - **A12 Dashboard home:** today's and this month's revenue, orders waiting to be processed, low-stock count, a 30-day sales chart.
 
 ## 7. Marketing and SEO
@@ -163,8 +168,8 @@ The screenshots are the **Petly** HTML template. Use them for layout, spacing, c
   - Cards on pale blue `#EEF5FD`.
   - Soft section tints: lavender `#EDE3FB`, sage `#E5EED3`.
   - Corner radius 12–16 px on cards and full pills on buttons.
-  - Hex values are sampled from the screenshots. Final values come from the client's brand.
-- **V2 Type.** Rounded heavy display font for headings (Fredoka-like, weight 700) and a clean geometric sans for body text (Jost-like). Load from Google Fonts or self-host. Pick final fonts with the client.
+  - Hex values are sampled from the screenshots. Final values come from the client's brand, entered by the client in A17 Store branding (D31).
+- **V2 Type.** Rounded heavy display font for headings (Fredoka-like, weight 700) and a clean geometric sans for body text (Jost-like). Load from Google Fonts or self-host. Pick final fonts with the client. The client can switch between allow-listed fonts in A17.
 - **V3 Header:** logo, main nav with dropdowns (default items Home, Tentang Kami, Belanja, Blog, Kontak; editable in A13), language switch (P2), search, account, wishlist, and cart with a count badge. Sticky. On mobile it becomes a hamburger plus cart icon.
 - **V4 Inner page hero:** big centered title, breadcrumb, aqua gradient with a wave (every inner screenshot).
 - **V5 Footer:** dark navy with a faint pet photo overlay. Tagline, logo, social icons, address, email, WhatsApp, and Terms/Privacy/Cookie links. **Drop the "Download For" app-store buttons** since there's no app.
@@ -219,7 +224,7 @@ Live website · admin dashboard · source code · database access · domain and 
 3. Will they keep selling on Shopee/Tokopedia? If yes, do they need stock synced (P2)?
 4. Brevo or Mailchimp for email marketing?
 5. Instagram Business account available for the Graph API?
-6. Do they have a brand guide (logo, colors, fonts), or does the design start from the template mood?
+6. Do they have a brand guide (logo, colors, fonts), or does the design start from the template mood? Either way they can change it later in A17. We need the logo as a PNG (transparent, ≥ 1000 px wide) since SVG uploads are blocked (D30).
 7. Which couriers should be enabled in RajaOngkir? This depends on their RajaOngkir plan.
 8. Do they accept returns for opened food or treats? This sets the Shipping & Return policy text and the refund flow.
 9. Which email should be the SUPERADMIN (R21)? It has to be an inbox they actually check, since every login goes through it.

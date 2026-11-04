@@ -282,3 +282,14 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
   - CORS alone doesn't stop non-browser clients, so it's paired with auth, RBAC (D26) and an Origin check. Each layer covers a different attack.
   - Sanitising on save means bad HTML never reaches the database, and sanitising again on render covers anything stored before a rule changed.
 - **Cost:** the CSP needs maintaining whenever a third-party script is added (GA4, Meta Pixel, Midtrans Snap). It ships report-only on staging first.
+
+### D31 · Store branding lives in the database, versioned, applied as CSS variables — Accepted, 2026-11-04
+- **Decision:** the Petshop brand (name, tagline, logos, favicon, share image, the 12 theme colours, two fonts and corner style) is stored in `brand_versions` (draft, published or archived JSONB, validated by `BrandData`) and edited in `/admin/branding` (A17). The storefront's root loader injects the published version as `:root` CSS variables in a nonce'd `<style>`. `theme.css` keeps the seeded defaults as a fallback.
+- **Why:**
+  - Iwan's call. The client must be able to rebrand without a developer or a redeploy (R22, D29).
+  - Tailwind v4 compiles tokens into CSS variables, so overriding them at `:root` re-skins every component with no code change and no rebuild.
+  - Draft → preview → publish plus version history means a bad change is one click to undo, and the live shop is never half-edited.
+  - Fonts from an allow-list of self-hosted files keep the CSP strict (D30) and page speed predictable (N1). Free-text fonts or uploads would need third-party CSS or arbitrary files.
+  - Strict hex validation and server-side WCAG checks stop CSS injection (D30) and unreadable colour choices (N3).
+- **Trade-off:** logos can't be SVG (D30), so the client must supply a high-resolution PNG. Sanitised SVG could be added later if it's really needed.
+- **Not covered:** product brands (R1) are a catalog field, not this.

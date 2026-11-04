@@ -7,7 +7,7 @@ Read these before writing code:
 | File | What it holds |
 |---|---|
 | `requirements.md` | Every page and feature, with IDs (P*, R*, A*, M*, V*, N*). **The spec.** |
-| `decisions.md` | Why the stack and architecture are what they are (D1–D30). Check it before changing anything structural. |
+| `decisions.md` | Why the stack and architecture are what they are (D1–D31). Check it before changing anything structural. |
 | `coding_style.md` | How code is written: layout, layers, naming, tests. |
 | `project_status.md` | What's done, what's next and what's blocked. **Update it at the end of every work session.** |
 | `docs/design-references/` | Screenshots of the Petly template, which is the visual reference only (D12). |
@@ -57,7 +57,7 @@ Read these before writing code:
 14. **Everything added in the Admin Dashboard shows up in the shop** (R22). The storefront has no hard-coded catalog, banners, menus or page text. See "Admin data on the storefront".
 15. **Security is part of done** (N2, D30). Frontend and backend are HTTPS only, CORS lets only our frontend in, all SQL is parameterised and all user content is escaped or sanitised. See "Security".
 
-## Admin Dashboard (`/admin`, A1–A16)
+## Admin Dashboard (`/admin`, A1–A17)
 
 One client-rendered route tree (D2) under `app/routes/admin/`, with its own layout: the usednd-menu sidebar, a top bar and the page. A customer who opens `/admin` gets a 404, not a login prompt (only `/admin/masuk` is public). Each section has a **permission key**. The sidebar node's `url` is `/admin/<key>`, the backend router is `api/v1/admin/<key>.py`, and every route in it depends on `require_permission("<key>", "<action>")` (D20, D26).
 
@@ -74,7 +74,8 @@ One client-rendered route tree (D2) under `app/routes/admin/`, with its own layo
 | A8 | Sales reports | `/admin/reports/sales` | `reports` | Revenue, order count and AOV by day, week and month for a date range. Chart plus table |
 | A9 | Best sellers | `/admin/reports/best-sellers` | `reports` | Top products and variants by quantity and by revenue for a date range |
 | A10 | Excel export | button on A1, A3, A4, A6, A8, A9 | same as the page | `.xlsx` of what's on screen, with the current filters applied |
-| A11 | Content | `/admin/content/*` | `content` | Banners, blog, FAQ, static pages, store settings |
+| A11 | Content | `/admin/content/*` | `content` | Banners, blog, FAQ, static pages, store settings (address, WhatsApp, social links, tracking IDs) |
+| A17 | Store branding | `/admin/branding` | `branding` | Store name, tagline, logos, favicon, colours, fonts, corner style. Draft → preview → publish, version history (see "Store branding") |
 | A13 | Menu Builder | `/admin/menus/:menuKey` | `menus` | usednd-menu tree editor (next section) |
 | A14 | Roles & Permissions | `/admin/roles`, `/admin/permissions` | `roles` | Roles CRUD, the Permissions list, and the usednd-menu RBAC table (see "Roles, Permissions and RBAC") |
 | A16 | Activity log | `/admin/activity` | **SUPERADMIN only** | Every staff action, the SUPERADMIN's included, kept 18 months, filterable and exportable. Read-only (D27) |
@@ -104,6 +105,7 @@ Whatever staff add or change in the admin appears in the Petshop shop. The admin
 | A7 Discounts & vouchers | Sale prices and badges on product cards and pages; vouchers work at checkout. Codes are never listed publicly unless marked "show on shop" |
 | A11 Content | Homepage banners and promo blocks (on schedule), blog, FAQ, About, Shipping & Return, store name, WhatsApp, social links in the footer |
 | A13 Menu Builder | Header and footer menus |
+| A17 Store branding | Every page: logo, store name, colours, fonts, favicon, default share image, plus emails and the web manifest |
 
 - **Only published data shows.** Products need `is_active` and at least one image and variant. Banners show within their schedule. Blog posts need `published_at` in the past. Drafts, deactivated and soft-deleted items never reach public APIs.
 - **Public and admin APIs are separate.** The storefront reads `/api/v1/<resource>` (public schemas, no cost price, no internal notes). The admin writes to `/api/v1/admin/<resource>`. They share services and tables, so there's no copying or syncing step.
@@ -124,6 +126,44 @@ Whatever staff add or change in the admin appears in the Petshop shop. The admin
 - **Nobody can edit or delete it, the SUPERADMIN included.** No update or delete endpoint exists. The backend runs as a **non-owner DB role** (`petshop_app`, created in a migration) that has only `INSERT, SELECT` on this table. Alembic and the TimescaleDB retention job run as the owner (`petshop`). A table owner can always delete rows, so the app must not connect as the owner.
 - **Viewing: SUPERADMIN only.** `/admin/activity` is guarded by `require_superadmin()`, a hard-coded check like staff management (A15). It is **not** in the RBAC matrix, so no role can be granted it. The SUPERADMIN can list, view details and export (Excel) entries. Filter by staff member, action, menu, entity and date range in WIB.
 - **Retention: 18 months.** A TimescaleDB retention policy (`add_retention_policy('admin_activity_log', INTERVAL '18 months')`) drops older chunks automatically. Set in the migration, not in `.env`.
+
+## Store branding (A17, D31)
+
+The Petshop brand is **data, not code**. It's edited in `/admin/branding` and stored in the database, and the storefront reads it on every SSR request. `theme.css` keeps the defaults only, so the site still renders if the API is down. Not to be confused with **product brands** (R1, for example "Royal Canin"), which are a catalog field.
+
+### What's editable
+| Group | Fields | Rules |
+|---|---|---|
+| Identity | `store_name`, `tagline`, `legal_name` | Store name 2–60 chars. Used in the header alt text, `<title>` suffix, JSON-LD `Organization`, emails and the web manifest |
+| Logos | `logo` (on light), `logo_inverse` (on the dark footer), `favicon` (square, ≥ 512 px), `og_image` (1200×630 default share image) | Uploaded through the image pipeline (D18): PNG, JPEG or WebP, re-encoded, **no SVG** (D30). The favicon is resized to 32, 180, 192 and 512 px |
+| Colours | one hex per theme token: `navy-950`, `navy-900`, `navy-700`, `sun-400`, `sun-500`, `aqua-100`, `aqua-300`, `card`, `lavender`, `sage`, `ink`, `muted` | Admin labels are plain Indonesian ("Warna utama", "Warna aksen", …). Only `#rrggbb` is accepted |
+| Fonts | `font_display`, `font_body` | Picked from an **allow-list** of self-hosted fonts in `frontend/public/fonts/` (Fredoka, Jost, Nunito, Quicksand, Poppins, Baloo 2, Plus Jakarta Sans, Inter). No free-text font names or uploaded font files |
+| Shape | `radius` | `small`, `medium` or `large`, mapped to `--radius-card` |
+
+### Storage
+- **`brand_versions`**: `id, status (draft | published | archived), data JSONB, created_by, created_at, published_by, published_at`. `data` is validated by one Pydantic model, `BrandData`, on every write. At most one `draft` and exactly one `published` row exist at a time.
+- **Seeded by migration** with today's `theme.css` values and the placeholder name, so the site looks the same until the client changes it. "Reset to default" creates a new draft from those seed values.
+- Logos are `media` rows (D18) referenced by ID, never raw URLs.
+
+### Flow in `/admin/branding`
+1. **Edit the draft.** The form shows a live preview panel (header, product card, button, footer) using the same CSS variables. Saving needs `update` on `branding` (D26).
+2. **Preview on the real shop.** "Lihat pratinjau" opens the storefront with `?brand_preview=<draft id>`. It only works for a logged-in staff member with `view` on `branding`. For everyone else the parameter is ignored. Preview responses are `Cache-Control: private, no-store`.
+3. **Publish.** The draft becomes `published`, and the old published version becomes `archived`. The shop changes on the next page load (R22).
+4. **History.** Every published version is listed with who published it and when. "Pulihkan" copies an old version into a new draft, and it then goes through publish like any other.
+- Every save, publish and restore is in the activity log with before/after (D27).
+
+### Rules
+- **Colours go into a `<style>` tag, so validate strictly.** The backend accepts only `^#[0-9a-f]{6}$`, and the frontend re-checks before rendering. Anything else is a CSS-injection hole.
+- **Contrast is checked on save (N3, WCAG 2.2 AA).** The backend refuses to **publish** (`422 BRAND_CONTRAST`, listing each failing pair and its ratio) if any of these is below 4.5:1: `ink` on white, `muted` on white, white on `navy-900` (primary buttons, footer), `navy-950` on `sun-400` (accent buttons), and `ink` on `card`. Drafts can be saved anyway, with warnings, so staff can experiment.
+- **How the storefront applies it:**
+  - `root.tsx`'s loader gets the brand from `GET /api/v1/brand` (public, `ETag`, `s-maxage=60`).
+  - It renders `<style nonce>` with `:root { --color-navy-900: #…; --font-display: "…"; … }`. Tailwind v4 utilities read those CSS variables, so every component follows without any change.
+  - It preloads only the two chosen font files.
+  - **Never** build Tailwind classes from brand data, and never hard-code a colour or the store name in a component.
+- **Favicon and manifest:** `<link rel="icon">` and `apple-touch-icon` URLs carry `?v=<version id>` so browsers refresh them. `/manifest.webmanifest` is a route generated from the brand (`name`, `short_name`, `theme_color` = `navy-900`, icons).
+- **Emails** (D11) use the published logo, store name and `navy-900`/`sun-400` from the same record.
+- **The admin dashboard keeps its own neutral theme.** Only the logo and store name appear in its top bar, so a bad colour choice can't make the admin unusable.
+- **Fallback:** if the brand API fails during SSR, render with the `theme.css` defaults and log an error. Never return a 500 for a branding problem.
 
 ## usednd-menu in the admin (A13, A14, D19, D20)
 
