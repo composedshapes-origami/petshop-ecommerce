@@ -2,6 +2,7 @@
 
 import importlib.util
 import uuid
+from datetime import datetime
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -13,7 +14,13 @@ from app.core.bootstrap import ensure_superadmin
 from app.core.config import Settings
 from app.core.security import create_access_token
 from app.models.auth import Role, User, UserRole
+from app.models.catalog import Product, ProductVariant
+from app.models.orders import Order, OrderItem, OrderStatusHistory, Payment
 from app.models.rbac import MenuNode, Permission, RolePermission
+from app.models.vouchers import Voucher, VoucherRedemption
+from app.services import orders as order_service
+from app.services import stock
+from app.services.stock import StockChange
 
 OWNER = "owner@toko.id"
 _MIGRATION = Path(__file__).parents[1] / "alembic" / "versions" / "20261104_0004_rbac.py"
@@ -121,3 +128,138 @@ async def admin_node_ids(session: AsyncSession, section: str) -> list[uuid.UUID]
             )
         ).all()
     )
+
+
+# ---------------------------------------------------------------- catalog + orders
+
+
+async def product(
+    session: AsyncSession,
+    name: str = "Biskuit Ayam",
+    variants: list[tuple[str, int, int]] | None = None,
+    category_id: uuid.UUID | None = None,
+) -> tuple[Product, list[ProductVariant]]:
+    """A product with `(sku, price, stock)` variants, opening stock as movements."""
+
+    p = Product(
+        name=name,
+        slug=f"{name.lower().replace(' ', '-')}-{uuid.uuid4().hex[:6]}",
+        is_active=True,
+        category_id=category_id,
+        pet_type="dog",
+    )
+    session.add(p)
+    await session.flush()
+    rows: list[tuple[ProductVariant, int]] = []
+    for i, (sku, price, qty) in enumerate(
+        variants or [("SKU-" + uuid.uuid4().hex[:6], 50_000, 10)]
+    ):
+        v = ProductVariant(
+            product_id=p.id, sku=sku, name=f"V{i}", price=price, weight_grams=250, stock=0
+        )
+        session.add(v)
+        rows.append((v, qty))
+    await session.flush()
+    await stock.apply(session, [StockChange(v.id, q) for v, q in rows if q], "restock", note="seed")
+    await session.commit()
+    return p, [v for v, _ in rows]
+
+
+async def place_order(
+    session: AsyncSession,
+    user: User,
+    lines: list[tuple[ProductVariant, int]],
+    *,
+    shipping_cost: int = 20_000,
+    discount: int = 0,
+    voucher: Voucher | None = None,
+    payment_method: str | None = None,
+) -> Order:
+    """What checkout (M4) will do: reserve stock, snapshot items, total, redeem voucher."""
+
+    subtotal = sum(v.price * q for v, q in lines)
+    order = Order(
+        number=await order_service.new_order_number(session),
+        user_id=user.id,
+        subtotal=subtotal,
+        discount=discount,
+        shipping_cost=shipping_cost,
+        total=subtotal - discount + shipping_cost,
+        voucher_id=voucher.id if voucher else None,
+        voucher_code=voucher.code if voucher else None,
+        shipping_address={
+            "recipient": "Budi",
+            "phone": "+628123",
+            "city": "Bekasi",
+            "district": "Bekasi Barat",
+            "postal_code": "17134",
+            "street": "Jl. Mawar 1",
+        },
+        shipping_tier="regular",
+        courier_code="jne",
+        courier_service="REG",
+        weight_grams=sum(v.weight_grams * q for v, q in lines),
+        payment_method=payment_method,
+    )
+    session.add(order)
+    await session.flush()
+    await stock.apply(
+        session,
+        [StockChange(v.id, -q) for v, q in lines],
+        "reserve",
+        order_id=order.id,
+        note="checkout",
+    )
+    left = discount
+    for n, (v, q) in enumerate(lines):
+        p = await session.get(Product, v.product_id)
+        line_total = v.price * q
+        share = left if n == len(lines) - 1 else discount * line_total // max(subtotal, 1)
+        left -= share
+        session.add(
+            OrderItem(
+                order_id=order.id,
+                product_id=v.product_id,
+                variant_id=v.id,
+                category_id=p.category_id if p else None,
+                product_name=p.name if p else "?",
+                variant_name=v.name,
+                sku=v.sku,
+                unit_price=v.price,
+                quantity=q,
+                line_total=line_total,
+                discount_share=share,
+                weight_grams=v.weight_grams,
+            )
+        )
+    session.add(
+        OrderStatusHistory(order_id=order.id, to_status="pending_payment", source="customer")
+    )
+    if voucher:
+        voucher.used_count += 1
+        session.add(
+            VoucherRedemption(
+                voucher_id=voucher.id, user_id=user.id, order_id=order.id, discount_amount=discount
+            )
+        )
+    await session.commit()
+    return order
+
+
+async def pay(
+    session: AsyncSession, order: Order, method: str = "qris", at: datetime | None = None
+) -> Order:
+    order = await order_service.get_order(session, order.id, lock=True)
+    await order_service.apply_paid(session, order, method=method, at=at)
+    session.add(
+        Payment(
+            order_id=order.id,
+            method=method,
+            status="settlement",
+            gross_amount=order.total,
+            transaction_id=uuid.uuid4().hex,
+            paid_at=order.paid_at,
+        )
+    )
+    await session.commit()
+    return order

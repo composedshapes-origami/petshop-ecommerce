@@ -9,8 +9,11 @@ from app.api.v1 import auth, brand, menus, system
 from app.api.v1.admin import activity as admin_activity
 from app.api.v1.admin import branding as admin_branding
 from app.api.v1.admin import categories as admin_categories
+from app.api.v1.admin import customers as admin_customers
 from app.api.v1.admin import inventory as admin_inventory
 from app.api.v1.admin import menus as admin_menus
+from app.api.v1.admin import orders as admin_orders
+from app.api.v1.admin import payments as admin_payments
 from app.api.v1.admin import products as admin_products
 from app.api.v1.admin import roles as admin_roles
 from app.api.v1.admin import users as admin_users
@@ -77,6 +80,9 @@ def create_app() -> FastAPI:
         admin_products,
         admin_inventory,
         admin_vouchers,
+        admin_orders,
+        admin_payments,
+        admin_customers,
     ):
         app.include_router(admin.router, prefix=API_PREFIX)
     return app

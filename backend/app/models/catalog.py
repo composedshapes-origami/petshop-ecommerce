@@ -143,6 +143,13 @@ class StockMovement(IdMixin, table=True):
     user_id: uuid.UUID | None = Field(
         default=None, sa_column=Column(Uuid, ForeignKey("users.id", ondelete="SET NULL"))
     )
-    order_id: uuid.UUID | None = Field(default=None, sa_column=Column(Uuid, nullable=True))
-    """FK added with the orders table."""
+    order_id: uuid.UUID | None = Field(
+        default=None,
+        sa_column=Column(
+            Uuid,
+            ForeignKey("orders.id", ondelete="SET NULL", name="fk_stock_movements_order_id_orders"),
+            nullable=True,
+            index=True,
+        ),
+    )
     created_at: datetime = Field(default_factory=utcnow, sa_type=_tz())  # pyright: ignore[reportArgumentType]

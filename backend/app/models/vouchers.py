@@ -107,9 +107,16 @@ class VoucherRedemption(IdMixin, table=True):
         sa_column=Column(Uuid, ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
     )
     order_id: uuid.UUID | None = Field(
-        default=None, sa_column=Column(Uuid, nullable=True, unique=True)
+        default=None,
+        sa_column=Column(
+            Uuid,
+            ForeignKey(
+                "orders.id", ondelete="CASCADE", name="fk_voucher_redemptions_order_id_orders"
+            ),
+            nullable=True,
+            unique=True,
+        ),
     )
-    """FK added with the orders table."""
     discount_amount: int = Field(sa_column=Column(BigInteger, nullable=False))
     revoked_at: datetime | None = Field(default=None, sa_type=_tz())  # pyright: ignore[reportArgumentType]
     """Set when the order expires or is cancelled, so the use is given back."""
