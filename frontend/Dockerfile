@@ -3,7 +3,8 @@
 FROM oven/bun:1.3 AS deps
 WORKDIR /app
 COPY package.json bun.lock ./
-RUN bun install --frozen-lockfile
+# Cap parallel downloads: Bun's default fan-out stalls through Docker's NAT on some networks.
+RUN bun install --frozen-lockfile --network-concurrency=16
 
 # Dev target: Vite dev server with HMR (code is bind-mounted by compose.yaml).
 FROM node:24-slim AS dev
@@ -22,7 +23,7 @@ ENV NODE_ENV=production PORT=3000
 WORKDIR /app
 COPY package.json bun.lock ./
 COPY --from=oven/bun:1.3 /usr/local/bin/bun /usr/local/bin/bun
-RUN bun install --frozen-lockfile --production && rm /usr/local/bin/bun
+RUN bun install --frozen-lockfile --production --network-concurrency=16 && rm /usr/local/bin/bun
 COPY --from=build /app/build ./build
 USER node
 EXPOSE 3000

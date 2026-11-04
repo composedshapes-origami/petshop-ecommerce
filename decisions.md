@@ -209,3 +209,9 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
   - The client controls who the owner is from their own server config, with no hard-coded email in the code or migrations.
   - It's idempotent, so restarts and redeploys are harmless.
 - **Replaces:** the name of the built-in full-access role in D20 (`admin` → `superadmin`). The D20 enforcement model is unchanged.
+
+### D23 · SeaweedFS replaces MinIO for dev object storage — Accepted, 2026-11-04
+- **Decision:** the dev `s3` service is `chrislusf/seaweedfs:4.52` (S3 API on `:8333`). Production is unchanged: an external S3-compatible bucket such as Cloudflare R2 (D18).
+- **Why:** the first real `docker compose up` failed because `minio/minio` no longer exists on Docker Hub (404, "pull access denied"), and `bitnami/minio` has no tags left. SeaweedFS is Apache-2.0, actively published, and speaks the S3 API, so the app's `ObjectStorage` code doesn't care which one it talks to.
+- **Replaces:** "MinIO in dev" in D14 and D18.
+- **Check in M2:** confirm that the `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` env vars create SeaweedFS's S3 identity, once the upload code exists.

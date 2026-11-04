@@ -6,8 +6,8 @@ How code in this repo is written. `CLAUDE.md` says *what* to build, and this fil
 
 ```
 petshop-ecommerce/
-├── compose.yaml              # dev: db, backend, worker, frontend, minio
-├── compose.prod.yaml         # prod overlay: proxy (Caddy), backup, no minio, no bind mounts
+├── compose.yaml              # dev: db, backend, worker, frontend, mailpit, s3 (SeaweedFS)
+├── compose.prod.yaml         # prod overlay: proxy (Caddy), backup, no dev mail/S3, no bind mounts
 ├── .env.example              # every env var, with safe dummy values
 ├── backend/
 │   ├── pyproject.toml        # uv

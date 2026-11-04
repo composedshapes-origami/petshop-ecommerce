@@ -1,6 +1,6 @@
 # Production overlay (D14):
 #   docker compose -f compose.yaml -f compose.prod.yaml up -d --build
-# Adds Caddy (HTTPS) and nightly backups; drops dev ports, bind mounts and MinIO.
+# Adds Caddy (HTTPS) and nightly backups; drops dev ports, bind mounts, Mailpit and the dev S3 (SeaweedFS).
 
 services:
   db:
@@ -40,7 +40,7 @@ services:
   mailpit:
     profiles: ["dev-only"]  # prod sends through the real provider's SMTP (D11)
 
-  minio:
+  s3:
     profiles: ["dev-only"]  # prod uses external S3-compatible storage (D18)
 
   proxy:

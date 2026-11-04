@@ -30,7 +30,7 @@ Read these before writing code:
 | Primary keys | **UUIDv7** via `app.core.ids.new_id()` | Never `uuid4`. Orders also get a human number `PS-YYMMDD-XXXX` (D6) |
 | Payments | **Midtrans Snap**: QRIS, credit card, virtual account | Only the webhook changes order status (D8) |
 | Shipping | **RajaOngkir** behind `ShippingProvider` | Tiers: `sameday`, `nextday`, `regular`, `cargo` (R16, D10) |
-| Runtime | **Docker Compose**: db, backend, worker, frontend, minio (dev); + caddy, backup (prod) | `docker compose up` boots everything (D14) |
+| Runtime | **Docker Compose**: db, backend, worker, frontend, mailpit, s3 (SeaweedFS) (dev); + caddy, backup (prod) | `docker compose up` boots everything (D14) |
 | Package managers | uv (backend), Bun (frontend) | Node 24 LTS runs the SSR server |
 
 ## Rules that are easy to get wrong

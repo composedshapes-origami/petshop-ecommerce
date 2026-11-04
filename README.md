@@ -13,9 +13,10 @@ docker compose up -d --build
 | URL | What |
 |---|---|
 | http://localhost:3000 | Storefront (React Router SSR) |
-| http://localhost:8000/api/docs | API docs (Swagger UI, dev only) |
+| http://localhost:8000/api/docs | API docs (Swagger UI, dev only). Port is `BACKEND_PORT` in `.env` |
 | http://localhost:8000/api/v1/health | Health: API, database, TimescaleDB |
-| http://localhost:9001 | MinIO console (dev image storage) |
+| http://localhost:8025 | Mailpit: every email sent in dev, including login codes |
+| http://localhost:8333 | SeaweedFS S3 API (dev image storage) |
 
 The backend runs `alembic upgrade head` on start in dev.
 

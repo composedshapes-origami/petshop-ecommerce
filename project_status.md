@@ -2,14 +2,14 @@
 
 **As of:** 2026-11-04.
 
-**In one line:** M0 (scaffold) is built and its checks pass locally. The full Docker stack hasn't been booted yet, because this machine's user isn't in the `docker` group. The bid still hasn't been sent (proposal: `Work & Projects/Proposals/2026-11-04 - Petshop E-commerce Website.md`).
+**In one line:** M0 and the email-code login are built, and the full Docker stack runs and passes its checks. CI hasn't run yet because there's no GitHub remote. The bid still hasn't been sent (proposal: `Work & Projects/Proposals/2026-11-04 - Petshop E-commerce Website.md`).
 
 ## Blockers
 
 | What | Waiting on | Blocks |
 |---|---|---|
 | Bid accepted + 30% deposit | Client | M1 onwards (M0 was built ahead) |
-| Add Iwan's user to the `docker` group | Iwan | Booting the stack locally |
+| Add Iwan's user to the `docker` group | Iwan | Claude running and debugging the stack itself. For now Iwan starts it with `sudo` |
 | D11: transactional email provider (Brevo or Mailchimp) | Client | **M3 login** (D21: no email, no login), R19, M8 |
 | SUPERADMIN email (open question 9) | Client | Production start (D22) |
 | Open questions 1–8 in `requirements.md` §12 | Client | Shipping origin, product import, design |
@@ -19,7 +19,7 @@
 
 | # | Milestone | Weeks | Covers | Status |
 |---|---|---|---|---|
-| M0 | Scaffold: compose, backend app factory, uuid7 ids, Alembic + TimescaleDB, RR7 frontend, `api:gen`, CI (lint, types, tests) | 1 | D3, D6, D14, D15 | Built. Docker boot + CI run not verified |
+| M0 | Scaffold: compose, backend app factory, uuid7 ids, Alembic + TimescaleDB, RR7 frontend, `api:gen`, CI (lint, types, tests) | 1 | D3, D6, D14, D15 | Done. Docker stack verified; CI not run yet (no remote) |
 | M1 | Design in Figma: tokens, mobile + desktop for P1–P19, admin shell. Client approval = payment milestone 2 | 1–2 | V1–V7 | Not started |
 | M2 | Catalog backend: products, variants, categories, stock movements, image upload, search and filters | 3–4 | R1–R5, D5, D18 | Not started |
 | M3 | Auth + storefront: email-code login (R20, D21), SUPERADMIN bootstrap (R21, D22), Mailpit in dev, header/footer, home, shop, dog/cat, product detail, blog, static pages, wishlist | 4–6 | P1–P5, P9, P11–P19, R7, R20, R21, D17, D21, D22 | Not started |
@@ -43,11 +43,11 @@ Only the items that are started, done or at risk go here. Everything else is "No
 
 | Check | Result |
 |---|---|
-| Backend tests (pytest) | 42 passed: uuid7, health, error shape, plus 32 auth/bootstrap tests (code hashing, resend wait, per-email and per-IP limits, 5-try lock, expiry, single use, new code retires old, normalisation, disabled account, refresh rotation, reuse revokes family, logout, superadmin idempotent/grant-only/prod refusal). DB tests ran on local Postgres 17 |
+| Backend tests (pytest) | 42 passed on local Postgres 17 **and** on the TimescaleDB container: uuid7, health, error shape, plus 32 auth/bootstrap tests (code hashing, resend wait, per-email and per-IP limits, 5-try lock, expiry, single use, new code retires old, normalisation, disabled account, refresh rotation, reuse revokes family, logout, superadmin idempotent/grant-only/prod refusal). DB tests ran on local Postgres 17 |
 | Backend lint / types | ruff clean, pyright strict 0 errors |
 | Frontend unit tests (Vitest) | 25 passed (formatRupiah, guest cart, session store, safeNext open-redirect cases) |
 | Frontend typecheck / lint / build | Clean |
-| Migration | 0001 fails on plain Postgres at `CREATE EXTENSION timescaledb`, as it should. 0002 (auth) applied, downgraded and re-applied locally; `alembic check` finds no drift from the models. Not yet run on TimescaleDB |
+| Migration | On TimescaleDB 2.31.0 (compose `db`): upgrade head → downgrade base → upgrade head all clean, and `alembic check` finds no drift |
 | Live check (local, no Docker) | M0 items, plus the login flow in the browser:
   - `/akun` → `/masuk?next=/akun`.
   - Code emailed (local SMTP catcher) to the normalised address.
@@ -55,7 +55,13 @@ Only the items that are started, done or at risk go here. Everything else is "No
   - Session survives reload. Logout ends it.
   - Token isn't in localStorage, and the refresh cookie isn't readable from JS.
   - `/daftar`, `/lupa-password` and register/reset APIs all 404. |
-| Docker Compose | `config` validates (dev and prod overlay). Not booted |
+| Docker Compose (dev) | All 6 services up: db and backend healthy, plus mailpit, s3 (SeaweedFS), worker and frontend.
+  - Health reports `ok` with TimescaleDB 2.31.0.
+  - SSR shows it, and the `/api` proxy works.
+  - The superadmin was bootstrapped from `.env`.
+  - Login through Mailpit works: send → verify → `/me` → refresh 200 → logout → refresh 401.
+  - In the browser, a brand-new email got a customer account by code alone.
+  - Prod overlay only validated, not booted |
 | CI workflow | Written, never run (no GitHub remote yet) |
 | E2E (guest → login → merge → pay) | — |
 | Lighthouse mobile (Home, Shop, Product) | — |
@@ -84,3 +90,8 @@ Only the items that are started, done or at risk go here. Everything else is "No
   - Backend: `users`, `roles`, `user_roles`, `login_codes` and `refresh_tokens` tables (migration 0002). Email-code login with HMAC-stored codes and DB-backed rate limits. JWT access token plus a rotating refresh cookie with reuse detection. `ensure_superadmin()` in the lifespan. SMTP sender. Production refuses to start without SUPERADMIN_EMAIL or with dev secrets.
   - Frontend: `/masuk` (two steps, auto-submit, resend countdown), `/akun` shell, session restore on load, refresh-and-retry on 401.
   - Infra: Mailpit in dev compose, `.env.example` vars, CI test DB plus `alembic check`.
+- **2026-11-04:** first real Docker boot. Fixed three blockers:
+  - Commands were run outside the project folder.
+  - `minio/minio` is gone from Docker Hub, so dev S3 is now SeaweedFS (D23).
+  - `bun install` stalled inside the image build, so builds now use `network: host` and Bun is capped at 16 parallel downloads.
+  - Host ports are now configurable (`BACKEND_PORT` etc.). On Iwan's machine the backend uses 8010 because another app holds 8000.
