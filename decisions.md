@@ -215,3 +215,11 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
 - **Why:** the first real `docker compose up` failed because `minio/minio` no longer exists on Docker Hub (404, "pull access denied"), and `bitnami/minio` has no tags left. SeaweedFS is Apache-2.0, actively published, and speaks the S3 API, so the app's `ObjectStorage` code doesn't care which one it talks to.
 - **Replaces:** "MinIO in dev" in D14 and D18.
 - **Check in M2:** confirm that the `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` env vars create SeaweedFS's S3 identity, once the upload code exists.
+
+### D24 · Excel export is built by the backend with openpyxl — Accepted, 2026-11-04
+- **Decision:** every admin list that can be exported (A1, A3, A4, A6, A8, A9) has `GET /api/v1/admin/<key>/export.xlsx`. It takes the same filter params as the list endpoint, checks the same `require_permission("<key>")`, and streams the file with `openpyxl` in write-only mode. Limit: 50,000 rows, beyond which it returns `422 EXPORT_TOO_LARGE`.
+- **Why:**
+  - The filters, permissions and WIB date handling already live in the backend, so the export can't drift from what's on screen.
+  - A browser-side library (SheetJS and similar) would have to download every page of data first, and it adds a large bundle to the admin.
+  - Money is written as numbers with a rupiah format, so the client can sum and pivot in Excel.
+- **Also:** every admin write goes to `admin_audit_log` (who, what, before, after). It isn't an Excel concern, but it's decided in the same pass so A3, A4 and A7 build it from day one.

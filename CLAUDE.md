@@ -7,7 +7,7 @@ Read these before writing code:
 | File | What it holds |
 |---|---|
 | `requirements.md` | Every page and feature, with IDs (P*, R*, A*, M*, V*, N*). **The spec.** |
-| `decisions.md` | Why the stack and architecture are what they are (D1–D22). Check it before changing anything structural. |
+| `decisions.md` | Why the stack and architecture are what they are (D1–D24). Check it before changing anything structural. |
 | `coding_style.md` | How code is written: layout, layers, naming, tests. |
 | `project_status.md` | What's done, what's next and what's blocked. **Update it at the end of every work session.** |
 | `docs/design-references/` | Screenshots of the Petly template, which is the visual reference only (D12). |
@@ -52,6 +52,39 @@ Read these before writing code:
 10. **The UI is in Bahasa Indonesia** and the strings live in `app/i18n/id.ts`. Code, comments and commits are in English.
 11. **No passwords anywhere.** Everyone logs in by email + 6-digit code (see below). Never add a register page, a password field or a "forgot password" flow (D21).
 12. **The first user is the SUPERADMIN from `.env`.** Never hard-code an admin email or seed an admin in a migration (D22).
+
+## Admin Dashboard (`/admin`, A1–A14)
+
+One client-rendered route tree (D2) under `app/routes/admin/`, with its own layout: the usednd-menu sidebar, a top bar and the page. A customer who opens `/admin` gets a 404, not a login prompt. Each section has a **permission key**. The sidebar node's `url` is `/admin/<key>`, the backend router is `api/v1/admin/<key>.py`, and every route in it depends on `require_permission("<key>")` (D20).
+
+| # | Section | Route | Key | What it must do |
+|---|---|---|---|---|
+| A12 | Dashboard home | `/admin` | `dashboard` | Today's and this month's revenue, orders waiting to be processed, low-stock count, a 30-day sales chart |
+| A1 | Products | `/admin/products` | `products` | Search and filters, create/edit with variants, image upload and drag-to-reorder, bulk activate/deactivate, duplicate, soft delete |
+| A2 | Categories | `/admin/categories` | `categories` | CRUD, ordering, pet type (dog / cat / both) |
+| A3 | Inventory | `/admin/inventory` | `inventory` | Stock per variant, quick edit, restock with a note, movement history, low-stock list |
+| A4 | Orders | `/admin/orders` | `orders` | Filter by status, date and payment method; detail; status change; resi; packing slip; cancel; mark refunded |
+| A5 | Payments | `/admin/payments` | `payments` | Midtrans transactions (status, method, amount) and the raw notification log per order. **Read-only** |
+| A6 | Customers | `/admin/customers` | `customers` | List, search, detail (orders, total spend, last order), export |
+| A7 | Discounts & vouchers | `/admin/vouchers` | `vouchers` | CRUD for R14 rules, usage stats |
+| A8 | Sales reports | `/admin/reports/sales` | `reports` | Revenue, order count and AOV by day, week and month for a date range. Chart plus table |
+| A9 | Best sellers | `/admin/reports/best-sellers` | `reports` | Top products and variants by quantity and by revenue for a date range |
+| A10 | Excel export | button on A1, A3, A4, A6, A8, A9 | same as the page | `.xlsx` of what's on screen, with the current filters applied |
+| A11 | Content | `/admin/content/*` | `content` | Banners, blog, FAQ, static pages, store settings |
+| A13 | Menu Builder | `/admin/menus/:menuKey` | `menus` | usednd-menu tree editor (next section) |
+| A14 | Roles & Permissions | `/admin/roles` | `roles` | usednd-menu RBAC table, add staff by email (next section) |
+
+### Rules
+- **Pages follow one pattern:** a list with URL-driven filters (`?status=paid&from=…`, so a reload or shared link keeps them), server-side pagination and sorting, and a detail or edit page. Filters live in the URL, not in Zustand.
+- **Inventory never writes `stock` directly.** Quick edit, restock and order flows all go through `services/stock.py`, which locks the row and writes a `stock_movements` row with the reason, the user and a note (R4, D9). Movement history is that table.
+- **Order status changes go through one transition table** in `services/orders.py`. Staff can't set `paid`. Only the Midtrans webhook can (D8). Cancelling an unpaid order releases stock. "Refunded" is marked by hand after the refund is done in the Midtrans dashboard, and it writes negative `sales_events` rows.
+- **Payments is a monitor, not a control panel.** No buttons that change money. It shows what Midtrans told us, including signature failures and duplicate notifications.
+- **Vouchers:** the same `services/vouchers.py` validates at checkout and computes the admin usage stats. Usage counts are locked with `FOR UPDATE`. A voucher that has been used can be deactivated but not deleted.
+- **Reports read only the continuous aggregates** (`sales_daily`, `sales_by_variant_daily`), never a `GROUP BY` over `orders` (D5). Dates are picked and shown in **WIB**, sent to the API as UTC. Today's numbers come from real-time aggregation, so they're live.
+- **Excel export is generated by the backend** (D24): `GET /api/v1/admin/<key>/export.xlsx` takes the same query params as the list endpoint and streams the file with `openpyxl` in write-only mode. Money goes in as numbers with an `"Rp" #,##0` format, not text, so the client can sum it. File name: `<section>-<YYYYMMDD-HHmm>-WIB.xlsx`. Cap it at 50,000 rows and return `422 EXPORT_TOO_LARGE` beyond that.
+- **Every admin write is audited:** `admin_audit_log(user_id, action, entity, entity_id, before, after, created_at)`. Order, stock, voucher, role and price changes must show who did it.
+- **Charts** use one library across A8, A9 and A12 (pick it in M5 and add a D entry). Every chart has a table of the same numbers beside or under it.
+- **Desktop first, mobile usable.** The storefront is mobile-first, but staff work on laptops. Admin tables must still scroll horizontally on a phone, and orders (A4) must be workable on one.
 
 ## usednd-menu in the admin (A13, A14, D19, D20)
 
