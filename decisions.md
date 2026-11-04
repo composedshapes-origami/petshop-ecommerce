@@ -293,3 +293,11 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
   - Strict hex validation and server-side WCAG checks stop CSS injection (D30) and unreadable colour choices (N3).
 - **Trade-off:** logos can't be SVG (D30), so the client must supply a high-resolution PNG. Sanitised SVG could be added later if it's really needed.
 - **Not covered:** product brands (R1) are a catalog field, not this.
+
+### D32 · `AuditDep` is the unit of work for admin requests — Accepted, 2026-11-04
+- **Decision:** every admin router is built with `admin_router()`, which adds a function-scoped yield dependency, `get_audit`, to each route. Admin services only `flush()`. On success the dependency adds the `admin_activity_log` row and commits once. On any exception it rolls back everything, then commits a row describing the refused (401/403/404) or failed (409/422/500) attempt, with `granted=false` for 401 and 403. Routers fill it with `audit.record(entity, id, before, after, **details)`, and only changed fields are kept.
+- **Why:**
+  - D27 needs every admin change logged in the same transaction as the change, and every refused attempt logged too.
+  - One boundary per request means no service can commit half a change.
+  - A function-scoped dependency runs before the response is sent and sees exceptions from the permission dependencies, so denials are logged without middleware or a second database connection.
+- **Consequence:** admin services must never `commit()`. Public and auth services keep owning their own transactions.

@@ -10,6 +10,326 @@
  * ---------------------------------------------------------------
  */
 
+/** ActivityRead */
+export interface ActivityRead {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /**
+   * Created At
+   * @format date-time
+   */
+  created_at: string;
+  /** User Id */
+  user_id: string | null;
+  /** User Email */
+  user_email: string | null;
+  /** Role Names */
+  role_names: string[];
+  /** Ip */
+  ip: string | null;
+  /** User Agent */
+  user_agent: string | null;
+  /** Menu Key */
+  menu_key: string | null;
+  /** Action */
+  action: string;
+  /** Granted */
+  granted: boolean;
+  /** Entity */
+  entity: string | null;
+  /** Entity Id */
+  entity_id: string | null;
+  /** Method */
+  method: string | null;
+  /** Path */
+  path: string | null;
+  /** Status Code */
+  status_code: number | null;
+  /** Before */
+  before: Record<string, any> | null;
+  /** After */
+  after: Record<string, any> | null;
+  /** Details */
+  details: Record<string, any> | null;
+}
+
+/** AddressRead */
+export interface AddressRead {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Label */
+  label: string;
+  /** Recipient */
+  recipient: string;
+  /** Phone */
+  phone: string;
+  /** Province */
+  province: string;
+  /** City */
+  city: string;
+  /** District */
+  district: string;
+  /** Postal Code */
+  postal_code: string;
+  /** Street */
+  street: string;
+  /** Notes */
+  notes: string;
+  /** Is Default */
+  is_default: boolean;
+}
+
+/** AdminNoteBody */
+export interface AdminNoteBody {
+  /**
+   * Admin Note
+   * @maxLength 1000
+   */
+  admin_note: string;
+}
+
+/** BannerIn */
+export interface BannerIn {
+  /**
+   * Title
+   * @minLength 1
+   * @maxLength 120
+   */
+  title: string;
+  /**
+   * Subtitle
+   * @maxLength 240
+   * @default ""
+   */
+  subtitle?: string;
+  /**
+   * Cta Label
+   * @maxLength 40
+   * @default ""
+   */
+  cta_label?: string;
+  /** Link Url */
+  link_url?: string | null;
+  /**
+   * Image Id
+   * @format uuid
+   */
+  image_id: string;
+  /** Mobile Image Id */
+  mobile_image_id?: string | null;
+  /**
+   * Placement
+   * @default "hero"
+   */
+  placement?: "hero" | "promo";
+  /**
+   * Position
+   * @default 0
+   */
+  position?: number;
+  /** Starts At */
+  starts_at?: string | null;
+  /** Ends At */
+  ends_at?: string | null;
+  /**
+   * Is Active
+   * @default true
+   */
+  is_active?: boolean;
+}
+
+/** BannerRead */
+export interface BannerRead {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Title */
+  title: string;
+  /** Subtitle */
+  subtitle: string;
+  /** Cta Label */
+  cta_label: string;
+  /** Link Url */
+  link_url: string | null;
+  image: MediaRead;
+  mobile_image: MediaRead | null;
+  /** Placement */
+  placement: "hero" | "promo";
+  /** Position */
+  position: number;
+  /** Starts At */
+  starts_at: string | null;
+  /** Ends At */
+  ends_at: string | null;
+  /** Is Active */
+  is_active: boolean;
+  /** Is Live */
+  is_live: boolean;
+  /**
+   * Created At
+   * @format date-time
+   */
+  created_at: string;
+  /**
+   * Updated At
+   * @format date-time
+   */
+  updated_at: string;
+}
+
+/** BestSeller */
+export interface BestSeller {
+  /** Rank */
+  rank: number;
+  /**
+   * Product Id
+   * @format uuid
+   */
+  product_id: string;
+  /** Product Name */
+  product_name: string;
+  /** Variant Id */
+  variant_id: string | null;
+  /** Variant Name */
+  variant_name: string | null;
+  /** Sku */
+  sku: string | null;
+  /** Quantity */
+  quantity: number;
+  /** Revenue */
+  revenue: number;
+}
+
+/** BestSellersReport */
+export interface BestSellersReport {
+  /**
+   * Date From
+   * @format date
+   */
+  date_from: string;
+  /**
+   * Date To
+   * @format date
+   */
+  date_to: string;
+  /** By */
+  by: "quantity" | "revenue";
+  /** Level */
+  level: "product" | "variant";
+  /** Items */
+  items: BestSeller[];
+}
+
+/** BlogPostIn */
+export interface BlogPostIn {
+  /**
+   * Title
+   * @minLength 1
+   * @maxLength 160
+   */
+  title: string;
+  /** Slug */
+  slug?: string | null;
+  /**
+   * Excerpt
+   * @maxLength 300
+   * @default ""
+   */
+  excerpt?: string;
+  /**
+   * Body
+   * @maxLength 50000
+   * @default ""
+   */
+  body?: string;
+  /** Cover Id */
+  cover_id?: string | null;
+  /** Category */
+  category?: string | null;
+  /**
+   * Tags
+   * @maxItems 20
+   */
+  tags?: string[];
+  /** Seo Title */
+  seo_title?: string | null;
+  /** Meta Description */
+  meta_description?: string | null;
+  /**
+   * Status
+   * @default "draft"
+   */
+  status?: "draft" | "published";
+  /** Published At */
+  published_at?: string | null;
+}
+
+/** BlogPostRead */
+export interface BlogPostRead {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Title */
+  title: string;
+  /** Slug */
+  slug: string;
+  /** Excerpt */
+  excerpt: string;
+  /** Body */
+  body: string;
+  cover: MediaRead | null;
+  /** Category */
+  category: string | null;
+  /** Tags */
+  tags: string[];
+  /** Seo Title */
+  seo_title: string | null;
+  /** Meta Description */
+  meta_description: string | null;
+  /** Status */
+  status: "draft" | "published";
+  /** Published At */
+  published_at: string | null;
+  /** Is Live */
+  is_live: boolean;
+  /** Author Email */
+  author_email: string | null;
+  /**
+   * Created At
+   * @format date-time
+   */
+  created_at: string;
+  /**
+   * Updated At
+   * @format date-time
+   */
+  updated_at: string;
+}
+
+/** Body_admin-media_create */
+export interface BodyAdminMediaCreate {
+  /** File */
+  file: File | Blob;
+  /** Purpose */
+  purpose: "product" | "banner" | "blog" | "page" | "brand";
+  /**
+   * Alt
+   * @maxLength 200
+   * @default ""
+   */
+  alt?: string;
+}
+
 /** BrandAdminRead */
 export interface BrandAdminRead {
   published: BrandVersionRead;
@@ -196,6 +516,134 @@ export interface BrandVersionRead {
   published_by_email?: string | null;
 }
 
+/** BulkActive */
+export interface BulkActive {
+  /**
+   * Ids
+   * @maxItems 200
+   * @minItems 1
+   */
+  ids: string[];
+  /** Is Active */
+  is_active: boolean;
+}
+
+/** BulkResult */
+export interface BulkResult {
+  /** Updated */
+  updated: number;
+}
+
+/** CancelBody */
+export interface CancelBody {
+  /**
+   * Reason
+   * @minLength 3
+   * @maxLength 500
+   */
+  reason: string;
+}
+
+/** CategoryCreate */
+export interface CategoryCreate {
+  /**
+   * Name
+   * @minLength 1
+   * @maxLength 80
+   */
+  name: string;
+  /** Slug */
+  slug?: string | null;
+  /** Parent Id */
+  parent_id?: string | null;
+  /** Pet Type */
+  pet_type?: "dog" | "cat" | "both" | null;
+  /**
+   * Position
+   * @default 0
+   */
+  position?: number;
+  /**
+   * Description
+   * @maxLength 50000
+   * @default ""
+   */
+  description?: string;
+  /**
+   * Is Active
+   * @default true
+   */
+  is_active?: boolean;
+  /** Seo Title */
+  seo_title?: string | null;
+  /** Meta Description */
+  meta_description?: string | null;
+}
+
+/** CategoryRead */
+export interface CategoryRead {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Name */
+  name: string;
+  /** Slug */
+  slug: string;
+  /** Parent Id */
+  parent_id: string | null;
+  /** Pet Type */
+  pet_type: "dog" | "cat" | "both" | null;
+  /** Position */
+  position: number;
+  /** Description */
+  description: string;
+  /** Is Active */
+  is_active: boolean;
+  /** Seo Title */
+  seo_title: string | null;
+  /** Meta Description */
+  meta_description: string | null;
+  /**
+   * Product Count
+   * @default 0
+   */
+  product_count?: number;
+  /**
+   * Created At
+   * @format date-time
+   */
+  created_at: string;
+  /**
+   * Updated At
+   * @format date-time
+   */
+  updated_at: string;
+}
+
+/** CategoryUpdate */
+export interface CategoryUpdate {
+  /** Name */
+  name?: string | null;
+  /** Slug */
+  slug?: string | null;
+  /** Parent Id */
+  parent_id?: string | null;
+  /** Pet Type */
+  pet_type?: "dog" | "cat" | "both" | null;
+  /** Position */
+  position?: number | null;
+  /** Description */
+  description?: string | null;
+  /** Is Active */
+  is_active?: boolean | null;
+  /** Seo Title */
+  seo_title?: string | null;
+  /** Meta Description */
+  meta_description?: string | null;
+}
+
 /**
  * ContrastCheck
  * One WCAG 2.2 AA text-contrast pair (N3).
@@ -215,6 +663,90 @@ export interface ContrastCheck {
   passes: boolean;
 }
 
+/** CustomerListItem */
+export interface CustomerListItem {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Email */
+  email: string;
+  /** Name */
+  name: string | null;
+  /** Phone */
+  phone: string | null;
+  /** Is Active */
+  is_active: boolean;
+  /** Order Count */
+  order_count: number;
+  /** Total Spend */
+  total_spend: number;
+  /** Last Order At */
+  last_order_at: string | null;
+  /**
+   * Created At
+   * @format date-time
+   */
+  created_at: string;
+}
+
+/** CustomerRead */
+export interface CustomerRead {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Email */
+  email: string;
+  /** Name */
+  name: string | null;
+  /** Phone */
+  phone: string | null;
+  /** Is Active */
+  is_active: boolean;
+  /** Order Count */
+  order_count: number;
+  /** Total Spend */
+  total_spend: number;
+  /** Last Order At */
+  last_order_at: string | null;
+  /**
+   * Created At
+   * @format date-time
+   */
+  created_at: string;
+  /** Average Order Value */
+  average_order_value: number;
+  /** Refunded Count */
+  refunded_count: number;
+  /** Addresses */
+  addresses: AddressRead[];
+  /** Recent Orders */
+  recent_orders: OrderListItem[];
+}
+
+/** Dashboard */
+export interface Dashboard {
+  /** Today Revenue */
+  today_revenue: number;
+  /** Today Orders */
+  today_orders: number;
+  /** Month Revenue */
+  month_revenue: number;
+  /** Month Orders */
+  month_orders: number;
+  /** Awaiting Processing */
+  awaiting_processing: number;
+  /** Pending Payment */
+  pending_payment: number;
+  /** Low Stock Variants */
+  low_stock_variants: number;
+  /** Last 30 Days */
+  last_30_days: SalesPoint[];
+}
+
 /** ErrorBody */
 export interface ErrorBody {
   /** Code */
@@ -228,6 +760,67 @@ export interface ErrorBody {
 /** ErrorResponse */
 export interface ErrorResponse {
   error: ErrorBody;
+}
+
+/** FaqIn */
+export interface FaqIn {
+  /**
+   * Question
+   * @minLength 3
+   * @maxLength 240
+   */
+  question: string;
+  /**
+   * Answer
+   * @maxLength 50000
+   */
+  answer: string;
+  /**
+   * Group
+   * @minLength 1
+   * @maxLength 60
+   * @default "Umum"
+   */
+  group?: string;
+  /**
+   * Position
+   * @default 0
+   */
+  position?: number;
+  /**
+   * Is Active
+   * @default true
+   */
+  is_active?: boolean;
+}
+
+/** FaqRead */
+export interface FaqRead {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Question */
+  question: string;
+  /** Answer */
+  answer: string;
+  /** Group */
+  group: string;
+  /** Position */
+  position: number;
+  /** Is Active */
+  is_active: boolean;
+  /**
+   * Created At
+   * @format date-time
+   */
+  created_at: string;
+  /**
+   * Updated At
+   * @format date-time
+   */
+  updated_at: string;
 }
 
 /** HTTPValidationError */
@@ -246,6 +839,39 @@ export interface HealthRead {
   timescaledb?: string | null;
   /** Version */
   version: string;
+}
+
+/** InventoryItem */
+export interface InventoryItem {
+  /**
+   * Variant Id
+   * @format uuid
+   */
+  variant_id: string;
+  /**
+   * Product Id
+   * @format uuid
+   */
+  product_id: string;
+  /** Product Name */
+  product_name: string;
+  /** Variant Name */
+  variant_name: string;
+  /** Sku */
+  sku: string;
+  /** Stock */
+  stock: number;
+  /** Low Stock Threshold */
+  low_stock_threshold: number;
+  /** Is Low Stock */
+  is_low_stock: boolean;
+  /** Is Active */
+  is_active: boolean;
+  /**
+   * Updated At
+   * @format date-time
+   */
+  updated_at: string;
 }
 
 /** LoginCodeRequest */
@@ -301,6 +927,1293 @@ export interface MeRead {
   roles: string[];
   /** Is Superadmin */
   is_superadmin: boolean;
+  /**
+   * Staff Status
+   * @default "none"
+   */
+  staff_status?: string;
+  /** Permissions */
+  permissions?: Record<string, string[]>;
+  /** Admin Node Ids */
+  admin_node_ids?: string[];
+}
+
+/** MediaAlt */
+export interface MediaAlt {
+  /**
+   * Alt
+   * @maxLength 200
+   */
+  alt: string;
+}
+
+/** MediaRead */
+export interface MediaRead {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Purpose */
+  purpose: "product" | "banner" | "blog" | "page" | "brand";
+  /** Width */
+  width: number;
+  /** Height */
+  height: number;
+  /** Alt */
+  alt: string;
+  /** Urls */
+  urls: Record<string, string>;
+  /** Src */
+  src: string;
+  /**
+   * Created At
+   * @format date-time
+   */
+  created_at: string;
+}
+
+/**
+ * MenuNodeIn
+ * usednd-menu's MenuNode. `children` present (even empty) ⇒ parent.
+ */
+export interface MenuNodeIn {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /**
+   * Text
+   * @minLength 1
+   * @maxLength 60
+   */
+  text: string;
+  /** Url */
+  url?: string | null;
+  /** Icon */
+  icon?: string | null;
+  /** Children */
+  children?: MenuNodeIn[] | null;
+}
+
+/** MenuNodeOut */
+export interface MenuNodeOut {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Text */
+  text: string;
+  /** Url */
+  url?: string | null;
+  /** Icon */
+  icon?: string | null;
+  /** Children */
+  children?: MenuNodeOut[] | null;
+  /** Permission Key */
+  permission_key?: string | null;
+}
+
+/** MenuRead */
+export interface MenuRead {
+  /** Menu Key */
+  menu_key: "header" | "footer" | "admin";
+  /** Nodes */
+  nodes: MenuNodeOut[];
+}
+
+/** MenuUpdate */
+export interface MenuUpdate {
+  /**
+   * Nodes
+   * @maxItems 200
+   */
+  nodes: MenuNodeIn[];
+}
+
+/** NotificationRead */
+export interface NotificationRead {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Order Id */
+  order_id: string | null;
+  /** Payment Id */
+  payment_id: string | null;
+  /** Order Number */
+  order_number: string | null;
+  /** Transaction Status */
+  transaction_status: string | null;
+  /** Signature Valid */
+  signature_valid: boolean;
+  /** Status Api Checked */
+  status_api_checked: boolean;
+  /** Result */
+  result: string;
+  /** Error */
+  error: string | null;
+  /** Payload */
+  payload: Record<string, any>;
+  /**
+   * Received At
+   * @format date-time
+   */
+  received_at: string;
+}
+
+/** OrderItemRead */
+export interface OrderItemRead {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /**
+   * Product Id
+   * @format uuid
+   */
+  product_id: string;
+  /**
+   * Variant Id
+   * @format uuid
+   */
+  variant_id: string;
+  /** Product Name */
+  product_name: string;
+  /** Variant Name */
+  variant_name: string;
+  /** Sku */
+  sku: string;
+  /** Unit Price */
+  unit_price: number;
+  /** Quantity */
+  quantity: number;
+  /** Line Total */
+  line_total: number;
+  /** Discount Share */
+  discount_share: number;
+  /** Weight Grams */
+  weight_grams: number;
+}
+
+/** OrderListItem */
+export interface OrderListItem {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Number */
+  number: string;
+  /** Status */
+  status:
+    | "pending_payment"
+    | "paid"
+    | "processing"
+    | "shipped"
+    | "delivered"
+    | "completed"
+    | "cancelled"
+    | "expired"
+    | "refunded";
+  /** Customer Email */
+  customer_email: string;
+  /** Customer Name */
+  customer_name: string | null;
+  /** Item Count */
+  item_count: number;
+  /** Total */
+  total: number;
+  /** Payment Method */
+  payment_method: string | null;
+  /** Shipping Tier */
+  shipping_tier: string | null;
+  /** Courier Code */
+  courier_code: string | null;
+  /** Resi */
+  resi: string | null;
+  /**
+   * Created At
+   * @format date-time
+   */
+  created_at: string;
+  /** Paid At */
+  paid_at: string | null;
+}
+
+/** OrderRead */
+export interface OrderRead {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Number */
+  number: string;
+  /** Status */
+  status:
+    | "pending_payment"
+    | "paid"
+    | "processing"
+    | "shipped"
+    | "delivered"
+    | "completed"
+    | "cancelled"
+    | "expired"
+    | "refunded";
+  /**
+   * User Id
+   * @format uuid
+   */
+  user_id: string;
+  /** Customer Email */
+  customer_email: string;
+  /** Customer Name */
+  customer_name: string | null;
+  /** Customer Phone */
+  customer_phone: string | null;
+  /** Subtotal */
+  subtotal: number;
+  /** Discount */
+  discount: number;
+  /** Shipping Cost */
+  shipping_cost: number;
+  /** Shipping Discount */
+  shipping_discount: number;
+  /** Total */
+  total: number;
+  /** Voucher Code */
+  voucher_code: string | null;
+  /** Shipping Address */
+  shipping_address: Record<string, any>;
+  /** Shipping Tier */
+  shipping_tier: string | null;
+  /** Courier Code */
+  courier_code: string | null;
+  /** Courier Service */
+  courier_service: string | null;
+  /** Shipping Etd */
+  shipping_etd: string | null;
+  /** Weight Grams */
+  weight_grams: number;
+  /** Resi */
+  resi: string | null;
+  /** Payment Method */
+  payment_method: string | null;
+  /** Customer Note */
+  customer_note: string;
+  /** Admin Note */
+  admin_note: string;
+  /** Expires At */
+  expires_at: string | null;
+  /** Paid At */
+  paid_at: string | null;
+  /** Shipped At */
+  shipped_at: string | null;
+  /** Delivered At */
+  delivered_at: string | null;
+  /** Completed At */
+  completed_at: string | null;
+  /** Cancelled At */
+  cancelled_at: string | null;
+  /** Refunded At */
+  refunded_at: string | null;
+  /**
+   * Created At
+   * @format date-time
+   */
+  created_at: string;
+  /**
+   * Updated At
+   * @format date-time
+   */
+  updated_at: string;
+  /** Items */
+  items: OrderItemRead[];
+  /** History */
+  history: StatusHistoryRead[];
+  /** Payments */
+  payments: PaymentRead[];
+  /** Allowed Actions */
+  allowed_actions: string[];
+}
+
+/**
+ * OriginAddress
+ * Where parcels ship from (R16). `district_id` is RajaOngkir's id.
+ */
+export interface OriginAddress {
+  /**
+   * Province
+   * @default ""
+   */
+  province?: string;
+  /**
+   * City
+   * @default ""
+   */
+  city?: string;
+  /**
+   * District
+   * @default ""
+   */
+  district?: string;
+  /**
+   * District Id
+   * @default ""
+   */
+  district_id?: string;
+  /**
+   * Postal Code
+   * @default ""
+   * @pattern ^(\d{5})?$
+   */
+  postal_code?: string;
+  /**
+   * Street
+   * @maxLength 300
+   * @default ""
+   */
+  street?: string;
+}
+
+/** PackingSlip */
+export interface PackingSlip {
+  /** Number */
+  number: string;
+  /**
+   * Created At
+   * @format date-time
+   */
+  created_at: string;
+  /** Store Name */
+  store_name: string;
+  /** Ship To */
+  ship_to: Record<string, any>;
+  /** Courier Code */
+  courier_code: string | null;
+  /** Courier Service */
+  courier_service: string | null;
+  /** Resi */
+  resi: string | null;
+  /** Weight Grams */
+  weight_grams: number;
+  /** Items */
+  items: OrderItemRead[];
+  /** Customer Note */
+  customer_note: string;
+}
+
+/** PageIn */
+export interface PageIn {
+  /**
+   * Slug
+   * @minLength 1
+   * @maxLength 120
+   * @pattern ^[a-z0-9]+(?:-[a-z0-9]+)*$
+   */
+  slug: string;
+  /**
+   * Title
+   * @minLength 1
+   * @maxLength 160
+   */
+  title: string;
+  /**
+   * Body
+   * @maxLength 50000
+   * @default ""
+   */
+  body?: string;
+  /** Seo Title */
+  seo_title?: string | null;
+  /** Meta Description */
+  meta_description?: string | null;
+  /**
+   * Is Published
+   * @default false
+   */
+  is_published?: boolean;
+}
+
+/** PageRead */
+export interface PageRead {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Slug */
+  slug: string;
+  /** Title */
+  title: string;
+  /** Body */
+  body: string;
+  /** Seo Title */
+  seo_title: string | null;
+  /** Meta Description */
+  meta_description: string | null;
+  /** Is Published */
+  is_published: boolean;
+  /**
+   * Created At
+   * @format date-time
+   */
+  created_at: string;
+  /**
+   * Updated At
+   * @format date-time
+   */
+  updated_at: string;
+}
+
+/** Page[ActivityRead] */
+export interface PageActivityRead {
+  /** Items */
+  items: ActivityRead[];
+  /** Total */
+  total: number;
+  /** Page */
+  page: number;
+  /** Page Size */
+  page_size: number;
+}
+
+/** Page[BlogPostRead] */
+export interface PageBlogPostRead {
+  /** Items */
+  items: BlogPostRead[];
+  /** Total */
+  total: number;
+  /** Page */
+  page: number;
+  /** Page Size */
+  page_size: number;
+}
+
+/** Page[CustomerListItem] */
+export interface PageCustomerListItem {
+  /** Items */
+  items: CustomerListItem[];
+  /** Total */
+  total: number;
+  /** Page */
+  page: number;
+  /** Page Size */
+  page_size: number;
+}
+
+/** Page[InventoryItem] */
+export interface PageInventoryItem {
+  /** Items */
+  items: InventoryItem[];
+  /** Total */
+  total: number;
+  /** Page */
+  page: number;
+  /** Page Size */
+  page_size: number;
+}
+
+/** Page[MediaRead] */
+export interface PageMediaRead {
+  /** Items */
+  items: MediaRead[];
+  /** Total */
+  total: number;
+  /** Page */
+  page: number;
+  /** Page Size */
+  page_size: number;
+}
+
+/** Page[NotificationRead] */
+export interface PageNotificationRead {
+  /** Items */
+  items: NotificationRead[];
+  /** Total */
+  total: number;
+  /** Page */
+  page: number;
+  /** Page Size */
+  page_size: number;
+}
+
+/** Page[OrderListItem] */
+export interface PageOrderListItem {
+  /** Items */
+  items: OrderListItem[];
+  /** Total */
+  total: number;
+  /** Page */
+  page: number;
+  /** Page Size */
+  page_size: number;
+}
+
+/** Page[PaymentRead] */
+export interface PagePaymentRead {
+  /** Items */
+  items: PaymentRead[];
+  /** Total */
+  total: number;
+  /** Page */
+  page: number;
+  /** Page Size */
+  page_size: number;
+}
+
+/** Page[ProductListItem] */
+export interface PageProductListItem {
+  /** Items */
+  items: ProductListItem[];
+  /** Total */
+  total: number;
+  /** Page */
+  page: number;
+  /** Page Size */
+  page_size: number;
+}
+
+/** Page[StockMovementRead] */
+export interface PageStockMovementRead {
+  /** Items */
+  items: StockMovementRead[];
+  /** Total */
+  total: number;
+  /** Page */
+  page: number;
+  /** Page Size */
+  page_size: number;
+}
+
+/** Page[VoucherRead] */
+export interface PageVoucherRead {
+  /** Items */
+  items: VoucherRead[];
+  /** Total */
+  total: number;
+  /** Page */
+  page: number;
+  /** Page Size */
+  page_size: number;
+}
+
+/** PaymentDetail */
+export interface PaymentDetail {
+  payment: PaymentRead;
+  /** Notifications */
+  notifications: NotificationRead[];
+}
+
+/** PaymentRead */
+export interface PaymentRead {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /**
+   * Order Id
+   * @format uuid
+   */
+  order_id: string;
+  /** Order Number */
+  order_number?: string | null;
+  /** Provider */
+  provider: string;
+  /** Transaction Id */
+  transaction_id: string | null;
+  /** Method */
+  method: string | null;
+  /** Status */
+  status: string;
+  /** Fraud Status */
+  fraud_status: string | null;
+  /** Gross Amount */
+  gross_amount: number;
+  /** Va Number */
+  va_number: string | null;
+  /** Paid At */
+  paid_at: string | null;
+  /** Expires At */
+  expires_at: string | null;
+  /**
+   * Created At
+   * @format date-time
+   */
+  created_at: string;
+  /**
+   * Updated At
+   * @format date-time
+   */
+  updated_at: string;
+}
+
+/** PermissionRead */
+export interface PermissionRead {
+  /** Code */
+  code: "list" | "view" | "create" | "update" | "delete" | "export";
+  /** Label */
+  label: string;
+  /** Position */
+  position: number;
+}
+
+/** ProductCreate */
+export interface ProductCreate {
+  /**
+   * Name
+   * @minLength 1
+   * @maxLength 160
+   */
+  name: string;
+  /** Slug */
+  slug?: string | null;
+  /**
+   * Description
+   * @maxLength 50000
+   * @default ""
+   */
+  description?: string;
+  /**
+   * Short Description
+   * @maxLength 300
+   * @default ""
+   */
+  short_description?: string;
+  /** Brand */
+  brand?: string | null;
+  /** Category Id */
+  category_id?: string | null;
+  /**
+   * Pet Type
+   * @default "both"
+   */
+  pet_type?: "dog" | "cat" | "both";
+  /**
+   * Tags
+   * @maxItems 20
+   */
+  tags?: string[];
+  /** Seo Title */
+  seo_title?: string | null;
+  /** Meta Description */
+  meta_description?: string | null;
+  /**
+   * Is Active
+   * @default false
+   */
+  is_active?: boolean;
+  /**
+   * Variants
+   * @maxItems 50
+   * @minItems 1
+   */
+  variants: VariantCreate[];
+}
+
+/** ProductImageIn */
+export interface ProductImageIn {
+  /**
+   * Media Id
+   * @format uuid
+   */
+  media_id: string;
+  /**
+   * Alt
+   * @maxLength 200
+   * @default ""
+   */
+  alt?: string;
+}
+
+/** ProductImageRead */
+export interface ProductImageRead {
+  /**
+   * Media Id
+   * @format uuid
+   */
+  media_id: string;
+  /** Position */
+  position: number;
+  /** Alt */
+  alt: string;
+  /** Urls */
+  urls: Record<string, string>;
+  /** Src */
+  src: string;
+}
+
+/**
+ * ProductImagesUpdate
+ * The full ordered list; the first is the cover (R1). Drag-to-reorder sends it again.
+ */
+export interface ProductImagesUpdate {
+  /**
+   * Images
+   * @maxItems 8
+   */
+  images: ProductImageIn[];
+}
+
+/** ProductListItem */
+export interface ProductListItem {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Name */
+  name: string;
+  /** Slug */
+  slug: string;
+  /** Brand */
+  brand: string | null;
+  /** Category Name */
+  category_name: string | null;
+  /** Pet Type */
+  pet_type: "dog" | "cat" | "both";
+  /** Is Active */
+  is_active: boolean;
+  /** Variant Count */
+  variant_count: number;
+  /** Min Price */
+  min_price: number | null;
+  /** Max Price */
+  max_price: number | null;
+  /** Total Stock */
+  total_stock: number;
+  /** Low Stock Variants */
+  low_stock_variants: number;
+  /**
+   * Created At
+   * @format date-time
+   */
+  created_at: string;
+}
+
+/** ProductRead */
+export interface ProductRead {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Name */
+  name: string;
+  /** Slug */
+  slug: string;
+  /** Description */
+  description: string;
+  /** Short Description */
+  short_description: string;
+  /** Brand */
+  brand: string | null;
+  /** Category Id */
+  category_id: string | null;
+  /** Category Name */
+  category_name: string | null;
+  /** Pet Type */
+  pet_type: "dog" | "cat" | "both";
+  /** Tags */
+  tags: string[];
+  /** Seo Title */
+  seo_title: string | null;
+  /** Meta Description */
+  meta_description: string | null;
+  /** Is Active */
+  is_active: boolean;
+  /** Variants */
+  variants: VariantRead[];
+  /** Images */
+  images?: ProductImageRead[];
+  /**
+   * Created At
+   * @format date-time
+   */
+  created_at: string;
+  /**
+   * Updated At
+   * @format date-time
+   */
+  updated_at: string;
+}
+
+/** ProductUpdate */
+export interface ProductUpdate {
+  /** Name */
+  name?: string | null;
+  /** Slug */
+  slug?: string | null;
+  /** Description */
+  description?: string | null;
+  /** Short Description */
+  short_description?: string | null;
+  /** Brand */
+  brand?: string | null;
+  /** Category Id */
+  category_id?: string | null;
+  /**
+   * Clear Category
+   * @default false
+   */
+  clear_category?: boolean;
+  /** Pet Type */
+  pet_type?: "dog" | "cat" | "both" | null;
+  /** Tags */
+  tags?: string[] | null;
+  /** Seo Title */
+  seo_title?: string | null;
+  /** Meta Description */
+  meta_description?: string | null;
+  /** Is Active */
+  is_active?: boolean | null;
+}
+
+/**
+ * PublicStoreSettings
+ * What the storefront may see (no internal ids).
+ */
+export interface PublicStoreSettings {
+  /** Contact Email */
+  contact_email: string;
+  /** Phone */
+  phone: string;
+  /** Whatsapp */
+  whatsapp: string;
+  /** Whatsapp Message */
+  whatsapp_message: string;
+  /** Business Hours */
+  business_hours: string;
+  /** City */
+  city: string;
+  social: SocialLinks;
+  /** Ga4 Measurement Id */
+  ga4_measurement_id: string;
+  /** Meta Pixel Id */
+  meta_pixel_id: string;
+  /** Google Site Verification */
+  google_site_verification: string;
+}
+
+/**
+ * RefundBody
+ * Marks a refund done in the Midtrans dashboard (A4). Optionally restocks returned goods.
+ */
+export interface RefundBody {
+  /**
+   * Note
+   * @minLength 3
+   * @maxLength 500
+   */
+  note: string;
+  /**
+   * Restock
+   * @default false
+   */
+  restock?: boolean;
+}
+
+/** Restock */
+export interface Restock {
+  /**
+   * Quantity
+   * @exclusiveMin 0
+   * @max 1000000
+   */
+  quantity: number;
+  /**
+   * Note
+   * @maxLength 300
+   * @default ""
+   */
+  note?: string;
+}
+
+/** RoleCreate */
+export interface RoleCreate {
+  /**
+   * Name
+   * @minLength 2
+   * @maxLength 60
+   */
+  name: string;
+  /**
+   * Description
+   * @maxLength 200
+   * @default ""
+   */
+  description?: string;
+}
+
+/**
+ * RoleGrants
+ * `{ action: terminal admin-menu node ids }`, the usednd-menu table's output (D26).
+ */
+export interface RoleGrants {
+  /** List */
+  list?: string[];
+  /** View */
+  view?: string[];
+  /** Create */
+  create?: string[];
+  /** Update */
+  update?: string[];
+  /** Delete */
+  delete?: string[];
+  /** Export */
+  export?: string[];
+}
+
+/** RoleRead */
+export interface RoleRead {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Name */
+  name: string;
+  /** Description */
+  description: string;
+  /** Is System */
+  is_system: boolean;
+  /** User Count */
+  user_count: number;
+  /**
+   * Created At
+   * @format date-time
+   */
+  created_at: string;
+}
+
+/** RoleUpdate */
+export interface RoleUpdate {
+  /** Name */
+  name?: string | null;
+  /** Description */
+  description?: string | null;
+}
+
+/** SalesPoint */
+export interface SalesPoint {
+  /**
+   * Period
+   * @format date
+   */
+  period: string;
+  /** Orders */
+  orders: number;
+  /** Items */
+  items: number;
+  /** Revenue */
+  revenue: number;
+  /** Product Revenue */
+  product_revenue: number;
+  /** Discount */
+  discount: number;
+  /** Average Order Value */
+  average_order_value: number;
+}
+
+/** SalesReport */
+export interface SalesReport {
+  /**
+   * Date From
+   * @format date
+   */
+  date_from: string;
+  /**
+   * Date To
+   * @format date
+   */
+  date_to: string;
+  /** Granularity */
+  granularity: "day" | "week" | "month";
+  /** Points */
+  points: SalesPoint[];
+  totals: SalesPoint;
+}
+
+/** ShipBody */
+export interface ShipBody {
+  /**
+   * Resi
+   * @minLength 4
+   * @maxLength 60
+   * @pattern ^[A-Za-z0-9-]+$
+   */
+  resi: string;
+  /** Courier Code */
+  courier_code?: string | null;
+  /**
+   * Note
+   * @maxLength 500
+   * @default ""
+   */
+  note?: string;
+}
+
+/** SocialLinks */
+export interface SocialLinks {
+  /** Instagram */
+  instagram?: string | null;
+  /** Tiktok */
+  tiktok?: string | null;
+  /** Facebook */
+  facebook?: string | null;
+  /** Youtube */
+  youtube?: string | null;
+  /** Shopee */
+  shopee?: string | null;
+  /** Tokopedia */
+  tokopedia?: string | null;
+}
+
+/** StaffCreate */
+export interface StaffCreate {
+  /**
+   * Email
+   * @format email
+   */
+  email: string;
+  /**
+   * Name
+   * @minLength 1
+   * @maxLength 120
+   */
+  name: string;
+  /**
+   * Role Ids
+   * @minItems 1
+   */
+  role_ids: string[];
+}
+
+/** StaffRead */
+export interface StaffRead {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Email */
+  email: string;
+  /** Name */
+  name: string | null;
+  /** Staff Status */
+  staff_status: string;
+  /** Roles */
+  roles: StaffRoleRead[];
+  /** Last Login At */
+  last_login_at: string | null;
+  /**
+   * Created At
+   * @format date-time
+   */
+  created_at: string;
+}
+
+/** StaffRoleRead */
+export interface StaffRoleRead {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Name */
+  name: string;
+}
+
+/** StaffUpdate */
+export interface StaffUpdate {
+  /** Name */
+  name?: string | null;
+  /** Role Ids */
+  role_ids?: string[] | null;
+  /** Staff Status */
+  staff_status?: "active" | "suspended" | null;
+}
+
+/** StatusChange */
+export interface StatusChange {
+  /** To */
+  to: "processing" | "delivered" | "completed";
+  /**
+   * Note
+   * @maxLength 500
+   * @default ""
+   */
+  note?: string;
+}
+
+/** StatusHistoryRead */
+export interface StatusHistoryRead {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** From Status */
+  from_status: string | null;
+  /** To Status */
+  to_status: string;
+  /** Source */
+  source: string;
+  /** User Id */
+  user_id: string | null;
+  /** User Email */
+  user_email?: string | null;
+  /** Note */
+  note: string;
+  /**
+   * Created At
+   * @format date-time
+   */
+  created_at: string;
+}
+
+/** StockMovementRead */
+export interface StockMovementRead {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /**
+   * Variant Id
+   * @format uuid
+   */
+  variant_id: string;
+  /** Sku */
+  sku?: string | null;
+  /** Delta */
+  delta: number;
+  /** Stock After */
+  stock_after: number;
+  /** Reason */
+  reason:
+    | "restock"
+    | "adjustment"
+    | "reserve"
+    | "release"
+    | "sale"
+    | "return"
+    | "cancel";
+  /** Note */
+  note: string;
+  /** User Id */
+  user_id: string | null;
+  /** User Email */
+  user_email?: string | null;
+  /** Order Id */
+  order_id: string | null;
+  /**
+   * Created At
+   * @format date-time
+   */
+  created_at: string;
+}
+
+/**
+ * StockSet
+ * Quick edit: the counted stock. The difference becomes an `adjustment` movement.
+ */
+export interface StockSet {
+  /**
+   * Stock
+   * @min 0
+   * @max 1000000
+   */
+  stock: number;
+  /**
+   * Note
+   * @maxLength 300
+   * @default ""
+   */
+  note?: string;
+  /** Low Stock Threshold */
+  low_stock_threshold?: number | null;
+}
+
+/**
+ * StoreSettingsData
+ * A11 store settings. The store name and look live in Store branding (A17, D31).
+ */
+export interface StoreSettingsData {
+  /**
+   * Contact Email
+   * @maxLength 200
+   * @default ""
+   */
+  contact_email?: string;
+  /**
+   * Phone
+   * @default ""
+   * @pattern ^(\+62\d{8,13})?$
+   */
+  phone?: string;
+  /**
+   * Whatsapp
+   * @default ""
+   * @pattern ^(62\d{8,13})?$
+   */
+  whatsapp?: string;
+  /**
+   * Whatsapp Message
+   * @maxLength 300
+   * @default "Halo, saya mau tanya tentang pesanan saya."
+   */
+  whatsapp_message?: string;
+  /**
+   * Business Hours
+   * @maxLength 120
+   * @default ""
+   */
+  business_hours?: string;
+  /** Where parcels ship from (R16). `district_id` is RajaOngkir's id. */
+  origin?: OriginAddress;
+  social?: SocialLinks;
+  /**
+   * Ga4 Measurement Id
+   * @default ""
+   * @pattern ^(G-[A-Z0-9]{4,20})?$
+   */
+  ga4_measurement_id?: string;
+  /**
+   * Meta Pixel Id
+   * @default ""
+   * @pattern ^(\d{10,20})?$
+   */
+  meta_pixel_id?: string;
+  /**
+   * Google Site Verification
+   * @default ""
+   * @pattern ^[A-Za-z0-9_-]{0,100}$
+   */
+  google_site_verification?: string;
+  /**
+   * Cargo Min Weight Grams
+   * @min 0
+   * @max 1000000
+   * @default 10000
+   */
+  cargo_min_weight_grams?: number;
+}
+
+/** StoreSettingsRead */
+export interface StoreSettingsRead {
+  /** A11 store settings. The store name and look live in Store branding (A17, D31). */
+  data: StoreSettingsData;
+  /** Updated At */
+  updated_at: string | null;
+  /** Updated By Email */
+  updated_by_email: string | null;
 }
 
 /** TokenRead */
@@ -331,12 +2244,1451 @@ export interface ValidationError {
   ctx?: object;
 }
 
+/** VariantCreate */
+export interface VariantCreate {
+  /**
+   * Sku
+   * @minLength 1
+   * @maxLength 64
+   * @pattern ^[A-Za-z0-9._-]+$
+   */
+  sku: string;
+  /**
+   * Name
+   * @minLength 1
+   * @maxLength 80
+   * @default "Default"
+   */
+  name?: string;
+  /**
+   * Price
+   * @min 0
+   * @max 1000000000
+   */
+  price: number;
+  /** Compare At Price */
+  compare_at_price?: number | null;
+  /** Cost Price */
+  cost_price?: number | null;
+  /**
+   * Weight Grams
+   * @exclusiveMin 0
+   * @max 100000
+   */
+  weight_grams: number;
+  /**
+   * Stock
+   * @min 0
+   * @max 1000000
+   * @default 0
+   */
+  stock?: number;
+  /**
+   * Low Stock Threshold
+   * @min 0
+   * @max 100000
+   * @default 5
+   */
+  low_stock_threshold?: number;
+  /**
+   * Position
+   * @default 0
+   */
+  position?: number;
+  /**
+   * Is Active
+   * @default true
+   */
+  is_active?: boolean;
+}
+
+/** VariantRead */
+export interface VariantRead {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /**
+   * Product Id
+   * @format uuid
+   */
+  product_id: string;
+  /** Sku */
+  sku: string;
+  /** Name */
+  name: string;
+  /** Price */
+  price: number;
+  /** Compare At Price */
+  compare_at_price: number | null;
+  /** Cost Price */
+  cost_price: number | null;
+  /** Weight Grams */
+  weight_grams: number;
+  /** Stock */
+  stock: number;
+  /** Low Stock Threshold */
+  low_stock_threshold: number;
+  /**
+   * Is Low Stock
+   * @default false
+   */
+  is_low_stock?: boolean;
+  /** Position */
+  position: number;
+  /** Is Active */
+  is_active: boolean;
+  /** Image Id */
+  image_id?: string | null;
+  /**
+   * Created At
+   * @format date-time
+   */
+  created_at: string;
+  /**
+   * Updated At
+   * @format date-time
+   */
+  updated_at: string;
+}
+
+/**
+ * VariantUpdate
+ * No `stock` here: stock changes go through Inventory (D9).
+ */
+export interface VariantUpdate {
+  /** Sku */
+  sku?: string | null;
+  /** Name */
+  name?: string | null;
+  /** Price */
+  price?: number | null;
+  /** Compare At Price */
+  compare_at_price?: number | null;
+  /**
+   * Clear Compare At Price
+   * @default false
+   */
+  clear_compare_at_price?: boolean;
+  /** Cost Price */
+  cost_price?: number | null;
+  /** Weight Grams */
+  weight_grams?: number | null;
+  /** Low Stock Threshold */
+  low_stock_threshold?: number | null;
+  /** Position */
+  position?: number | null;
+  /** Is Active */
+  is_active?: boolean | null;
+  /** Image Id */
+  image_id?: string | null;
+  /**
+   * Clear Image
+   * @default false
+   */
+  clear_image?: boolean;
+}
+
+/** VoucherCreate */
+export interface VoucherCreate {
+  /**
+   * Name
+   * @minLength 1
+   * @maxLength 120
+   */
+  name: string;
+  /**
+   * Description
+   * @maxLength 500
+   * @default ""
+   */
+  description?: string;
+  /** Type */
+  type: "percentage" | "fixed" | "free_shipping";
+  /**
+   * Value
+   * @min 0
+   * @max 1000000000
+   * @default 0
+   */
+  value?: number;
+  /** Max Discount */
+  max_discount?: number | null;
+  /**
+   * Min Subtotal
+   * @min 0
+   * @max 1000000000
+   * @default 0
+   */
+  min_subtotal?: number;
+  /** Starts At */
+  starts_at?: string | null;
+  /** Ends At */
+  ends_at?: string | null;
+  /** Usage Limit */
+  usage_limit?: number | null;
+  /**
+   * Per Customer Limit
+   * @default 1
+   */
+  per_customer_limit?: number | null;
+  /**
+   * First Order Only
+   * @default false
+   */
+  first_order_only?: boolean;
+  /**
+   * Is Active
+   * @default true
+   */
+  is_active?: boolean;
+  /**
+   * Show On Shop
+   * @default false
+   */
+  show_on_shop?: boolean;
+  /**
+   * Product Ids
+   * @maxItems 500
+   */
+  product_ids?: string[];
+  /**
+   * Category Ids
+   * @maxItems 200
+   */
+  category_ids?: string[];
+  /**
+   * Code
+   * @minLength 3
+   * @maxLength 40
+   * @pattern ^[A-Za-z0-9_-]+$
+   */
+  code: string;
+}
+
+/** VoucherRead */
+export interface VoucherRead {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Code */
+  code: string;
+  /** Name */
+  name: string;
+  /** Description */
+  description: string;
+  /** Type */
+  type: "percentage" | "fixed" | "free_shipping";
+  /** Value */
+  value: number;
+  /** Max Discount */
+  max_discount: number | null;
+  /** Min Subtotal */
+  min_subtotal: number;
+  /** Starts At */
+  starts_at: string | null;
+  /** Ends At */
+  ends_at: string | null;
+  /** Usage Limit */
+  usage_limit: number | null;
+  /** Per Customer Limit */
+  per_customer_limit: number | null;
+  /** First Order Only */
+  first_order_only: boolean;
+  /** Is Active */
+  is_active: boolean;
+  /** Show On Shop */
+  show_on_shop: boolean;
+  /** Used Count */
+  used_count: number;
+  /** Status */
+  status: "active" | "scheduled" | "expired" | "used_up" | "inactive";
+  /** Product Ids */
+  product_ids: string[];
+  /** Category Ids */
+  category_ids: string[];
+  /**
+   * Created At
+   * @format date-time
+   */
+  created_at: string;
+  /**
+   * Updated At
+   * @format date-time
+   */
+  updated_at: string;
+}
+
+/** VoucherSetActive */
+export interface VoucherSetActive {
+  /** Is Active */
+  is_active: boolean;
+}
+
+/** VoucherStats */
+export interface VoucherStats {
+  /**
+   * Voucher Id
+   * @format uuid
+   */
+  voucher_id: string;
+  /** Uses */
+  uses: number;
+  /** Unique Customers */
+  unique_customers: number;
+  /** Total Discount */
+  total_discount: number;
+  /** Revoked */
+  revoked: number;
+  /** First Used At */
+  first_used_at: string | null;
+  /** Last Used At */
+  last_used_at: string | null;
+}
+
+/**
+ * VoucherUpdate
+ * Full replace of the rules (the form sends them all). A used code can't change.
+ */
+export interface VoucherUpdate {
+  /**
+   * Name
+   * @minLength 1
+   * @maxLength 120
+   */
+  name: string;
+  /**
+   * Description
+   * @maxLength 500
+   * @default ""
+   */
+  description?: string;
+  /** Type */
+  type: "percentage" | "fixed" | "free_shipping";
+  /**
+   * Value
+   * @min 0
+   * @max 1000000000
+   * @default 0
+   */
+  value?: number;
+  /** Max Discount */
+  max_discount?: number | null;
+  /**
+   * Min Subtotal
+   * @min 0
+   * @max 1000000000
+   * @default 0
+   */
+  min_subtotal?: number;
+  /** Starts At */
+  starts_at?: string | null;
+  /** Ends At */
+  ends_at?: string | null;
+  /** Usage Limit */
+  usage_limit?: number | null;
+  /**
+   * Per Customer Limit
+   * @default 1
+   */
+  per_customer_limit?: number | null;
+  /**
+   * First Order Only
+   * @default false
+   */
+  first_order_only?: boolean;
+  /**
+   * Is Active
+   * @default true
+   */
+  is_active?: boolean;
+  /**
+   * Show On Shop
+   * @default false
+   */
+  show_on_shop?: boolean;
+  /**
+   * Product Ids
+   * @maxItems 500
+   */
+  product_ids?: string[];
+  /**
+   * Category Ids
+   * @maxItems 200
+   */
+  category_ids?: string[];
+  /**
+   * Code
+   * @minLength 3
+   * @maxLength 40
+   * @pattern ^[A-Za-z0-9_-]+$
+   */
+  code: string;
+}
+
+export interface MenusGetParams {
+  /** Menu Key */
+  menuKey: "header" | "footer";
+}
+
+export interface ContentListPostsParams {
+  /**
+   * Page
+   * @min 1
+   * @default 1
+   */
+  page?: number;
+  /**
+   * Page Size
+   * @min 1
+   * @max 100
+   * @default 20
+   */
+  page_size?: number;
+  /** Tag */
+  tag?: string | null;
+}
+
+export interface ContentGetPostParams {
+  /** Slug */
+  slug: string;
+}
+
+export interface ContentGetPageParams {
+  /** Slug */
+  slug: string;
+}
+
+export interface AdminExportsProductsParams {
+  /**
+   * Page
+   * @min 1
+   * @default 1
+   */
+  page?: number;
+  /**
+   * Page Size
+   * @min 1
+   * @max 100
+   * @default 20
+   */
+  page_size?: number;
+  /** Q */
+  q?: string | null;
+  /** Category Id */
+  category_id?: string | null;
+  /** Pet Type */
+  pet_type?: "dog" | "cat" | "both" | null;
+  /** Brand */
+  brand?: string | null;
+  /** Is Active */
+  is_active?: boolean | null;
+  /** Low Stock */
+  low_stock?: boolean | null;
+  /**
+   * Sort
+   * @default "newest"
+   */
+  sort?:
+    | "newest"
+    | "oldest"
+    | "name"
+    | "price_asc"
+    | "price_desc"
+    | "stock_asc";
+}
+
+export interface AdminExportsProductPricesParams {
+  /**
+   * Page
+   * @min 1
+   * @default 1
+   */
+  page?: number;
+  /**
+   * Page Size
+   * @min 1
+   * @max 100
+   * @default 20
+   */
+  page_size?: number;
+  /** Q */
+  q?: string | null;
+  /** Category Id */
+  category_id?: string | null;
+  /** Pet Type */
+  pet_type?: "dog" | "cat" | "both" | null;
+  /** Brand */
+  brand?: string | null;
+  /** Is Active */
+  is_active?: boolean | null;
+  /** Low Stock */
+  low_stock?: boolean | null;
+  /**
+   * Sort
+   * @default "newest"
+   */
+  sort?:
+    | "newest"
+    | "oldest"
+    | "name"
+    | "price_asc"
+    | "price_desc"
+    | "stock_asc";
+}
+
+export interface AdminExportsInventoryParams {
+  /**
+   * Page
+   * @min 1
+   * @default 1
+   */
+  page?: number;
+  /**
+   * Page Size
+   * @min 1
+   * @max 100
+   * @default 20
+   */
+  page_size?: number;
+  /** Q */
+  q?: string | null;
+  /** Low Stock */
+  low_stock?: boolean | null;
+  /** Product Id */
+  product_id?: string | null;
+}
+
+export interface AdminExportsOrdersParams {
+  /**
+   * Page
+   * @min 1
+   * @default 1
+   */
+  page?: number;
+  /**
+   * Page Size
+   * @min 1
+   * @max 100
+   * @default 20
+   */
+  page_size?: number;
+  /** Q */
+  q?: string | null;
+  /** Status */
+  status?:
+    | "pending_payment"
+    | "paid"
+    | "processing"
+    | "shipped"
+    | "delivered"
+    | "completed"
+    | "cancelled"
+    | "expired"
+    | "refunded"
+    | null;
+  /** Payment Method */
+  payment_method?: string | null;
+  /** Shipping Tier */
+  shipping_tier?: "sameday" | "nextday" | "regular" | "cargo" | null;
+  /** Date From */
+  date_from?: string | null;
+  /** Date To */
+  date_to?: string | null;
+  /**
+   * Sort
+   * @default "newest"
+   */
+  sort?: "newest" | "oldest" | "total_desc" | "total_asc";
+}
+
+export interface AdminExportsPaymentsParams {
+  /**
+   * Page
+   * @min 1
+   * @default 1
+   */
+  page?: number;
+  /**
+   * Page Size
+   * @min 1
+   * @max 100
+   * @default 20
+   */
+  page_size?: number;
+  /** Q */
+  q?: string | null;
+  /** Status */
+  status?: string | null;
+  /** Method */
+  method?: string | null;
+  /** Date From */
+  date_from?: string | null;
+  /** Date To */
+  date_to?: string | null;
+}
+
+export interface AdminExportsCustomersParams {
+  /**
+   * Page
+   * @min 1
+   * @default 1
+   */
+  page?: number;
+  /**
+   * Page Size
+   * @min 1
+   * @max 100
+   * @default 20
+   */
+  page_size?: number;
+  /** Q */
+  q?: string | null;
+  /**
+   * Sort
+   * @default "newest"
+   */
+  sort?: "newest" | "spend_desc" | "last_order_desc" | "orders_desc" | "email";
+  /** Date From */
+  date_from?: string | null;
+  /** Date To */
+  date_to?: string | null;
+}
+
+export interface AdminExportsSalesParams {
+  /**
+   * Date From
+   * @format date
+   */
+  date_from: string;
+  /**
+   * Date To
+   * @format date
+   */
+  date_to: string;
+  /**
+   * Granularity
+   * @default "day"
+   */
+  granularity?: "day" | "week" | "month";
+}
+
+export interface AdminExportsBestSellersParams {
+  /**
+   * Date From
+   * @format date
+   */
+  date_from: string;
+  /**
+   * Date To
+   * @format date
+   */
+  date_to: string;
+  /**
+   * By
+   * @default "quantity"
+   */
+  by?: "quantity" | "revenue";
+  /**
+   * Level
+   * @default "product"
+   */
+  level?: "product" | "variant";
+  /**
+   * Limit
+   * @min 1
+   * @max 200
+   * @default 20
+   */
+  limit?: number;
+}
+
+export interface AdminExportsActivityParams {
+  /**
+   * Page
+   * @min 1
+   * @default 1
+   */
+  page?: number;
+  /**
+   * Page Size
+   * @min 1
+   * @max 100
+   * @default 20
+   */
+  page_size?: number;
+  /** User Id */
+  user_id?: string | null;
+  /** Action */
+  action?: string | null;
+  /** Menu Key */
+  menu_key?: string | null;
+  /** Entity */
+  entity?: string | null;
+  /** Entity Id */
+  entity_id?: string | null;
+  /** Granted */
+  granted?: boolean | null;
+  /** Date From */
+  date_from?: string | null;
+  /** Date To */
+  date_to?: string | null;
+}
+
 export interface AdminBrandingRestoreParams {
   /**
    * Version Id
    * @format uuid
    */
   versionId: string;
+}
+
+export interface AdminMenusGetParams {
+  /** Menu Key */
+  menuKey: "header" | "footer" | "admin";
+}
+
+export interface AdminMenusUpdateParams {
+  /** Menu Key */
+  menuKey: "header" | "footer" | "admin";
+}
+
+export interface AdminRolesGetParams {
+  /**
+   * Role Id
+   * @format uuid
+   */
+  roleId: string;
+}
+
+export interface AdminRolesUpdateParams {
+  /**
+   * Role Id
+   * @format uuid
+   */
+  roleId: string;
+}
+
+export interface AdminRolesDeleteParams {
+  /**
+   * Role Id
+   * @format uuid
+   */
+  roleId: string;
+}
+
+export interface AdminRolesGetGrantsParams {
+  /**
+   * Role Id
+   * @format uuid
+   */
+  roleId: string;
+}
+
+export interface AdminRolesSetGrantsParams {
+  /**
+   * Role Id
+   * @format uuid
+   */
+  roleId: string;
+}
+
+export interface AdminUsersGetParams {
+  /**
+   * User Id
+   * @format uuid
+   */
+  userId: string;
+}
+
+export interface AdminUsersUpdateParams {
+  /**
+   * User Id
+   * @format uuid
+   */
+  userId: string;
+}
+
+export interface AdminUsersDeleteParams {
+  /**
+   * User Id
+   * @format uuid
+   */
+  userId: string;
+}
+
+export interface AdminActivityListParams {
+  /**
+   * Page
+   * @min 1
+   * @default 1
+   */
+  page?: number;
+  /**
+   * Page Size
+   * @min 1
+   * @max 100
+   * @default 20
+   */
+  page_size?: number;
+  /** User Id */
+  user_id?: string | null;
+  /** Action */
+  action?: string | null;
+  /** Menu Key */
+  menu_key?: string | null;
+  /** Entity */
+  entity?: string | null;
+  /** Entity Id */
+  entity_id?: string | null;
+  /** Granted */
+  granted?: boolean | null;
+  /** Date From */
+  date_from?: string | null;
+  /** Date To */
+  date_to?: string | null;
+}
+
+export interface AdminActivityGetParams {
+  /**
+   * Activity Id
+   * @format uuid
+   */
+  activityId: string;
+}
+
+export interface AdminCategoriesGetParams {
+  /**
+   * Category Id
+   * @format uuid
+   */
+  categoryId: string;
+}
+
+export interface AdminCategoriesUpdateParams {
+  /**
+   * Category Id
+   * @format uuid
+   */
+  categoryId: string;
+}
+
+export interface AdminCategoriesDeleteParams {
+  /**
+   * Category Id
+   * @format uuid
+   */
+  categoryId: string;
+}
+
+export interface AdminProductsListParams {
+  /**
+   * Page
+   * @min 1
+   * @default 1
+   */
+  page?: number;
+  /**
+   * Page Size
+   * @min 1
+   * @max 100
+   * @default 20
+   */
+  page_size?: number;
+  /** Q */
+  q?: string | null;
+  /** Category Id */
+  category_id?: string | null;
+  /** Pet Type */
+  pet_type?: "dog" | "cat" | "both" | null;
+  /** Brand */
+  brand?: string | null;
+  /** Is Active */
+  is_active?: boolean | null;
+  /** Low Stock */
+  low_stock?: boolean | null;
+  /**
+   * Sort
+   * @default "newest"
+   */
+  sort?:
+    | "newest"
+    | "oldest"
+    | "name"
+    | "price_asc"
+    | "price_desc"
+    | "stock_asc";
+}
+
+export interface AdminProductsGetParams {
+  /**
+   * Product Id
+   * @format uuid
+   */
+  productId: string;
+}
+
+export interface AdminProductsUpdateParams {
+  /**
+   * Product Id
+   * @format uuid
+   */
+  productId: string;
+}
+
+export interface AdminProductsDeleteParams {
+  /**
+   * Product Id
+   * @format uuid
+   */
+  productId: string;
+}
+
+export interface AdminProductsSetImagesParams {
+  /**
+   * Product Id
+   * @format uuid
+   */
+  productId: string;
+}
+
+export interface AdminProductsDuplicateParams {
+  /**
+   * Product Id
+   * @format uuid
+   */
+  productId: string;
+}
+
+export interface AdminProductsCreateVariantParams {
+  /**
+   * Product Id
+   * @format uuid
+   */
+  productId: string;
+}
+
+export interface AdminProductsUpdateVariantParams {
+  /**
+   * Variant Id
+   * @format uuid
+   */
+  variantId: string;
+}
+
+export interface AdminProductsDeleteVariantParams {
+  /**
+   * Variant Id
+   * @format uuid
+   */
+  variantId: string;
+}
+
+export interface AdminInventoryListParams {
+  /**
+   * Page
+   * @min 1
+   * @default 1
+   */
+  page?: number;
+  /**
+   * Page Size
+   * @min 1
+   * @max 100
+   * @default 20
+   */
+  page_size?: number;
+  /** Q */
+  q?: string | null;
+  /** Low Stock */
+  low_stock?: boolean | null;
+  /** Product Id */
+  product_id?: string | null;
+}
+
+export interface AdminInventoryUpdateParams {
+  /**
+   * Variant Id
+   * @format uuid
+   */
+  variantId: string;
+}
+
+export interface AdminInventoryRestockParams {
+  /**
+   * Variant Id
+   * @format uuid
+   */
+  variantId: string;
+}
+
+export interface AdminInventoryListMovementsParams {
+  /**
+   * Page
+   * @min 1
+   * @default 1
+   */
+  page?: number;
+  /**
+   * Page Size
+   * @min 1
+   * @max 100
+   * @default 20
+   */
+  page_size?: number;
+  /** Variant Id */
+  variant_id?: string | null;
+  /** Reason */
+  reason?:
+    | "restock"
+    | "adjustment"
+    | "reserve"
+    | "release"
+    | "sale"
+    | "return"
+    | "cancel"
+    | null;
+  /** Date From */
+  date_from?: string | null;
+  /** Date To */
+  date_to?: string | null;
+}
+
+export interface AdminVouchersListParams {
+  /**
+   * Page
+   * @min 1
+   * @default 1
+   */
+  page?: number;
+  /**
+   * Page Size
+   * @min 1
+   * @max 100
+   * @default 20
+   */
+  page_size?: number;
+  /** Q */
+  q?: string | null;
+  /** Status */
+  status?: "active" | "scheduled" | "expired" | "used_up" | "inactive" | null;
+}
+
+export interface AdminVouchersGetParams {
+  /**
+   * Voucher Id
+   * @format uuid
+   */
+  voucherId: string;
+}
+
+export interface AdminVouchersUpdateParams {
+  /**
+   * Voucher Id
+   * @format uuid
+   */
+  voucherId: string;
+}
+
+export interface AdminVouchersDeleteParams {
+  /**
+   * Voucher Id
+   * @format uuid
+   */
+  voucherId: string;
+}
+
+export interface AdminVouchersSetActiveParams {
+  /**
+   * Voucher Id
+   * @format uuid
+   */
+  voucherId: string;
+}
+
+export interface AdminVouchersGetStatsParams {
+  /**
+   * Voucher Id
+   * @format uuid
+   */
+  voucherId: string;
+}
+
+export interface AdminOrdersListParams {
+  /**
+   * Page
+   * @min 1
+   * @default 1
+   */
+  page?: number;
+  /**
+   * Page Size
+   * @min 1
+   * @max 100
+   * @default 20
+   */
+  page_size?: number;
+  /** Q */
+  q?: string | null;
+  /** Status */
+  status?:
+    | "pending_payment"
+    | "paid"
+    | "processing"
+    | "shipped"
+    | "delivered"
+    | "completed"
+    | "cancelled"
+    | "expired"
+    | "refunded"
+    | null;
+  /** Payment Method */
+  payment_method?: string | null;
+  /** Shipping Tier */
+  shipping_tier?: "sameday" | "nextday" | "regular" | "cargo" | null;
+  /** Date From */
+  date_from?: string | null;
+  /** Date To */
+  date_to?: string | null;
+  /**
+   * Sort
+   * @default "newest"
+   */
+  sort?: "newest" | "oldest" | "total_desc" | "total_asc";
+}
+
+export interface AdminOrdersGetParams {
+  /**
+   * Order Id
+   * @format uuid
+   */
+  orderId: string;
+}
+
+export interface AdminOrdersSetStatusParams {
+  /**
+   * Order Id
+   * @format uuid
+   */
+  orderId: string;
+}
+
+export interface AdminOrdersShipParams {
+  /**
+   * Order Id
+   * @format uuid
+   */
+  orderId: string;
+}
+
+export interface AdminOrdersUpdateResiParams {
+  /**
+   * Order Id
+   * @format uuid
+   */
+  orderId: string;
+}
+
+export interface AdminOrdersCancelParams {
+  /**
+   * Order Id
+   * @format uuid
+   */
+  orderId: string;
+}
+
+export interface AdminOrdersRefundParams {
+  /**
+   * Order Id
+   * @format uuid
+   */
+  orderId: string;
+}
+
+export interface AdminOrdersSetAdminNoteParams {
+  /**
+   * Order Id
+   * @format uuid
+   */
+  orderId: string;
+}
+
+export interface AdminOrdersPackingSlipParams {
+  /**
+   * Order Id
+   * @format uuid
+   */
+  orderId: string;
+}
+
+export interface AdminPaymentsListParams {
+  /**
+   * Page
+   * @min 1
+   * @default 1
+   */
+  page?: number;
+  /**
+   * Page Size
+   * @min 1
+   * @max 100
+   * @default 20
+   */
+  page_size?: number;
+  /** Q */
+  q?: string | null;
+  /** Status */
+  status?: string | null;
+  /** Method */
+  method?: string | null;
+  /** Date From */
+  date_from?: string | null;
+  /** Date To */
+  date_to?: string | null;
+}
+
+export interface AdminPaymentsListNotificationsParams {
+  /**
+   * Page
+   * @min 1
+   * @default 1
+   */
+  page?: number;
+  /**
+   * Page Size
+   * @min 1
+   * @max 100
+   * @default 20
+   */
+  page_size?: number;
+  /** Q */
+  q?: string | null;
+  /** Result */
+  result?: string | null;
+  /** Signature Valid */
+  signature_valid?: boolean | null;
+}
+
+export interface AdminPaymentsGetParams {
+  /**
+   * Payment Id
+   * @format uuid
+   */
+  paymentId: string;
+}
+
+export interface AdminCustomersListParams {
+  /**
+   * Page
+   * @min 1
+   * @default 1
+   */
+  page?: number;
+  /**
+   * Page Size
+   * @min 1
+   * @max 100
+   * @default 20
+   */
+  page_size?: number;
+  /** Q */
+  q?: string | null;
+  /**
+   * Sort
+   * @default "newest"
+   */
+  sort?: "newest" | "spend_desc" | "last_order_desc" | "orders_desc" | "email";
+  /** Date From */
+  date_from?: string | null;
+  /** Date To */
+  date_to?: string | null;
+}
+
+export interface AdminCustomersGetParams {
+  /**
+   * User Id
+   * @format uuid
+   */
+  userId: string;
+}
+
+export interface AdminReportsSalesParams {
+  /**
+   * Date From
+   * @format date
+   */
+  date_from: string;
+  /**
+   * Date To
+   * @format date
+   */
+  date_to: string;
+  /**
+   * Granularity
+   * @default "day"
+   */
+  granularity?: "day" | "week" | "month";
+}
+
+export interface AdminReportsBestSellersParams {
+  /**
+   * Date From
+   * @format date
+   */
+  date_from: string;
+  /**
+   * Date To
+   * @format date
+   */
+  date_to: string;
+  /**
+   * By
+   * @default "quantity"
+   */
+  by?: "quantity" | "revenue";
+  /**
+   * Level
+   * @default "product"
+   */
+  level?: "product" | "variant";
+  /**
+   * Limit
+   * @min 1
+   * @max 200
+   * @default 20
+   */
+  limit?: number;
+}
+
+export interface AdminMediaListParams {
+  /**
+   * Page
+   * @min 1
+   * @default 1
+   */
+  page?: number;
+  /**
+   * Page Size
+   * @min 1
+   * @max 100
+   * @default 20
+   */
+  page_size?: number;
+  /** Purpose */
+  purpose?: "product" | "banner" | "blog" | "page" | "brand" | null;
+}
+
+export interface AdminMediaUpdateParams {
+  /**
+   * Media Id
+   * @format uuid
+   */
+  mediaId: string;
+}
+
+export interface AdminMediaDeleteParams {
+  /**
+   * Media Id
+   * @format uuid
+   */
+  mediaId: string;
+}
+
+export interface AdminContentUpdateBannerParams {
+  /**
+   * Banner Id
+   * @format uuid
+   */
+  bannerId: string;
+}
+
+export interface AdminContentDeleteBannerParams {
+  /**
+   * Banner Id
+   * @format uuid
+   */
+  bannerId: string;
+}
+
+export interface AdminContentListPostsParams {
+  /**
+   * Page
+   * @min 1
+   * @default 1
+   */
+  page?: number;
+  /**
+   * Page Size
+   * @min 1
+   * @max 100
+   * @default 20
+   */
+  page_size?: number;
+  /** Q */
+  q?: string | null;
+  /** Status */
+  status?: "draft" | "published" | null;
+  /** Tag */
+  tag?: string | null;
+}
+
+export interface AdminContentGetPostParams {
+  /**
+   * Post Id
+   * @format uuid
+   */
+  postId: string;
+}
+
+export interface AdminContentUpdatePostParams {
+  /**
+   * Post Id
+   * @format uuid
+   */
+  postId: string;
+}
+
+export interface AdminContentDeletePostParams {
+  /**
+   * Post Id
+   * @format uuid
+   */
+  postId: string;
+}
+
+export interface AdminContentUpdateFaqParams {
+  /**
+   * Faq Id
+   * @format uuid
+   */
+  faqId: string;
+}
+
+export interface AdminContentDeleteFaqParams {
+  /**
+   * Faq Id
+   * @format uuid
+   */
+  faqId: string;
+}
+
+export interface AdminContentUpdatePageParams {
+  /**
+   * Page Id
+   * @format uuid
+   */
+  pageId: string;
+}
+
+export interface AdminContentDeletePageParams {
+  /**
+   * Page Id
+   * @format uuid
+   */
+  pageId: string;
 }
 
 export type QueryParamsType = Record<string | number, any>;
@@ -721,6 +4073,320 @@ export class Api<
         ...params,
       }),
   };
+  menus = {
+    /**
+     * No description
+     *
+     * @tags menus
+     * @name MenusGet
+     * @summary Header or footer menu for the storefront
+     * @request GET:/api/v1/menus/{menu_key}
+     */
+    menusGet: ({ menuKey }: MenusGetParams, params: RequestParams = {}) =>
+      this.request<MenuRead, HTTPValidationError>({
+        path: `/api/v1/menus/${menuKey}`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+  };
+  content = {
+    /**
+     * No description
+     *
+     * @tags content
+     * @name ContentListBanners
+     * @summary Live banners
+     * @request GET:/api/v1/content/banners
+     */
+    contentListBanners: (params: RequestParams = {}) =>
+      this.request<BannerRead[], any>({
+        path: `/api/v1/content/banners`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags content
+     * @name ContentListPosts
+     * @summary Published posts
+     * @request GET:/api/v1/content/blog
+     */
+    contentListPosts: (
+      query: ContentListPostsParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<PageBlogPostRead, HTTPValidationError>({
+        path: `/api/v1/content/blog`,
+        method: "GET",
+        query: query,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags content
+     * @name ContentGetPost
+     * @summary One published post
+     * @request GET:/api/v1/content/blog/{slug}
+     */
+    contentGetPost: (
+      { slug }: ContentGetPostParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<BlogPostRead, HTTPValidationError>({
+        path: `/api/v1/content/blog/${slug}`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags content
+     * @name ContentListFaqs
+     * @summary Active FAQ
+     * @request GET:/api/v1/content/faq
+     */
+    contentListFaqs: (params: RequestParams = {}) =>
+      this.request<FaqRead[], any>({
+        path: `/api/v1/content/faq`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags content
+     * @name ContentGetPage
+     * @summary A published page
+     * @request GET:/api/v1/content/pages/{slug}
+     */
+    contentGetPage: (
+      { slug }: ContentGetPageParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<PageRead, HTTPValidationError>({
+        path: `/api/v1/content/pages/${slug}`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags content
+     * @name ContentGetSettings
+     * @summary Public store settings
+     * @request GET:/api/v1/content/settings
+     */
+    contentGetSettings: (params: RequestParams = {}) =>
+      this.request<PublicStoreSettings, any>({
+        path: `/api/v1/content/settings`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+  };
+  adminExports = {
+    /**
+     * No description
+     *
+     * @tags admin-exports
+     * @name AdminExportsProducts
+     * @summary Products and variants (.xlsx)
+     * @request GET:/api/v1/admin/products/export.xlsx
+     * @secure
+     */
+    adminExportsProducts: (
+      query: AdminExportsProductsParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<Blob, ErrorResponse>({
+        path: `/api/v1/admin/products/export.xlsx`,
+        method: "GET",
+        query: query,
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-exports
+     * @name AdminExportsProductPrices
+     * @summary Variant prices (.xlsx)
+     * @request GET:/api/v1/admin/products/prices/export.xlsx
+     * @secure
+     */
+    adminExportsProductPrices: (
+      query: AdminExportsProductPricesParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<Blob, ErrorResponse>({
+        path: `/api/v1/admin/products/prices/export.xlsx`,
+        method: "GET",
+        query: query,
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-exports
+     * @name AdminExportsInventory
+     * @summary Stock per variant (.xlsx)
+     * @request GET:/api/v1/admin/inventory/export.xlsx
+     * @secure
+     */
+    adminExportsInventory: (
+      query: AdminExportsInventoryParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<Blob, ErrorResponse>({
+        path: `/api/v1/admin/inventory/export.xlsx`,
+        method: "GET",
+        query: query,
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-exports
+     * @name AdminExportsOrders
+     * @summary Orders (.xlsx)
+     * @request GET:/api/v1/admin/orders/export.xlsx
+     * @secure
+     */
+    adminExportsOrders: (
+      query: AdminExportsOrdersParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<Blob, ErrorResponse>({
+        path: `/api/v1/admin/orders/export.xlsx`,
+        method: "GET",
+        query: query,
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-exports
+     * @name AdminExportsPayments
+     * @summary Payments (.xlsx)
+     * @request GET:/api/v1/admin/payments/export.xlsx
+     * @secure
+     */
+    adminExportsPayments: (
+      query: AdminExportsPaymentsParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<Blob, ErrorResponse>({
+        path: `/api/v1/admin/payments/export.xlsx`,
+        method: "GET",
+        query: query,
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-exports
+     * @name AdminExportsCustomers
+     * @summary Customers (.xlsx)
+     * @request GET:/api/v1/admin/customers/export.xlsx
+     * @secure
+     */
+    adminExportsCustomers: (
+      query: AdminExportsCustomersParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<Blob, ErrorResponse>({
+        path: `/api/v1/admin/customers/export.xlsx`,
+        method: "GET",
+        query: query,
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-exports
+     * @name AdminExportsSales
+     * @summary Sales report (.xlsx)
+     * @request GET:/api/v1/admin/reports/sales/export.xlsx
+     * @secure
+     */
+    adminExportsSales: (
+      query: AdminExportsSalesParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<Blob, ErrorResponse>({
+        path: `/api/v1/admin/reports/sales/export.xlsx`,
+        method: "GET",
+        query: query,
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-exports
+     * @name AdminExportsBestSellers
+     * @summary Best sellers (.xlsx)
+     * @request GET:/api/v1/admin/reports/best-sellers/export.xlsx
+     * @secure
+     */
+    adminExportsBestSellers: (
+      query: AdminExportsBestSellersParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<Blob, ErrorResponse>({
+        path: `/api/v1/admin/reports/best-sellers/export.xlsx`,
+        method: "GET",
+        query: query,
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-exports
+     * @name AdminExportsActivity
+     * @summary Activity log (.xlsx)
+     * @request GET:/api/v1/admin/activity/export.xlsx
+     * @secure
+     */
+    adminExportsActivity: (
+      query: AdminExportsActivityParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<Blob, ErrorResponse>({
+        path: `/api/v1/admin/activity/export.xlsx`,
+        method: "GET",
+        query: query,
+        secure: true,
+        ...params,
+      }),
+  };
   adminBranding = {
     /**
      * No description
@@ -826,7 +4492,7 @@ export class Api<
       { versionId }: AdminBrandingRestoreParams,
       params: RequestParams = {},
     ) =>
-      this.request<BrandVersionRead, ErrorResponse | HTTPValidationError>({
+      this.request<BrandVersionRead, ErrorResponse>({
         path: `/api/v1/admin/branding/versions/${versionId}/restore`,
         method: "POST",
         secure: true,
@@ -848,6 +4514,1843 @@ export class Api<
         path: `/api/v1/admin/branding/reset`,
         method: "POST",
         secure: true,
+        format: "json",
+        ...params,
+      }),
+  };
+  adminMenus = {
+    /**
+     * No description
+     *
+     * @tags admin-menus
+     * @name AdminMenusSidebar
+     * @summary The admin menu, filtered to what the current staff member can List
+     * @request GET:/api/v1/admin/menus/sidebar
+     * @secure
+     */
+    adminMenusSidebar: (params: RequestParams = {}) =>
+      this.request<MenuRead, ErrorResponse>({
+        path: `/api/v1/admin/menus/sidebar`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-menus
+     * @name AdminMenusGet
+     * @summary A menu tree for the Menu Builder
+     * @request GET:/api/v1/admin/menus/{menu_key}
+     * @secure
+     */
+    adminMenusGet: (
+      { menuKey }: AdminMenusGetParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<MenuRead, ErrorResponse>({
+        path: `/api/v1/admin/menus/${menuKey}`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-menus
+     * @name AdminMenusUpdate
+     * @summary Replace a menu tree (usednd-menu onChange)
+     * @request PUT:/api/v1/admin/menus/{menu_key}
+     * @secure
+     */
+    adminMenusUpdate: (
+      { menuKey }: AdminMenusUpdateParams,
+      data: MenuUpdate,
+      params: RequestParams = {},
+    ) =>
+      this.request<MenuRead, ErrorResponse>({
+        path: `/api/v1/admin/menus/${menuKey}`,
+        method: "PUT",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+  };
+  adminRoles = {
+    /**
+     * No description
+     *
+     * @tags admin-roles
+     * @name AdminRolesListPermissions
+     * @summary The six actions (read-only, seeded)
+     * @request GET:/api/v1/admin/permissions
+     * @secure
+     */
+    adminRolesListPermissions: (params: RequestParams = {}) =>
+      this.request<PermissionRead[], ErrorResponse>({
+        path: `/api/v1/admin/permissions`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-roles
+     * @name AdminRolesList
+     * @summary All roles
+     * @request GET:/api/v1/admin/roles
+     * @secure
+     */
+    adminRolesList: (params: RequestParams = {}) =>
+      this.request<RoleRead[], ErrorResponse>({
+        path: `/api/v1/admin/roles`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-roles
+     * @name AdminRolesCreate
+     * @summary Create a role
+     * @request POST:/api/v1/admin/roles
+     * @secure
+     */
+    adminRolesCreate: (data: RoleCreate, params: RequestParams = {}) =>
+      this.request<RoleRead, ErrorResponse>({
+        path: `/api/v1/admin/roles`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-roles
+     * @name AdminRolesGet
+     * @summary One role
+     * @request GET:/api/v1/admin/roles/{role_id}
+     * @secure
+     */
+    adminRolesGet: (
+      { roleId }: AdminRolesGetParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<RoleRead, ErrorResponse>({
+        path: `/api/v1/admin/roles/${roleId}`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-roles
+     * @name AdminRolesUpdate
+     * @summary Rename a role
+     * @request PATCH:/api/v1/admin/roles/{role_id}
+     * @secure
+     */
+    adminRolesUpdate: (
+      { roleId }: AdminRolesUpdateParams,
+      data: RoleUpdate,
+      params: RequestParams = {},
+    ) =>
+      this.request<RoleRead, ErrorResponse>({
+        path: `/api/v1/admin/roles/${roleId}`,
+        method: "PATCH",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-roles
+     * @name AdminRolesDelete
+     * @summary Delete an unused role
+     * @request DELETE:/api/v1/admin/roles/{role_id}
+     * @secure
+     */
+    adminRolesDelete: (
+      { roleId }: AdminRolesDeleteParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<void, ErrorResponse>({
+        path: `/api/v1/admin/roles/${roleId}`,
+        method: "DELETE",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-roles
+     * @name AdminRolesGetGrants
+     * @summary A role's grants: { action: admin node ids }
+     * @request GET:/api/v1/admin/roles/{role_id}/permissions
+     * @secure
+     */
+    adminRolesGetGrants: (
+      { roleId }: AdminRolesGetGrantsParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<RoleGrants, ErrorResponse>({
+        path: `/api/v1/admin/roles/${roleId}/permissions`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-roles
+     * @name AdminRolesSetGrants
+     * @summary Replace a role's grants (usednd-menu RBAC table, actions as columns)
+     * @request PUT:/api/v1/admin/roles/{role_id}/permissions
+     * @secure
+     */
+    adminRolesSetGrants: (
+      { roleId }: AdminRolesSetGrantsParams,
+      data: RoleGrants,
+      params: RequestParams = {},
+    ) =>
+      this.request<RoleGrants, ErrorResponse>({
+        path: `/api/v1/admin/roles/${roleId}/permissions`,
+        method: "PUT",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+  };
+  adminUsers = {
+    /**
+     * No description
+     *
+     * @tags admin-users
+     * @name AdminUsersList
+     * @summary All staff
+     * @request GET:/api/v1/admin/users
+     * @secure
+     */
+    adminUsersList: (params: RequestParams = {}) =>
+      this.request<StaffRead[], ErrorResponse>({
+        path: `/api/v1/admin/users`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-users
+     * @name AdminUsersCreate
+     * @summary Add a staff member by email
+     * @request POST:/api/v1/admin/users
+     * @secure
+     */
+    adminUsersCreate: (data: StaffCreate, params: RequestParams = {}) =>
+      this.request<StaffRead, ErrorResponse>({
+        path: `/api/v1/admin/users`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-users
+     * @name AdminUsersGet
+     * @summary One staff member
+     * @request GET:/api/v1/admin/users/{user_id}
+     * @secure
+     */
+    adminUsersGet: (
+      { userId }: AdminUsersGetParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<StaffRead, ErrorResponse>({
+        path: `/api/v1/admin/users/${userId}`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-users
+     * @name AdminUsersUpdate
+     * @summary Rename, change roles, suspend
+     * @request PATCH:/api/v1/admin/users/{user_id}
+     * @secure
+     */
+    adminUsersUpdate: (
+      { userId }: AdminUsersUpdateParams,
+      data: StaffUpdate,
+      params: RequestParams = {},
+    ) =>
+      this.request<StaffRead, ErrorResponse>({
+        path: `/api/v1/admin/users/${userId}`,
+        method: "PATCH",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-users
+     * @name AdminUsersDelete
+     * @summary Remove staff access (the account stays)
+     * @request DELETE:/api/v1/admin/users/{user_id}
+     * @secure
+     */
+    adminUsersDelete: (
+      { userId }: AdminUsersDeleteParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<void, ErrorResponse>({
+        path: `/api/v1/admin/users/${userId}`,
+        method: "DELETE",
+        secure: true,
+        ...params,
+      }),
+  };
+  adminActivity = {
+    /**
+     * No description
+     *
+     * @tags admin-activity
+     * @name AdminActivityList
+     * @summary Search the log
+     * @request GET:/api/v1/admin/activity
+     * @secure
+     */
+    adminActivityList: (
+      query: AdminActivityListParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<PageActivityRead, ErrorResponse>({
+        path: `/api/v1/admin/activity`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-activity
+     * @name AdminActivityGet
+     * @summary One entry
+     * @request GET:/api/v1/admin/activity/{activity_id}
+     * @secure
+     */
+    adminActivityGet: (
+      { activityId }: AdminActivityGetParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<ActivityRead, ErrorResponse>({
+        path: `/api/v1/admin/activity/${activityId}`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+  };
+  adminCategories = {
+    /**
+     * No description
+     *
+     * @tags admin-categories
+     * @name AdminCategoriesList
+     * @summary All categories
+     * @request GET:/api/v1/admin/categories
+     * @secure
+     */
+    adminCategoriesList: (params: RequestParams = {}) =>
+      this.request<CategoryRead[], ErrorResponse>({
+        path: `/api/v1/admin/categories`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-categories
+     * @name AdminCategoriesCreate
+     * @summary Create a category
+     * @request POST:/api/v1/admin/categories
+     * @secure
+     */
+    adminCategoriesCreate: (data: CategoryCreate, params: RequestParams = {}) =>
+      this.request<CategoryRead, ErrorResponse>({
+        path: `/api/v1/admin/categories`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-categories
+     * @name AdminCategoriesGet
+     * @summary One category
+     * @request GET:/api/v1/admin/categories/{category_id}
+     * @secure
+     */
+    adminCategoriesGet: (
+      { categoryId }: AdminCategoriesGetParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<CategoryRead, ErrorResponse>({
+        path: `/api/v1/admin/categories/${categoryId}`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-categories
+     * @name AdminCategoriesUpdate
+     * @summary Update a category
+     * @request PATCH:/api/v1/admin/categories/{category_id}
+     * @secure
+     */
+    adminCategoriesUpdate: (
+      { categoryId }: AdminCategoriesUpdateParams,
+      data: CategoryUpdate,
+      params: RequestParams = {},
+    ) =>
+      this.request<CategoryRead, ErrorResponse>({
+        path: `/api/v1/admin/categories/${categoryId}`,
+        method: "PATCH",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-categories
+     * @name AdminCategoriesDelete
+     * @summary Delete an empty category
+     * @request DELETE:/api/v1/admin/categories/{category_id}
+     * @secure
+     */
+    adminCategoriesDelete: (
+      { categoryId }: AdminCategoriesDeleteParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<void, ErrorResponse>({
+        path: `/api/v1/admin/categories/${categoryId}`,
+        method: "DELETE",
+        secure: true,
+        ...params,
+      }),
+  };
+  adminProducts = {
+    /**
+     * No description
+     *
+     * @tags admin-products
+     * @name AdminProductsList
+     * @summary Search products
+     * @request GET:/api/v1/admin/products
+     * @secure
+     */
+    adminProductsList: (
+      query: AdminProductsListParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<PageProductListItem, ErrorResponse>({
+        path: `/api/v1/admin/products`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-products
+     * @name AdminProductsCreate
+     * @summary Create a product with variants
+     * @request POST:/api/v1/admin/products
+     * @secure
+     */
+    adminProductsCreate: (data: ProductCreate, params: RequestParams = {}) =>
+      this.request<ProductRead, ErrorResponse>({
+        path: `/api/v1/admin/products`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-products
+     * @name AdminProductsBulkActive
+     * @summary Activate or deactivate many
+     * @request POST:/api/v1/admin/products/bulk-active
+     * @secure
+     */
+    adminProductsBulkActive: (data: BulkActive, params: RequestParams = {}) =>
+      this.request<BulkResult, ErrorResponse>({
+        path: `/api/v1/admin/products/bulk-active`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-products
+     * @name AdminProductsGet
+     * @summary One product
+     * @request GET:/api/v1/admin/products/{product_id}
+     * @secure
+     */
+    adminProductsGet: (
+      { productId }: AdminProductsGetParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<ProductRead, ErrorResponse>({
+        path: `/api/v1/admin/products/${productId}`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-products
+     * @name AdminProductsUpdate
+     * @summary Update a product
+     * @request PATCH:/api/v1/admin/products/{product_id}
+     * @secure
+     */
+    adminProductsUpdate: (
+      { productId }: AdminProductsUpdateParams,
+      data: ProductUpdate,
+      params: RequestParams = {},
+    ) =>
+      this.request<ProductRead, ErrorResponse>({
+        path: `/api/v1/admin/products/${productId}`,
+        method: "PATCH",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-products
+     * @name AdminProductsDelete
+     * @summary Delete a product (soft)
+     * @request DELETE:/api/v1/admin/products/{product_id}
+     * @secure
+     */
+    adminProductsDelete: (
+      { productId }: AdminProductsDeleteParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<void, ErrorResponse>({
+        path: `/api/v1/admin/products/${productId}`,
+        method: "DELETE",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-products
+     * @name AdminProductsSetImages
+     * @summary Set the ordered images (first = cover, max 8)
+     * @request PUT:/api/v1/admin/products/{product_id}/images
+     * @secure
+     */
+    adminProductsSetImages: (
+      { productId }: AdminProductsSetImagesParams,
+      data: ProductImagesUpdate,
+      params: RequestParams = {},
+    ) =>
+      this.request<ProductRead, ErrorResponse>({
+        path: `/api/v1/admin/products/${productId}/images`,
+        method: "PUT",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-products
+     * @name AdminProductsDuplicate
+     * @summary Copy as a draft
+     * @request POST:/api/v1/admin/products/{product_id}/duplicate
+     * @secure
+     */
+    adminProductsDuplicate: (
+      { productId }: AdminProductsDuplicateParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<ProductRead, ErrorResponse>({
+        path: `/api/v1/admin/products/${productId}/duplicate`,
+        method: "POST",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-products
+     * @name AdminProductsCreateVariant
+     * @summary Add a variant
+     * @request POST:/api/v1/admin/products/{product_id}/variants
+     * @secure
+     */
+    adminProductsCreateVariant: (
+      { productId }: AdminProductsCreateVariantParams,
+      data: VariantCreate,
+      params: RequestParams = {},
+    ) =>
+      this.request<VariantRead, ErrorResponse>({
+        path: `/api/v1/admin/products/${productId}/variants`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-products
+     * @name AdminProductsUpdateVariant
+     * @summary Update a variant
+     * @request PATCH:/api/v1/admin/products/variants/{variant_id}
+     * @secure
+     */
+    adminProductsUpdateVariant: (
+      { variantId }: AdminProductsUpdateVariantParams,
+      data: VariantUpdate,
+      params: RequestParams = {},
+    ) =>
+      this.request<VariantRead, ErrorResponse>({
+        path: `/api/v1/admin/products/variants/${variantId}`,
+        method: "PATCH",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-products
+     * @name AdminProductsDeleteVariant
+     * @summary Delete a variant (soft)
+     * @request DELETE:/api/v1/admin/products/variants/{variant_id}
+     * @secure
+     */
+    adminProductsDeleteVariant: (
+      { variantId }: AdminProductsDeleteVariantParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<void, ErrorResponse>({
+        path: `/api/v1/admin/products/variants/${variantId}`,
+        method: "DELETE",
+        secure: true,
+        ...params,
+      }),
+  };
+  adminInventory = {
+    /**
+     * No description
+     *
+     * @tags admin-inventory
+     * @name AdminInventoryList
+     * @summary Stock per variant
+     * @request GET:/api/v1/admin/inventory
+     * @secure
+     */
+    adminInventoryList: (
+      query: AdminInventoryListParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<PageInventoryItem, ErrorResponse>({
+        path: `/api/v1/admin/inventory`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-inventory
+     * @name AdminInventoryUpdate
+     * @summary Quick edit: set the counted stock
+     * @request PATCH:/api/v1/admin/inventory/{variant_id}
+     * @secure
+     */
+    adminInventoryUpdate: (
+      { variantId }: AdminInventoryUpdateParams,
+      data: StockSet,
+      params: RequestParams = {},
+    ) =>
+      this.request<VariantRead, ErrorResponse>({
+        path: `/api/v1/admin/inventory/${variantId}`,
+        method: "PATCH",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-inventory
+     * @name AdminInventoryRestock
+     * @summary Add received stock
+     * @request POST:/api/v1/admin/inventory/{variant_id}/restock
+     * @secure
+     */
+    adminInventoryRestock: (
+      { variantId }: AdminInventoryRestockParams,
+      data: Restock,
+      params: RequestParams = {},
+    ) =>
+      this.request<VariantRead, ErrorResponse>({
+        path: `/api/v1/admin/inventory/${variantId}/restock`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-inventory
+     * @name AdminInventoryListMovements
+     * @summary Stock movement history
+     * @request GET:/api/v1/admin/inventory/movements
+     * @secure
+     */
+    adminInventoryListMovements: (
+      query: AdminInventoryListMovementsParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<PageStockMovementRead, ErrorResponse>({
+        path: `/api/v1/admin/inventory/movements`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+  };
+  adminVouchers = {
+    /**
+     * No description
+     *
+     * @tags admin-vouchers
+     * @name AdminVouchersList
+     * @summary Search vouchers
+     * @request GET:/api/v1/admin/vouchers
+     * @secure
+     */
+    adminVouchersList: (
+      query: AdminVouchersListParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<PageVoucherRead, ErrorResponse>({
+        path: `/api/v1/admin/vouchers`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-vouchers
+     * @name AdminVouchersCreate
+     * @summary Create a voucher
+     * @request POST:/api/v1/admin/vouchers
+     * @secure
+     */
+    adminVouchersCreate: (data: VoucherCreate, params: RequestParams = {}) =>
+      this.request<VoucherRead, ErrorResponse>({
+        path: `/api/v1/admin/vouchers`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-vouchers
+     * @name AdminVouchersGet
+     * @summary One voucher
+     * @request GET:/api/v1/admin/vouchers/{voucher_id}
+     * @secure
+     */
+    adminVouchersGet: (
+      { voucherId }: AdminVouchersGetParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<VoucherRead, ErrorResponse>({
+        path: `/api/v1/admin/vouchers/${voucherId}`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-vouchers
+     * @name AdminVouchersUpdate
+     * @summary Replace a voucher's rules
+     * @request PUT:/api/v1/admin/vouchers/{voucher_id}
+     * @secure
+     */
+    adminVouchersUpdate: (
+      { voucherId }: AdminVouchersUpdateParams,
+      data: VoucherUpdate,
+      params: RequestParams = {},
+    ) =>
+      this.request<VoucherRead, ErrorResponse>({
+        path: `/api/v1/admin/vouchers/${voucherId}`,
+        method: "PUT",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-vouchers
+     * @name AdminVouchersDelete
+     * @summary Delete an unused voucher
+     * @request DELETE:/api/v1/admin/vouchers/{voucher_id}
+     * @secure
+     */
+    adminVouchersDelete: (
+      { voucherId }: AdminVouchersDeleteParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<void, ErrorResponse>({
+        path: `/api/v1/admin/vouchers/${voucherId}`,
+        method: "DELETE",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-vouchers
+     * @name AdminVouchersSetActive
+     * @summary Turn on or off
+     * @request PATCH:/api/v1/admin/vouchers/{voucher_id}/active
+     * @secure
+     */
+    adminVouchersSetActive: (
+      { voucherId }: AdminVouchersSetActiveParams,
+      data: VoucherSetActive,
+      params: RequestParams = {},
+    ) =>
+      this.request<VoucherRead, ErrorResponse>({
+        path: `/api/v1/admin/vouchers/${voucherId}/active`,
+        method: "PATCH",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-vouchers
+     * @name AdminVouchersGetStats
+     * @summary Usage stats
+     * @request GET:/api/v1/admin/vouchers/{voucher_id}/stats
+     * @secure
+     */
+    adminVouchersGetStats: (
+      { voucherId }: AdminVouchersGetStatsParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<VoucherStats, ErrorResponse>({
+        path: `/api/v1/admin/vouchers/${voucherId}/stats`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+  };
+  adminOrders = {
+    /**
+     * No description
+     *
+     * @tags admin-orders
+     * @name AdminOrdersList
+     * @summary Search orders
+     * @request GET:/api/v1/admin/orders
+     * @secure
+     */
+    adminOrdersList: (
+      query: AdminOrdersListParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<PageOrderListItem, ErrorResponse>({
+        path: `/api/v1/admin/orders`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-orders
+     * @name AdminOrdersGet
+     * @summary One order with items and history
+     * @request GET:/api/v1/admin/orders/{order_id}
+     * @secure
+     */
+    adminOrdersGet: (
+      { orderId }: AdminOrdersGetParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<OrderRead, ErrorResponse>({
+        path: `/api/v1/admin/orders/${orderId}`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-orders
+     * @name AdminOrdersSetStatus
+     * @summary processing / delivered / completed
+     * @request PATCH:/api/v1/admin/orders/{order_id}/status
+     * @secure
+     */
+    adminOrdersSetStatus: (
+      { orderId }: AdminOrdersSetStatusParams,
+      data: StatusChange,
+      params: RequestParams = {},
+    ) =>
+      this.request<OrderRead, ErrorResponse>({
+        path: `/api/v1/admin/orders/${orderId}/status`,
+        method: "PATCH",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-orders
+     * @name AdminOrdersShip
+     * @summary Enter the resi and mark shipped
+     * @request POST:/api/v1/admin/orders/{order_id}/ship
+     * @secure
+     */
+    adminOrdersShip: (
+      { orderId }: AdminOrdersShipParams,
+      data: ShipBody,
+      params: RequestParams = {},
+    ) =>
+      this.request<OrderRead, ErrorResponse>({
+        path: `/api/v1/admin/orders/${orderId}/ship`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-orders
+     * @name AdminOrdersUpdateResi
+     * @summary Correct the resi
+     * @request PATCH:/api/v1/admin/orders/{order_id}/resi
+     * @secure
+     */
+    adminOrdersUpdateResi: (
+      { orderId }: AdminOrdersUpdateResiParams,
+      data: ShipBody,
+      params: RequestParams = {},
+    ) =>
+      this.request<OrderRead, ErrorResponse>({
+        path: `/api/v1/admin/orders/${orderId}/resi`,
+        method: "PATCH",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-orders
+     * @name AdminOrdersCancel
+     * @summary Cancel an unpaid order
+     * @request POST:/api/v1/admin/orders/{order_id}/cancel
+     * @secure
+     */
+    adminOrdersCancel: (
+      { orderId }: AdminOrdersCancelParams,
+      data: CancelBody,
+      params: RequestParams = {},
+    ) =>
+      this.request<OrderRead, ErrorResponse>({
+        path: `/api/v1/admin/orders/${orderId}/cancel`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-orders
+     * @name AdminOrdersRefund
+     * @summary Mark refunded (done in Midtrans)
+     * @request POST:/api/v1/admin/orders/{order_id}/refund
+     * @secure
+     */
+    adminOrdersRefund: (
+      { orderId }: AdminOrdersRefundParams,
+      data: RefundBody,
+      params: RequestParams = {},
+    ) =>
+      this.request<OrderRead, ErrorResponse>({
+        path: `/api/v1/admin/orders/${orderId}/refund`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-orders
+     * @name AdminOrdersSetAdminNote
+     * @summary Internal note
+     * @request PATCH:/api/v1/admin/orders/{order_id}/admin-note
+     * @secure
+     */
+    adminOrdersSetAdminNote: (
+      { orderId }: AdminOrdersSetAdminNoteParams,
+      data: AdminNoteBody,
+      params: RequestParams = {},
+    ) =>
+      this.request<OrderRead, ErrorResponse>({
+        path: `/api/v1/admin/orders/${orderId}/admin-note`,
+        method: "PATCH",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-orders
+     * @name AdminOrdersPackingSlip
+     * @summary Data for the packing slip and label
+     * @request GET:/api/v1/admin/orders/{order_id}/packing-slip
+     * @secure
+     */
+    adminOrdersPackingSlip: (
+      { orderId }: AdminOrdersPackingSlipParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<PackingSlip, ErrorResponse>({
+        path: `/api/v1/admin/orders/${orderId}/packing-slip`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+  };
+  adminPayments = {
+    /**
+     * No description
+     *
+     * @tags admin-payments
+     * @name AdminPaymentsList
+     * @summary Midtrans transactions
+     * @request GET:/api/v1/admin/payments
+     * @secure
+     */
+    adminPaymentsList: (
+      query: AdminPaymentsListParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<PagePaymentRead, ErrorResponse>({
+        path: `/api/v1/admin/payments`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-payments
+     * @name AdminPaymentsListNotifications
+     * @summary Raw webhook log: signature failures, duplicates
+     * @request GET:/api/v1/admin/payments/notifications
+     * @secure
+     */
+    adminPaymentsListNotifications: (
+      query: AdminPaymentsListNotificationsParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<PageNotificationRead, ErrorResponse>({
+        path: `/api/v1/admin/payments/notifications`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-payments
+     * @name AdminPaymentsGet
+     * @summary One payment and its notifications
+     * @request GET:/api/v1/admin/payments/{payment_id}
+     * @secure
+     */
+    adminPaymentsGet: (
+      { paymentId }: AdminPaymentsGetParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<PaymentDetail, ErrorResponse>({
+        path: `/api/v1/admin/payments/${paymentId}`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+  };
+  adminCustomers = {
+    /**
+     * No description
+     *
+     * @tags admin-customers
+     * @name AdminCustomersList
+     * @summary Search customers
+     * @request GET:/api/v1/admin/customers
+     * @secure
+     */
+    adminCustomersList: (
+      query: AdminCustomersListParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<PageCustomerListItem, ErrorResponse>({
+        path: `/api/v1/admin/customers`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-customers
+     * @name AdminCustomersGet
+     * @summary One customer: orders, spend, addresses
+     * @request GET:/api/v1/admin/customers/{user_id}
+     * @secure
+     */
+    adminCustomersGet: (
+      { userId }: AdminCustomersGetParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<CustomerRead, ErrorResponse>({
+        path: `/api/v1/admin/customers/${userId}`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+  };
+  adminReports = {
+    /**
+     * No description
+     *
+     * @tags admin-reports
+     * @name AdminReportsSales
+     * @summary Revenue, orders and AOV by day, week or month
+     * @request GET:/api/v1/admin/reports/sales
+     * @secure
+     */
+    adminReportsSales: (
+      query: AdminReportsSalesParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<SalesReport, ErrorResponse>({
+        path: `/api/v1/admin/reports/sales`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-reports
+     * @name AdminReportsBestSellers
+     * @summary Top products or variants by quantity or revenue
+     * @request GET:/api/v1/admin/reports/best-sellers
+     * @secure
+     */
+    adminReportsBestSellers: (
+      query: AdminReportsBestSellersParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<BestSellersReport, ErrorResponse>({
+        path: `/api/v1/admin/reports/best-sellers`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-reports
+     * @name AdminReportsDashboard
+     * @summary Today, this month, work waiting, low stock, 30-day chart
+     * @request GET:/api/v1/admin/dashboard
+     * @secure
+     */
+    adminReportsDashboard: (params: RequestParams = {}) =>
+      this.request<Dashboard, ErrorResponse>({
+        path: `/api/v1/admin/dashboard`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+  };
+  adminMedia = {
+    /**
+     * No description
+     *
+     * @tags admin-media
+     * @name AdminMediaCreate
+     * @summary Upload an image (JPG, PNG, WebP)
+     * @request POST:/api/v1/admin/media
+     * @secure
+     */
+    adminMediaCreate: (
+      data: BodyAdminMediaCreate,
+      params: RequestParams = {},
+    ) =>
+      this.request<MediaRead, ErrorResponse>({
+        path: `/api/v1/admin/media`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.FormData,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-media
+     * @name AdminMediaList
+     * @summary Media library
+     * @request GET:/api/v1/admin/media
+     * @secure
+     */
+    adminMediaList: (
+      query: AdminMediaListParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<PageMediaRead, ErrorResponse>({
+        path: `/api/v1/admin/media`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-media
+     * @name AdminMediaUpdate
+     * @summary Change the alt text
+     * @request PATCH:/api/v1/admin/media/{media_id}
+     * @secure
+     */
+    adminMediaUpdate: (
+      { mediaId }: AdminMediaUpdateParams,
+      data: MediaAlt,
+      params: RequestParams = {},
+    ) =>
+      this.request<MediaRead, ErrorResponse>({
+        path: `/api/v1/admin/media/${mediaId}`,
+        method: "PATCH",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-media
+     * @name AdminMediaDelete
+     * @summary Delete an unused image
+     * @request DELETE:/api/v1/admin/media/{media_id}
+     * @secure
+     */
+    adminMediaDelete: (
+      { mediaId }: AdminMediaDeleteParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<void, ErrorResponse>({
+        path: `/api/v1/admin/media/${mediaId}`,
+        method: "DELETE",
+        secure: true,
+        ...params,
+      }),
+  };
+  adminContent = {
+    /**
+     * No description
+     *
+     * @tags admin-content
+     * @name AdminContentListBanners
+     * @summary All banners
+     * @request GET:/api/v1/admin/content/banners
+     * @secure
+     */
+    adminContentListBanners: (params: RequestParams = {}) =>
+      this.request<BannerRead[], ErrorResponse>({
+        path: `/api/v1/admin/content/banners`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-content
+     * @name AdminContentCreateBanner
+     * @summary Create a banner
+     * @request POST:/api/v1/admin/content/banners
+     * @secure
+     */
+    adminContentCreateBanner: (data: BannerIn, params: RequestParams = {}) =>
+      this.request<BannerRead, ErrorResponse>({
+        path: `/api/v1/admin/content/banners`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-content
+     * @name AdminContentUpdateBanner
+     * @summary Update a banner
+     * @request PUT:/api/v1/admin/content/banners/{banner_id}
+     * @secure
+     */
+    adminContentUpdateBanner: (
+      { bannerId }: AdminContentUpdateBannerParams,
+      data: BannerIn,
+      params: RequestParams = {},
+    ) =>
+      this.request<BannerRead, ErrorResponse>({
+        path: `/api/v1/admin/content/banners/${bannerId}`,
+        method: "PUT",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-content
+     * @name AdminContentDeleteBanner
+     * @summary Delete a banner
+     * @request DELETE:/api/v1/admin/content/banners/{banner_id}
+     * @secure
+     */
+    adminContentDeleteBanner: (
+      { bannerId }: AdminContentDeleteBannerParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<void, ErrorResponse>({
+        path: `/api/v1/admin/content/banners/${bannerId}`,
+        method: "DELETE",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-content
+     * @name AdminContentListPosts
+     * @summary Blog posts
+     * @request GET:/api/v1/admin/content/blog
+     * @secure
+     */
+    adminContentListPosts: (
+      query: AdminContentListPostsParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<PageBlogPostRead, ErrorResponse>({
+        path: `/api/v1/admin/content/blog`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-content
+     * @name AdminContentCreatePost
+     * @summary Write a post
+     * @request POST:/api/v1/admin/content/blog
+     * @secure
+     */
+    adminContentCreatePost: (data: BlogPostIn, params: RequestParams = {}) =>
+      this.request<BlogPostRead, ErrorResponse>({
+        path: `/api/v1/admin/content/blog`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-content
+     * @name AdminContentGetPost
+     * @summary One post
+     * @request GET:/api/v1/admin/content/blog/{post_id}
+     * @secure
+     */
+    adminContentGetPost: (
+      { postId }: AdminContentGetPostParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<BlogPostRead, ErrorResponse>({
+        path: `/api/v1/admin/content/blog/${postId}`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-content
+     * @name AdminContentUpdatePost
+     * @summary Update a post
+     * @request PUT:/api/v1/admin/content/blog/{post_id}
+     * @secure
+     */
+    adminContentUpdatePost: (
+      { postId }: AdminContentUpdatePostParams,
+      data: BlogPostIn,
+      params: RequestParams = {},
+    ) =>
+      this.request<BlogPostRead, ErrorResponse>({
+        path: `/api/v1/admin/content/blog/${postId}`,
+        method: "PUT",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-content
+     * @name AdminContentDeletePost
+     * @summary Delete a post (soft)
+     * @request DELETE:/api/v1/admin/content/blog/{post_id}
+     * @secure
+     */
+    adminContentDeletePost: (
+      { postId }: AdminContentDeletePostParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<void, ErrorResponse>({
+        path: `/api/v1/admin/content/blog/${postId}`,
+        method: "DELETE",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-content
+     * @name AdminContentListFaqs
+     * @summary All FAQ entries
+     * @request GET:/api/v1/admin/content/faq
+     * @secure
+     */
+    adminContentListFaqs: (params: RequestParams = {}) =>
+      this.request<FaqRead[], ErrorResponse>({
+        path: `/api/v1/admin/content/faq`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-content
+     * @name AdminContentCreateFaq
+     * @summary Add an FAQ entry
+     * @request POST:/api/v1/admin/content/faq
+     * @secure
+     */
+    adminContentCreateFaq: (data: FaqIn, params: RequestParams = {}) =>
+      this.request<FaqRead, ErrorResponse>({
+        path: `/api/v1/admin/content/faq`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-content
+     * @name AdminContentUpdateFaq
+     * @summary Update an FAQ entry
+     * @request PUT:/api/v1/admin/content/faq/{faq_id}
+     * @secure
+     */
+    adminContentUpdateFaq: (
+      { faqId }: AdminContentUpdateFaqParams,
+      data: FaqIn,
+      params: RequestParams = {},
+    ) =>
+      this.request<FaqRead, ErrorResponse>({
+        path: `/api/v1/admin/content/faq/${faqId}`,
+        method: "PUT",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-content
+     * @name AdminContentDeleteFaq
+     * @summary Delete an FAQ entry
+     * @request DELETE:/api/v1/admin/content/faq/{faq_id}
+     * @secure
+     */
+    adminContentDeleteFaq: (
+      { faqId }: AdminContentDeleteFaqParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<void, ErrorResponse>({
+        path: `/api/v1/admin/content/faq/${faqId}`,
+        method: "DELETE",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-content
+     * @name AdminContentListPages
+     * @summary Static pages
+     * @request GET:/api/v1/admin/content/pages
+     * @secure
+     */
+    adminContentListPages: (params: RequestParams = {}) =>
+      this.request<PageRead[], ErrorResponse>({
+        path: `/api/v1/admin/content/pages`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-content
+     * @name AdminContentCreatePage
+     * @summary Create a page
+     * @request POST:/api/v1/admin/content/pages
+     * @secure
+     */
+    adminContentCreatePage: (data: PageIn, params: RequestParams = {}) =>
+      this.request<PageRead, ErrorResponse>({
+        path: `/api/v1/admin/content/pages`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-content
+     * @name AdminContentUpdatePage
+     * @summary Update a page
+     * @request PUT:/api/v1/admin/content/pages/{page_id}
+     * @secure
+     */
+    adminContentUpdatePage: (
+      { pageId }: AdminContentUpdatePageParams,
+      data: PageIn,
+      params: RequestParams = {},
+    ) =>
+      this.request<PageRead, ErrorResponse>({
+        path: `/api/v1/admin/content/pages/${pageId}`,
+        method: "PUT",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-content
+     * @name AdminContentDeletePage
+     * @summary Delete a page
+     * @request DELETE:/api/v1/admin/content/pages/{page_id}
+     * @secure
+     */
+    adminContentDeletePage: (
+      { pageId }: AdminContentDeletePageParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<void, ErrorResponse>({
+        path: `/api/v1/admin/content/pages/${pageId}`,
+        method: "DELETE",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-content
+     * @name AdminContentGetSettings
+     * @summary Store settings
+     * @request GET:/api/v1/admin/content/settings
+     * @secure
+     */
+    adminContentGetSettings: (params: RequestParams = {}) =>
+      this.request<StoreSettingsRead, ErrorResponse>({
+        path: `/api/v1/admin/content/settings`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-content
+     * @name AdminContentUpdateSettings
+     * @summary Save store settings
+     * @request PUT:/api/v1/admin/content/settings
+     * @secure
+     */
+    adminContentUpdateSettings: (
+      data: StoreSettingsData,
+      params: RequestParams = {},
+    ) =>
+      this.request<StoreSettingsRead, ErrorResponse>({
+        path: `/api/v1/admin/content/settings`,
+        method: "PUT",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
         format: "json",
         ...params,
       }),

@@ -2,7 +2,7 @@
 
 **As of:** 2026-11-04.
 
-**In one line:** M0 and the email-code login are built, and the full Docker stack runs and passes its checks. CI passes on GitHub (private repo `composedshapes-origami/petshop-ecommerce`). The bid still hasn't been sent (proposal: `Work & Projects/Proposals/2026-11-04 - Petshop E-commerce Website.md`).
+**In one line:** M0, the email-code login, store branding (A17) and the **backend API for the whole Admin Dashboard (A1–A16)** are built and tested. No admin pages exist yet except Store branding. The full Docker stack runs. CI passes on GitHub (private repo `composedshapes-origami/petshop-ecommerce`). The bid still hasn't been sent (proposal: `Work & Projects/Proposals/2026-11-04 - Petshop E-commerce Website.md`).
 
 ## Blockers
 
@@ -14,6 +14,8 @@
 | SUPERADMIN email (open question 9) | Client | Production start (D22) |
 | Open questions 1–8 in `requirements.md` §12 | Client | Shipping origin, product import, design |
 | Midtrans and RajaOngkir sandbox accounts (in the client's name) | Client | M4 |
+| Dev SeaweedFS refuses `PutObject` (InternalError); creating the bucket works | Iwan: `sudo docker compose logs s3 --tail 80` | Real image uploads in Docker dev. The API and its tests are fine; they use the storage interface |
+| GitHub Actions runs fail at startup (likely billing or minutes) | Iwan: github.com/settings/billing | CI on GitHub. All checks pass locally |
 
 ## Milestones (12-week plan from the proposal)
 
@@ -38,16 +40,32 @@ Only the items that are started, done or at risk go here. Everything else is "No
 | R21 | Done | Bootstrap runs in the FastAPI lifespan |
 | P17 | Done | Single page, email → code |
 | P9 | Shell | Shows email and roles, plus logout. Profile and addresses come later |
+| A1 Products | API done | CRUD, variants, search (name/brand/SKU/tag), filters, sort, bulk activate, duplicate, soft delete, ordered images (max 8). No admin page yet |
+| A2 Categories | API done | 2 levels, slug, pet type, guarded delete |
+| A3 Inventory | API done | Quick edit (adjustment), restock, low stock, movement history. Row-locked, never below 0 |
+| A4 Orders | API done | Search/filters, R18 transitions (no staff `paid`), ship + resi, cancel (releases stock + voucher), refund (negative sales events, optional restock), packing slip. **Checkout (M4) not built**, so orders come only from test factories |
+| A5 Payments | API done | Read-only list, detail, notification log. The Midtrans webhook (M4) will fill it |
+| A6 Customers | API done | Spend, order count, last order, AOV, addresses, recent orders |
+| A7 Vouchers | API done | R14 rule engine (pure, unit-tested), CRUD, status filter, usage stats, used = no delete |
+| A8 / A9 Reports | API done | Continuous aggregates by WIB day (real-time), day/week/month, best sellers by qty/revenue |
+| A10 Excel export | API done | 9 exports, each needs its own `export` grant; rupiah numbers, WIB times, formula guard, 50k cap |
+| A11 Content | API done | Banners (scheduled), blog (sanitised, scheduled), FAQ, pages, store settings; public `/content/*` serves only live items |
+| A12 Dashboard | API done | Today/month revenue and orders, awaiting processing, pending, low stock, 30-day series |
+| A13 Menu Builder | API done | header/footer (needs `menus`), admin menu (SUPERADMIN only); public header/footer |
+| A14 Roles & Permissions | API done | Roles CRUD, 6 seeded permissions, per-role grants per menu node; any action implies List |
+| A15 Staff | API done | Add by email (email notice), roles, suspend (revokes sessions), remove; self and last-superadmin guards |
+| A16 Activity log | API done | Every admin request (allowed, denied, failed) logged; hypertable, 30-day compression, 18-month retention; SUPERADMIN-only, export |
+| A17 Store branding | Done (API + page) | See D31 |
 
 ## Checks
 
 | Check | Result |
 |---|---|
-| Backend tests (pytest) | 88 passed on local Postgres 17: auth/bootstrap, D30 security (26), A17 branding (20: public read + ETag, permission checks, draft → publish, contrast refusal, CSS-injection refusal, history/restore/reset, one-draft rule). Earlier 42 also ran on the TimescaleDB container |
-| Backend lint / types | ruff clean, pyright strict 0 errors |
+| Backend tests (pytest) | **160 passed** on local Postgres 17 **and** on the TimescaleDB 2.31 container. Covers auth, D30 security, branding, RBAC/activity log (16), catalog incl. concurrent restocks (9), vouchers incl. every R14 rule (17), orders/payments/customers (10), reports + WIB buckets + refunds + Excel files (7), media/content incl. SVG/GIF/fake-JPEG/EXIF (13) |
+| Backend lint / types | ruff clean (incl. S608), pyright strict 0 errors |
 | Frontend unit tests (Vitest) | 34 passed (formatRupiah, guest cart, session store, safeNext, brand normalisation/CSS/font faces, contrast) |
 | Frontend typecheck / lint / build | Clean |
-| Migration | On TimescaleDB 2.31.0 (compose `db`): upgrade head → downgrade base → upgrade head all clean, and `alembic check` finds no drift |
+| Migration | 0001–0009 on TimescaleDB 2.31 (Docker `db`) and plain Postgres 17: each new revision upgraded, downgraded and upgraded again, and `alembic check` finds no drift. Hypertables: `admin_activity_log`, `sales_events`. Continuous aggregates: `sales_daily`, `sales_by_variant_daily` (real-time, checked with a live row) |
 | Live check (local, no Docker) | M0 items, plus the login flow in the browser:
   - `/akun` → `/masuk?next=/akun`.
   - Code emailed (local SMTP catcher) to the normalised address.
@@ -78,6 +96,22 @@ Only the items that are started, done or at risk go here. Everything else is "No
 - **Product data.** If the client has no clean spreadsheet, entering the content will eat the timeline. Product entry isn't in the quote.
 
 ## Session log
+- **2026-11-04 (admin API):** built the FastAPI backend for every Admin Dashboard section, in 6 tested commits:
+  1. RBAC (menus, permissions, roles, staff, activity log, `AuditDep` unit of work).
+  2. Catalog.
+  3. Vouchers.
+  4. Orders, payments, customers.
+  5. Reports, dashboard, Excel export.
+  6. Media and content.
+
+  Migrations 0004–0009. TS client regenerated (16 admin groups), and the frontend still typechecks, lints, tests and builds.
+  - **Bugs caught by tests and fixed:** lost stock updates under concurrency (`populate_existing` on the row lock); the 422 handler crashing on validator context; an expired ORM user breaking failure logs; the partial-index `ON CONFLICT`.
+  - **Not built:**
+    - Admin pages (except Store branding); this is the M5 frontend.
+    - Checkout and the Midtrans webhook (M4), so orders and payments exist only from test factories.
+    - Public catalog endpoints (M3).
+    - Brand logo uploads (now possible with `/admin/media?purpose=brand`, not wired to D31 yet).
+  - **Deviation from D27:** the backend still connects as the DB owner, so the log is append-only at the API level only. The `petshop_app` non-owner role is still to do.
 - **2026-11-04 (branding):** built A17 Store branding (D31) ahead of M5.
   - **Backend:** `brand_versions` table (migration 0003, seeded with the theme.css defaults), public `GET /api/v1/brand` with ETag, and admin draft/publish/versions/restore/reset. WCAG AA contrast check on publish, strict hex and font allow-list. `require_permission(menu, action)` exists, superadmin-only until D26.
   - **Frontend:** the root loader injects the published brand as CSS variables. Fonts are self-hosted from `@fontsource` (8 allow-listed), and Google Fonts was removed. Header, footer, titles and the manifest use the store name. New `/admin` shell (neutral theme) and `/admin/branding` with live preview, contrast panel and history. `?brand_preview=1` is the staff-only preview on the real shop.

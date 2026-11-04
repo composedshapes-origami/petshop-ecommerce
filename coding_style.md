@@ -51,7 +51,7 @@ petshop-ecommerce/
 
 ### Layers
 - **Routers** (`api/v1/`) parse input, check auth, call one service function and return a schema. No queries or business rules in routers.
-- **Services** (`services/`) hold the rules (stock reservation, voucher validation, cart merge) and own the transaction boundary. They take an `AsyncSession` and plain arguments, and return models or domain dataclasses. They never return HTTP responses.
+- **Services** (`services/`) hold the rules (stock reservation, voucher validation, cart merge). Public and auth services own the transaction boundary. **Admin services only `flush()`**: the request's `AuditDep` commits, together with the activity log row (D27, D32). They take an `AsyncSession` and plain arguments, and return models or domain dataclasses. They never return HTTP responses.
 - **Integrations** (`integrations/`) wrap each third-party API behind a small interface (`ShippingProvider`, `PaymentGateway`, `EmailSender`, `ObjectStorage`). Services depend on the interface. Tests use fakes.
 
 ### Models and schemas
@@ -71,7 +71,10 @@ petshop-ecommerce/
 - Never edit a migration that has run anywhere except your laptop. Add a new one instead.
 - Hypertables, continuous aggregates, refresh policies and compression go in migrations with `op.execute()` (D5), with a working `downgrade()`.
 - Add an index for every column used in a filter, sort or join. Name indexes `ix_<table>_<cols>`.
-- Concurrency-sensitive code (stock, voucher usage counts) uses `SELECT … FOR UPDATE` and locks rows in ID order.
+- Concurrency-sensitive code (stock, voucher usage counts) uses `SELECT … FOR UPDATE` and locks rows in ID order, **with `.execution_options(populate_existing=True)`**. Otherwise the session's identity map returns the already-loaded, stale row and updates get lost.
+- Wide queries (aggregates, many columns) use `sqlalchemy.select` on `sa.inspect(Model).local_table` and run through `app.core.db.fetch_rows` / `fetch_scalar`. SQLModel's typed `select()` only covers a few columns.
+- Search uses `like_pattern(q)` with `escape="\\"`. Never build a LIKE pattern by hand.
+- Tests create tables with `create_all`. Seed data and views that migrations make (permissions, admin menu, report views) are loaded **from the migration file itself** (see `tests/factories.py`, `tests/conftest.py`), so there's one copy.
 
 ### Tests
 - pytest + `pytest-asyncio`, with `httpx.AsyncClient` against the app.
