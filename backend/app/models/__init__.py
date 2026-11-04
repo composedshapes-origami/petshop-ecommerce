@@ -6,6 +6,7 @@ from app.models.base import IdMixin, TimestampMixin
 from app.models.brand import BrandVersion
 from app.models.catalog import Category, Product, ProductVariant, StockMovement
 from app.models.rbac import MenuNode, Permission, RolePermission
+from app.models.vouchers import Voucher, VoucherCategory, VoucherProduct, VoucherRedemption
 
 __all__ = [
     "AdminActivity",
@@ -24,4 +25,8 @@ __all__ = [
     "TimestampMixin",
     "User",
     "UserRole",
+    "Voucher",
+    "VoucherCategory",
+    "VoucherProduct",
+    "VoucherRedemption",
 ]

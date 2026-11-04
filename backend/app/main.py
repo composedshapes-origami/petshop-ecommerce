@@ -14,6 +14,7 @@ from app.api.v1.admin import menus as admin_menus
 from app.api.v1.admin import products as admin_products
 from app.api.v1.admin import roles as admin_roles
 from app.api.v1.admin import users as admin_users
+from app.api.v1.admin import vouchers as admin_vouchers
 from app.core.bootstrap import ensure_superadmin
 from app.core.config import get_settings
 from app.core.db import SessionFactory
@@ -75,6 +76,7 @@ def create_app() -> FastAPI:
         admin_categories,
         admin_products,
         admin_inventory,
+        admin_vouchers,
     ):
         app.include_router(admin.router, prefix=API_PREFIX)
     return app
