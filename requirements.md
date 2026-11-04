@@ -26,7 +26,7 @@ When a feature trade-off comes up, pick the option that serves G2 and G5. Fewer 
 | **Guest** | Browse, search, filter, read the blog, add to cart, add to a local wishlist. Must log in with an email code to check out (R12). There's no separate sign-up. |
 | **Customer** | Everything a guest can, plus checkout, pay, track orders, see order history, manage addresses, review purchased products, keep a server-side wishlist. |
 | **Admin** | Everything in the admin dashboard (section 6). |
-| **Staff roles** | Custom roles the admin creates (for example "Gudang" or "CS"). Each one sees and can use only the admin sections ticked for it in Roles & Permissions (A14). |
+| **Staff roles** | Custom roles the admin creates (for example "Gudang" or "CS"). They must request access and be approved by the SUPERADMIN first (A15). Each role sees and can do only the actions ticked for it per menu and sub menu (A14). |
 
 ## 3. Storefront pages
 
@@ -50,7 +50,7 @@ Language: Bahasa Indonesia by default. Currency: IDR shown as `Rp 125.000`, with
 | P14 | Shipping & return policy | `/kebijakan-pengiriman` | (none) | Static page managed from admin |
 | P15 | Blog list and article | `/blog`, `/blog/:slug` | `06-blog-list`, `05-blog-detail` | Categories, tags, share buttons |
 | P16 | Wishlist | `/wishlist` | `03-wishlist` | |
-| P17 | Login (email → 6-digit code) | `/masuk` | `01-login` | Step 1 email, step 2 code, with "Kirim ulang kode" after 60 s. **No register, password or forgot-password pages** (R20). Admin and staff use the same page |
+| P17 | Login (email → 6-digit code) | `/masuk` | `01-login` | Step 1 email, step 2 code, with "Kirim ulang kode" after 60 s. **No customer register, password or forgot-password pages** (R20). Admin users log in at `/admin/masuk` instead (A15) |
 | P18 | 404 | `*` | `07-404` | |
 | P19 | Search overlay | (overlay) | `02-search-overlay` | Opened from the header search icon |
 
@@ -127,12 +127,17 @@ Separate route tree with an admin-only layout. Reuses the same API with admin sc
 - **A13 Menu Builder** (`/admin/menus/:menuKey`, built with usednd-menu's tree editor). Covers three menus: `header` (storefront main nav, 2 levels), `footer` (link groups, 2 levels) and `admin` (dashboard sidebar).
   - Drag to reorder and nest, plus Add New, Edit and Delete for text, URL and icon.
   - Changes save automatically. The storefront picks them up on the next page load.
-- **A14 Roles & Permissions** (`/admin/roles`, built with usednd-menu's RBAC table).
-  - Create, rename and delete roles, and assign roles to staff users.
-  - The matrix has a row for each `admin` menu item and a column for each role, with tri-state "tick all" per role.
-  - The admin sidebar shows each user only their sections, and the **API refuses** any section the user's roles don't grant.
+- **A14 Roles & Permissions** (built with usednd-menu's RBAC table, D26).
+  - **Roles** (`/admin/roles`): create, rename, describe and delete roles. A role with users can't be deleted.
+  - **Permissions** (`/admin/permissions`): the fixed list of 6 actions, List, View Details, Create New, Update, Delete and Export. Seeded, read-only.
+  - **Access matrix** (`/admin/roles/:roleId/access`): for one role, a row for each `admin` menu and sub menu, a column for each action, with tri-state "tick all" per action. Ticking any action also ticks List.
+  - The sidebar shows each user the menus they can List. Buttons for actions they lack are hidden, and the **API refuses** any (menu, action) their roles don't grant.
   - The built-in `superadmin` role always has full access and is locked (R21).
-  - A superadmin adds staff by email. That creates the user if needed and assigns roles, and staff then log in with a code (R20).
+- **A15 Admin users & approvals** (`/admin/users`, SUPERADMIN only, D25).
+  - People who want admin access register at `/admin/daftar` (name, email, note) and prove the email with a 6-digit code. The request is `pending`, and SUPERADMINs are emailed.
+  - The SUPERADMIN approves (choosing at least one role) or rejects (optional reason). The applicant is emailed either way.
+  - Only approved users can get a login code at `/admin/masuk`. Pending, rejected, suspended and unknown emails get the same response and no email.
+  - The SUPERADMIN can suspend an approved user (effective on their next request) and change their roles. They can't suspend themselves, and at least one active SUPERADMIN must remain.
 - **A12 Dashboard home:** today's and this month's revenue, orders waiting to be processed, low-stock count, a 30-day sales chart.
 
 ## 7. Marketing and SEO

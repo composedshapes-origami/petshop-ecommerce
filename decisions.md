@@ -223,3 +223,20 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
   - A browser-side library (SheetJS and similar) would have to download every page of data first, and it adds a large bundle to the admin.
   - Money is written as numbers with a rupiah format, so the client can sum and pivot in Excel.
 - **Also:** every admin write goes to `admin_audit_log` (who, what, before, after). It isn't an Excel concern, but it's decided in the same pass so A3, A4 and A7 build it from day one.
+
+### D25 · Admin users request access and the SUPERADMIN approves them — Accepted, 2026-11-04
+- **Decision:** admin users register at `/admin/daftar`, verify their email with a 6-digit code, and wait as `pending`. Only a SUPERADMIN can approve (with at least one role) or reject, in `/admin/users`. Login codes for `/admin/masuk` are sent only to `approved` users. `users.admin_status` (`none`, `pending`, `approved`, `rejected`, `suspended`) is re-checked on every admin request.
+- **Why:**
+  - Iwan's call. The owner controls exactly who gets in, and nobody gets in by being added without knowing.
+  - The email code on registration stops anyone from filing a request in someone else's name.
+  - Approval is a hard-coded SUPERADMIN check, not an RBAC grant, so no role can tick itself into approving people.
+  - Same `202` for every email keeps the "no account probing" rule from D21.
+- **Replaces:** "a superadmin adds staff by email" in D22 and A14. Customers still have no register page (D21).
+
+### D26 · RBAC is (menu node × action), with Roles and Permissions as their own tables — Accepted, 2026-11-04
+- **Decision:** `roles` (client-managed), `permissions` (6 seeded actions: `list`, `view`, `create`, `update`, `delete`, `export`), and `role_permissions(role_id, menu_node_id, permission_code)`. The usednd-menu RBAC table is shown **per role, with the actions as its columns**. Every admin route uses `require_permission("<key>", "<action>")`. Any action implies `list`.
+- **Why:**
+  - Iwan wants per-action control, not just "can see this menu".
+  - The library's table takes any `{ id, label }[]` as columns and stores `{ [columnId]: nodeIds[] }`. So actions-as-columns works with **no library change and no second permission matrix** (D19 still holds).
+  - Permissions are read-only because a new action does nothing until code checks it.
+- **Replaces:** `role_menu_permissions` and the role-per-column layout in D19/D20. The D20 rule (the API enforces, the sidebar only hides) is unchanged.

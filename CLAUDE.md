@@ -7,7 +7,7 @@ Read these before writing code:
 | File | What it holds |
 |---|---|
 | `requirements.md` | Every page and feature, with IDs (P*, R*, A*, M*, V*, N*). **The spec.** |
-| `decisions.md` | Why the stack and architecture are what they are (D1–D24). Check it before changing anything structural. |
+| `decisions.md` | Why the stack and architecture are what they are (D1–D26). Check it before changing anything structural. |
 | `coding_style.md` | How code is written: layout, layers, naming, tests. |
 | `project_status.md` | What's done, what's next and what's blocked. **Update it at the end of every work session.** |
 | `docs/design-references/` | Screenshots of the Petly template, which is the visual reference only (D12). |
@@ -50,12 +50,13 @@ Read these before writing code:
 8. **SEO is a requirement, not a nice-to-have.** Every public route has `meta`, canonical and OG tags; product and article routes have JSON-LD; the sitemap is generated (M1).
 9. **Secrets only in `.env`** (gitignored). Keep `.env.example` complete and up to date. Midtrans and RajaOngkir run in sandbox mode unless `APP_ENV=production`.
 10. **The UI is in Bahasa Indonesia** and the strings live in `app/i18n/id.ts`. Code, comments and commits are in English.
-11. **No passwords anywhere.** Everyone logs in by email + 6-digit code (see below). Never add a register page, a password field or a "forgot password" flow (D21).
-12. **The first user is the SUPERADMIN from `.env`.** Never hard-code an admin email or seed an admin in a migration (D22).
+11. **No passwords anywhere.** Everyone logs in by email + 6-digit code (see below). Customers have no register page. The only registration form is the **admin access request** at `/admin/daftar`, and it needs SUPERADMIN approval (D25). Never add a password field or a "forgot password" flow (D21).
+12. **The first user is the SUPERADMIN from `.env`.** It's the first account with Admin Dashboard access, and the only one that can approve or reject other admin users. Never hard-code an admin email or seed an admin in a migration (D22, D25).
+13. **Admin access = approved + role + action.** An admin request reaches the dashboard only after approval. After that, every admin API call checks `(menu, action)` against the user's roles (D20, D26).
 
-## Admin Dashboard (`/admin`, A1–A14)
+## Admin Dashboard (`/admin`, A1–A15)
 
-One client-rendered route tree (D2) under `app/routes/admin/`, with its own layout: the usednd-menu sidebar, a top bar and the page. A customer who opens `/admin` gets a 404, not a login prompt. Each section has a **permission key**. The sidebar node's `url` is `/admin/<key>`, the backend router is `api/v1/admin/<key>.py`, and every route in it depends on `require_permission("<key>")` (D20).
+One client-rendered route tree (D2) under `app/routes/admin/`, with its own layout: the usednd-menu sidebar, a top bar and the page. A customer who opens `/admin` gets a 404, not a login prompt (only `/admin/masuk` and `/admin/daftar` are public). Each section has a **permission key**. The sidebar node's `url` is `/admin/<key>`, the backend router is `api/v1/admin/<key>.py`, and every route in it depends on `require_permission("<key>", "<action>")` (D20, D26).
 
 | # | Section | Route | Key | What it must do |
 |---|---|---|---|---|
@@ -72,7 +73,8 @@ One client-rendered route tree (D2) under `app/routes/admin/`, with its own layo
 | A10 | Excel export | button on A1, A3, A4, A6, A8, A9 | same as the page | `.xlsx` of what's on screen, with the current filters applied |
 | A11 | Content | `/admin/content/*` | `content` | Banners, blog, FAQ, static pages, store settings |
 | A13 | Menu Builder | `/admin/menus/:menuKey` | `menus` | usednd-menu tree editor (next section) |
-| A14 | Roles & Permissions | `/admin/roles` | `roles` | usednd-menu RBAC table, add staff by email (next section) |
+| A14 | Roles & Permissions | `/admin/roles`, `/admin/permissions` | `roles` | Roles CRUD, the Permissions list, and the usednd-menu RBAC table (see "Roles, Permissions and RBAC") |
+| A15 | Admin users & approvals | `/admin/users` | **SUPERADMIN only** | Approve or reject access requests, assign roles, suspend staff (see "Admin access") |
 
 ### Rules
 - **Pages follow one pattern:** a list with URL-driven filters (`?status=paid&from=…`, so a reload or shared link keeps them), server-side pagination and sorting, and a detail or edit page. Filters live in the URL, not in Zustand.
@@ -93,8 +95,8 @@ Iwan's own drag-and-drop tree menu library. Use it for exactly three admin scree
 | Admin screen | Route | usednd-menu config | What it does |
 |---|---|---|---|
 | **Menu Builder** | `/admin/menus/:menuKey` | `createDndMenu({ mode: "build", maxDepth: 2 })` → tree editor | Edit the storefront `header` and `footer` menus and the `admin` sidebar menu. Drag to reorder, plus Add New, Edit and Delete. |
-| **Roles & Permissions** | `/admin/roles` | `createDndMenu({ mode: "production", layout: "table" })` with `roles` + `permissions` | One row per admin menu item, one checkbox column per role. Saves `{ [roleId]: nodeIds[] }`. |
-| **Admin sidebar** | every `/admin/*` page | `createDndMenu({ mode: "production", layout: "sidebar" })` with `visibleRoles: user.roles` | Shows each staff member only the sections their roles allow. |
+| **RBAC matrix** | `/admin/roles/:roleId/access` | `createDndMenu({ mode: "production", layout: "table" })` with **actions as the columns** | For one role: one row per admin menu and sub menu, one checkbox column per action (List, View Details, Create New, Update, Delete, Export). Saves `{ [action]: nodeIds[] }` for that role. |
+| **Admin sidebar** | every `/admin/*` page | `createDndMenu({ mode: "production", layout: "sidebar" })` with `permissions: { list: myListNodeIds }` and `visibleRoles: ["list"]` | Shows each staff member only the menus and sub menus they can **List**. |
 
 ### Rules
 - **Create factories once at module level** in `app/components/admin/menus.ts`, never inside a component.
@@ -104,8 +106,47 @@ Iwan's own drag-and-drop tree menu library. Use it for exactly three admin scree
 - **Use the IDs from `new_id()`.** Pass `generateId: () => uuidv7()` (the `uuid` npm package, v7) so node IDs match the backend's UUIDv7 rule (D6).
 - **Route through React Router:** `onNavigate: (node, e) => { e.preventDefault(); navigate(node.url!); }`.
 - **Theme with CSS variables** (`--udm-*`) in `app/styles/admin-menu.css` so it matches our tokens. Don't fork the library's CSS. Its Tailwind uses the `udm:` prefix and no preflight, so it doesn't clash with ours.
-- **The menu isn't security.** The checkbox matrix only decides what shows in the sidebar. The **backend enforces the same grants**: every admin router depends on `require_permission("<section>")`, which checks the user's roles against `role_menu_permissions` through the node's `url` (`/admin/orders` → `orders`). A hidden link with an open API is a bug (D20).
+- **The menu isn't security.** The checkbox matrix only decides what shows in the sidebar. The **backend enforces the same grants**: every admin route depends on `require_permission("<key>", "<action>")`, which checks the user's roles against `role_permissions` through the node's `url` (`/admin/orders` → `orders`). A hidden link with an open API is a bug (D20, D26).
 - The `superadmin` system role always has every permission and can't be edited or deleted. This prevents a lock-out (D22).
+
+## Admin access: request, SUPERADMIN approval, then code login (A15, D25)
+
+Customers never register. **Admin users do, and the SUPERADMIN decides.**
+
+1. **The SUPERADMIN comes first.** `ensure_superadmin()` creates them from `.env` already approved with the `superadmin` role (D22). Until someone is approved, they are the only admin.
+2. **Request: `/admin/daftar`.** The applicant enters name, email and an optional note (for example "Gudang Bekasi"). A 6-digit code is sent to prove they own the email (`login_codes.purpose = "admin_register"`, same rules as login). Once verified, the backend creates or finds the user and an `admin_access_requests` row with status `pending`. Every SUPERADMIN gets an email: "New admin request from …".
+3. **Review: `/admin/users`, SUPERADMIN only.** The Pending tab lists requests.
+   - **Approve:** the SUPERADMIN must pick at least one role. Then `users.admin_status` becomes `approved` and the applicant gets an email: "Your access is approved, log in at /admin/masuk".
+   - **Reject:** an optional reason, which is emailed to them. They can apply again, and the SUPERADMIN sees the earlier attempts.
+   - Who reviewed it and when is stored on the request and in `admin_audit_log`.
+4. **Login: `/admin/masuk`.** Email, then a 6-digit code (`POST /auth/code` with `scope: "admin"`). **The code is only sent if the user is `approved`** with at least one role. `pending`, `rejected`, `suspended` and unknown emails get the same `202` and no email, so the form can't be used to probe accounts.
+5. **Every admin request re-checks the status.** `require_admin()` runs before `require_permission`, so a suspension works on the next request, not after the token expires. Suspending also revokes the user's refresh tokens.
+
+Rules:
+- **Approval is not a permission.** It isn't in the RBAC matrix, and no role except `superadmin` can approve, reject, suspend or edit role assignments. That's a hard-coded check, not a grant, so nobody can tick themselves into it.
+- A SUPERADMIN can't suspend or demote themselves, and there must always be at least one active SUPERADMIN.
+- `admin_status` is separate from the customer account. An applicant can still shop with the same email while pending. Logging in on the storefront's `/masuk` never opens `/admin`.
+- Statuses: `none` (customer only), `pending`, `approved`, `rejected`, `suspended`. Changes go through `services/admin_access.py` only.
+
+## Roles, Permissions and RBAC (A14, D26)
+
+RBAC is built from three tables. **The Roles and Permissions must exist before any access can be granted.**
+
+| Table | What it holds | Who edits it |
+|---|---|---|
+| `roles` | `id, name, description, is_system`. The `superadmin` system role, plus the roles the client creates (for example "Gudang", "CS", "Finance"). | SUPERADMIN, in `/admin/roles`: create, rename, describe, delete. A role that still has users can't be deleted. |
+| `permissions` | The 6 actions: `list` (List), `view` (View Details), `create` (Create New), `update` (Update), `delete` (Delete), `export` (Export), with labels and sort order. | **Seeded by migration, read-only in the UI** (`/admin/permissions` lists them). A new action only means something once code checks it, so adding one is a code change plus a migration. |
+| `role_permissions` | `(role_id, menu_node_id, permission_code)`. One row per granted action on a menu or sub menu node. | SUPERADMIN, through the usednd-menu RBAC matrix. |
+
+And `user_roles(user_id, role_id)` assigns roles to users (done during approval and in `/admin/users`).
+
+How the matrix works:
+- **Pick a role**, then `/admin/roles/:roleId/access` renders the usednd-menu table with `roles = permissions` (the 6 actions as columns) and the `admin` menu tree as rows. The library's tri-state ticks work per action: ticking **Update** on "Katalog" grants Update on every sub menu under it.
+- Save on `onChange`, debounced 500 ms, to `PUT /api/v1/admin/roles/{roleId}/permissions` with `{ list: [...], view: [...], ... }`. The backend stores only **terminal nodes** (leaves and childless parents). Parents are derived, so the stored form doesn't depend on how the tree is folded.
+- **Dependencies are enforced on save:** `view`, `create`, `update`, `delete` and `export` all need `list` on the same node. The API adds `list` automatically and the UI shows it ticked.
+- **A user's grants are the union of all their roles.** `GET /api/v1/auth/me` returns `permissions: { [menuKey]: action[] }` so the frontend can hide buttons (no "Hapus" button without `delete`, no "Export" without `export`). Hiding is for UX only. The API checks again.
+- **Mapping actions to routes:** `GET` list → `list`; `GET /{id}` → `view`; `POST` → `create`; `PATCH/PUT` → `update`; `DELETE` → `delete`; `GET …/export.xlsx` → `export`. Odd actions map to the nearest one (changing an order status or restocking → `update`; cancelling an order → `update`, not `delete`).
+- **Changing the menu tree:** a node deleted in the Menu Builder (A13) cascades its `role_permissions`. A new node starts with no grants for anyone except `superadmin`.
 
 ### Installing it
 - The repo is private and not on npm, and the client must own every line of source (N8). So **vendor the packed build**: `frontend/vendor/usednd-menu-<version>.tgz`, with `"usednd-menu": "file:vendor/usednd-menu-<version>.tgz"` in `package.json`.
@@ -115,7 +156,7 @@ Iwan's own drag-and-drop tree menu library. Use it for exactly three admin scree
 
 ## Login: email + 6-digit code, no passwords (D21)
 
-There's **no register page and no password**. The same flow works for customers, staff and the SUPERADMIN:
+There is **no password**, and **customers have no register page**. The same code flow works for customers, admin users and the SUPERADMIN. Admin users must be approved first (D25):
 
 1. **`/masuk` step 1:** the user enters their email. `POST /api/v1/auth/code` sends a 6-digit code.
 2. **Step 2:** the user types the code. `POST /api/v1/auth/verify` checks it and logs them in, using the D17 tokens: a 15-minute access token plus the rotating refresh cookie.
@@ -132,7 +173,7 @@ There's **no register page and no password**. The same flow works for customers,
   - Over the limit returns `429 RATE_LIMITED` with `retry_after`.
 - **No account probing:** `/auth/code` always answers `202` with the same message, whether the email exists or not.
 - **Normalisation:** emails are trimmed and lowercased before every lookup, insert and comparison. `users.email` is unique.
-- **Who can reach the admin:** a verified login only grants what the user's roles allow. A customer who logs in never sees `/admin`, and the API checks with `require_permission` (D20).
+- **Who can reach the admin:** only `approved` admin users, and only what their roles allow. Admin codes are sent only to approved emails (D25). A customer who logs in never sees `/admin`, and the API checks with `require_admin` + `require_permission` (D20, D26).
 - **Email delivery is now critical**, because nobody can log in without it.
   - Dev compose runs **Mailpit** to catch emails, with its UI on `:8025`.
   - Prod needs a transactional email provider before M3 (D11).
@@ -148,7 +189,7 @@ There's **no register page and no password**. The same flow works for customers,
   - In production the backend refuses to start.
   - In development and tests it logs a warning and carries on.
 - The SUPERADMIN logs in through the same email-code flow. There's no special password, no backdoor and no seeded credentials.
-- Staff are added by a superadmin in A14 by email, which creates the user if needed and assigns roles. They then log in with a code like everyone else.
+- Other admin users don't get added directly. They request access at `/admin/daftar`, and the SUPERADMIN approves or rejects them in `/admin/users` (D25).
 
 ## Commands
 
