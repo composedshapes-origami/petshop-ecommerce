@@ -115,6 +115,14 @@ class ProductVariant(IdMixin, TimestampMixin, table=True):
     low_stock_threshold: int = 5
     position: int = 0
     is_active: bool = True
+    image_id: uuid.UUID | None = Field(
+        default=None,
+        sa_column=Column(
+            Uuid,
+            ForeignKey("media.id", ondelete="SET NULL", name="fk_product_variants_image_id_media"),
+        ),
+    )
+    """Optional variant photo (R2); falls back to the product cover."""
     deleted_at: datetime | None = Field(default=None, sa_type=_tz())  # pyright: ignore[reportArgumentType]
 
 

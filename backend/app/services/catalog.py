@@ -5,14 +5,16 @@ from collections.abc import Sequence
 
 import sqlalchemy as sa
 from sqlalchemy import and_, func, or_
-from sqlmodel import col, select
+from sqlmodel import col, delete, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.db import fetch_rows, fetch_scalar
 from app.core.errors import AppError
 from app.core.text import like_pattern, slugify
+from app.integrations.storage import ObjectStorage
 from app.models.base import utcnow
 from app.models.catalog import Category, Product, ProductVariant
+from app.models.content import Media, ProductImage
 from app.schemas.catalog import (
     CategoryCreate,
     CategoryRead,
@@ -28,7 +30,9 @@ from app.schemas.catalog import (
     VariantUpdate,
 )
 from app.schemas.common import PageParams
+from app.schemas.content import ProductImageIn, ProductImageRead
 from app.services import stock as stock_service
+from app.services.media import media_read, require_media
 from app.services.stock import StockChange
 
 # ---------------------------------------------------------------- helpers
@@ -213,7 +217,49 @@ def variant_read(v: ProductVariant) -> VariantRead:
     return VariantRead.model_validate(v).model_copy(update={"is_low_stock": _is_low(v)})
 
 
-async def product_read(session: AsyncSession, p: Product) -> ProductRead:
+async def product_images(
+    session: AsyncSession, product_id: uuid.UUID, storage: ObjectStorage | None
+) -> list[ProductImageRead]:
+    rows = (
+        await session.exec(
+            select(ProductImage, Media)
+            .join(Media, col(Media.id) == col(ProductImage.media_id))
+            .where(ProductImage.product_id == product_id)
+            .order_by(col(ProductImage.position))
+        )
+    ).all()
+    out: list[ProductImageRead] = []
+    for img, m in rows:
+        read = media_read(m, storage) if storage else None
+        out.append(
+            ProductImageRead(
+                media_id=m.id,
+                position=img.position,
+                alt=img.alt or m.alt,
+                urls=read.urls if read else {},
+                src=read.src if read else "",
+            )
+        )
+    return out
+
+
+async def set_images(session: AsyncSession, p: Product, images: list[ProductImageIn]) -> None:
+    ids = [i.media_id for i in images]
+    if len(set(ids)) != len(ids):
+        raise AppError("DUPLICATE_IMAGE", "Ada gambar yang ganda.", 422)
+    await require_media(session, ids, "product")
+    await session.exec(delete(ProductImage).where(col(ProductImage.product_id) == p.id))
+    for position, img in enumerate(images):
+        session.add(
+            ProductImage(product_id=p.id, media_id=img.media_id, position=position, alt=img.alt)
+        )
+    p.updated_at = utcnow()
+    await session.flush()
+
+
+async def product_read(
+    session: AsyncSession, p: Product, storage: ObjectStorage | None = None
+) -> ProductRead:
     category = await session.get(Category, p.category_id) if p.category_id else None
     return ProductRead(
         id=p.id,
@@ -230,6 +276,7 @@ async def product_read(session: AsyncSession, p: Product) -> ProductRead:
         meta_description=p.meta_description,
         is_active=p.is_active,
         variants=[variant_read(v) for v in await _variants(session, p.id)],
+        images=await product_images(session, p.id, storage),
         created_at=p.created_at,
         updated_at=p.updated_at,
     )
@@ -462,6 +509,13 @@ async def duplicate_product(session: AsyncSession, p: Product) -> Product:
     copy.name = f"{p.name} (Salinan)"[:160]
     session.add(copy)
     await session.flush()
+    images = (await session.exec(select(ProductImage).where(ProductImage.product_id == p.id))).all()
+    for img in images:
+        session.add(
+            ProductImage(
+                product_id=copy.id, media_id=img.media_id, position=img.position, alt=img.alt
+            )
+        )
     for v in await _variants(session, p.id):
         sku = f"{v.sku}-COPY"[:64]
         n = 1
@@ -513,9 +567,13 @@ async def add_variant(
 async def update_variant(
     session: AsyncSession, v: ProductVariant, body: VariantUpdate
 ) -> ProductVariant:
-    data = body.model_dump(exclude_unset=True, exclude={"clear_compare_at_price"})
+    data = body.model_dump(exclude_unset=True, exclude={"clear_compare_at_price", "clear_image"})
     if body.clear_compare_at_price:
         data["compare_at_price"] = None
+    if body.clear_image:
+        data["image_id"] = None
+    elif data.get("image_id"):
+        await require_media(session, [data["image_id"]], "product")
     if data.get("sku") and data["sku"] != v.sku:
         await _sku_free(session, [data["sku"]], except_id=v.id)
     price = data.get("price", v.price)

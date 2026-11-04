@@ -22,6 +22,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 import app.models  # noqa: F401  # pyright: ignore[reportUnusedImport]  (registers tables)
 from app.core.db import get_session
 from app.integrations.email import RecordingEmailSender, get_email_sender
+from app.integrations.storage import MemoryStorage, get_storage
 from app.main import create_app
 
 FRONTEND_ORIGIN = "http://localhost:3000"  # the default CORS_ORIGINS entry
@@ -80,8 +81,15 @@ def mailbox() -> RecordingEmailSender:
 
 
 @pytest.fixture
+def storage() -> MemoryStorage:
+    return MemoryStorage()
+
+
+@pytest.fixture
 async def client(
-    session_factory: async_sessionmaker[AsyncSession], mailbox: RecordingEmailSender
+    session_factory: async_sessionmaker[AsyncSession],
+    mailbox: RecordingEmailSender,
+    storage: MemoryStorage,
 ) -> AsyncIterator[httpx.AsyncClient]:
     app = create_app()
 
@@ -91,6 +99,7 @@ async def client(
 
     app.dependency_overrides[get_session] = _session
     app.dependency_overrides[get_email_sender] = lambda: mailbox
+    app.dependency_overrides[get_storage] = lambda: storage
     transport = httpx.ASGITransport(app=app)
     # Browsers send Origin on every write; the Origin check (D30) requires it.
     async with httpx.AsyncClient(

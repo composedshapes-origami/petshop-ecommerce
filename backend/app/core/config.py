@@ -47,6 +47,16 @@ class Settings(BaseSettings):
     smtp_starttls: bool = False
     mail_from: str = "Petshop <no-reply@localhost>"
 
+    # Images (D18): S3-compatible bucket. SeaweedFS in dev, R2 or similar in prod.
+    s3_endpoint: str | None = "http://localhost:8333"
+    s3_bucket: str = "petshop"
+    s3_access_key: str = "petshop"
+    s3_secret_key: str = "petshop-dev-secret"  # noqa: S105 (dev default, like compose)
+    s3_region: str = "auto"
+    s3_public_url: str = "http://localhost:8333/petshop"
+    """Base URL the browser loads images from (CDN or bucket URL), no trailing slash."""
+    upload_max_bytes: int = 10 * 1024 * 1024
+
     @property
     def is_production(self) -> bool:
         return self.app_env == "production"

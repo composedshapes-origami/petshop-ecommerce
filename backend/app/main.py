@@ -5,13 +5,15 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.v1 import auth, brand, menus, system
+from app.api.v1 import auth, brand, content, menus, system
 from app.api.v1.admin import activity as admin_activity
 from app.api.v1.admin import branding as admin_branding
 from app.api.v1.admin import categories as admin_categories
+from app.api.v1.admin import content as admin_content
 from app.api.v1.admin import customers as admin_customers
 from app.api.v1.admin import exports as admin_exports
 from app.api.v1.admin import inventory as admin_inventory
+from app.api.v1.admin import media as admin_media
 from app.api.v1.admin import menus as admin_menus
 from app.api.v1.admin import orders as admin_orders
 from app.api.v1.admin import payments as admin_payments
@@ -72,6 +74,7 @@ def create_app() -> FastAPI:
     app.include_router(auth.router, prefix=API_PREFIX)
     app.include_router(brand.router, prefix=API_PREFIX)
     app.include_router(menus.router, prefix=API_PREFIX)
+    app.include_router(content.router, prefix=API_PREFIX)
     for admin in (
         admin_exports,  # first: …/export.xlsx must not reach a /{id} route
         admin_branding,
@@ -87,6 +90,8 @@ def create_app() -> FastAPI:
         admin_payments,
         admin_customers,
         admin_reports,
+        admin_media,
+        admin_content,
     ):
         app.include_router(admin.router, prefix=API_PREFIX)
     return app

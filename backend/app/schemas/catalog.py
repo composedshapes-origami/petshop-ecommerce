@@ -8,6 +8,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_vali
 
 from app.core.text import RichText, Slug
 from app.models.catalog import PetType, StockReason
+from app.schemas.content import ProductImageRead
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)]
 Sku = Annotated[
@@ -123,6 +124,8 @@ class VariantUpdate(BaseModel):
     low_stock_threshold: Annotated[int, Field(ge=0, le=100_000)] | None = None
     position: int | None = None
     is_active: bool | None = None
+    image_id: uuid.UUID | None = None
+    clear_image: bool = False
 
 
 class VariantRead(BaseModel):
@@ -141,6 +144,7 @@ class VariantRead(BaseModel):
     is_low_stock: bool = False
     position: int
     is_active: bool
+    image_id: uuid.UUID | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -202,6 +206,8 @@ class ProductRead(BaseModel):
     meta_description: str | None
     is_active: bool
     variants: list[VariantRead]
+    images: list[ProductImageRead] = Field(default_factory=lambda: [])
+    """Ordered; the first is the cover (R1)."""
     created_at: datetime
     updated_at: datetime
 

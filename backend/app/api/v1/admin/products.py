@@ -9,6 +9,7 @@ from app.api.v1.admin import admin_router
 from app.core.audit import AuditDep
 from app.core.db import SessionDep
 from app.core.permissions import require_permission
+from app.integrations.storage import ObjectStorage, get_storage
 from app.models.auth import User
 from app.models.catalog import PetType
 from app.schemas.catalog import (
@@ -24,6 +25,7 @@ from app.schemas.catalog import (
     VariantUpdate,
 )
 from app.schemas.common import Page, PageParams
+from app.schemas.content import ProductImagesUpdate
 from app.services import catalog
 
 router = admin_router("/products", "admin-products")
@@ -33,6 +35,7 @@ CanView = Annotated[User, Depends(require_permission("products", "view"))]
 CanCreate = Annotated[User, Depends(require_permission("products", "create"))]
 CanUpdate = Annotated[User, Depends(require_permission("products", "update"))]
 CanDelete = Annotated[User, Depends(require_permission("products", "delete"))]
+StorageDep = Annotated[ObjectStorage, Depends(get_storage)]
 
 
 class ProductFilters(PageParams):
@@ -94,11 +97,38 @@ async def bulk_active(
 
 @router.get("/{product_id}", response_model=ProductRead, status_code=200, summary="One product")
 async def get(
-    session: SessionDep, _: CanView, audit: AuditDep, product_id: uuid.UUID
+    session: SessionDep, _: CanView, audit: AuditDep, storage: StorageDep, product_id: uuid.UUID
 ) -> ProductRead:
     p = await catalog.get_product(session, product_id)
     audit.record("product", p.id)
-    return await catalog.product_read(session, p)
+    return await catalog.product_read(session, p, storage)
+
+
+@router.put(
+    "/{product_id}/images",
+    response_model=ProductRead,
+    status_code=200,
+    summary="Set the ordered images (first = cover, max 8)",
+    name="set_images",
+)
+async def set_images(
+    session: SessionDep,
+    _: CanUpdate,
+    audit: AuditDep,
+    storage: StorageDep,
+    product_id: uuid.UUID,
+    body: ProductImagesUpdate,
+) -> ProductRead:
+    p = await catalog.get_product(session, product_id)
+    before = [str(i.media_id) for i in await catalog.product_images(session, p.id, None)]
+    await catalog.set_images(session, p, body.images)
+    audit.record(
+        "product",
+        p.id,
+        before={"images": before},
+        after={"images": [str(i.media_id) for i in body.images]},
+    )
+    return await catalog.product_read(session, p, storage)
 
 
 @router.patch(
@@ -173,7 +203,7 @@ async def update_variant(
     session: SessionDep, _: CanUpdate, audit: AuditDep, variant_id: uuid.UUID, body: VariantUpdate
 ) -> VariantRead:
     v = await catalog.get_variant(session, variant_id)
-    fields = set(VariantUpdate.model_fields) - {"clear_compare_at_price"}
+    fields = set(VariantUpdate.model_fields) - {"clear_compare_at_price", "clear_image"}
     before = {k: getattr(v, k) for k in fields}
     await catalog.update_variant(session, v, body)
     audit.record("variant", v.id, before=before, after={k: getattr(v, k) for k in fields})

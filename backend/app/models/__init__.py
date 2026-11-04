@@ -5,6 +5,15 @@ from app.models.auth import LoginCode, RefreshToken, Role, User, UserRole
 from app.models.base import IdMixin, TimestampMixin
 from app.models.brand import BrandVersion
 from app.models.catalog import Category, Product, ProductVariant, StockMovement
+from app.models.content import (
+    Banner,
+    BlogPost,
+    Faq,
+    Media,
+    Page,
+    ProductImage,
+    StoreSettings,
+)
 from app.models.orders import (
     Address,
     Order,
@@ -20,24 +29,31 @@ from app.models.vouchers import Voucher, VoucherCategory, VoucherProduct, Vouche
 __all__ = [
     "Address",
     "AdminActivity",
+    "Banner",
+    "BlogPost",
     "BrandVersion",
     "Category",
+    "Faq",
     "IdMixin",
     "LoginCode",
+    "Media",
     "MenuNode",
     "Order",
     "OrderItem",
     "OrderStatusHistory",
+    "Page",
     "Payment",
     "PaymentNotification",
     "Permission",
     "Product",
+    "ProductImage",
     "ProductVariant",
     "RefreshToken",
     "Role",
     "RolePermission",
     "SalesEvent",
     "StockMovement",
+    "StoreSettings",
     "TimestampMixin",
     "User",
     "UserRole",
