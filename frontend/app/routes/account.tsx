@@ -4,10 +4,12 @@ import { useNavigate } from "react-router";
 import type { Route } from "./+types/account";
 import { useLogout, useMe } from "~/api/queries/auth";
 import { t } from "~/i18n/id";
+import { storeNameFrom } from "~/lib/meta";
 import { useSession } from "~/stores/session";
 
-export function meta(_: Route.MetaArgs) {
-  return [{ title: `${t.account.title} | ${t.brand}` }, { name: "robots", content: "noindex" }];
+export function meta({ matches }: Route.MetaArgs) {
+  const store = storeNameFrom(matches);
+  return [{ title: `${t.account.title} | ${store}` }, { name: "robots", content: "noindex" }];
 }
 
 /** P9 shell. Client-only (D2): profile and addresses arrive in M3/M4. */

@@ -4,12 +4,14 @@ import { Link } from "react-router";
 import type { Route } from "./+types/home";
 import { healthQuery, useHealth } from "~/api/queries/system";
 import { t } from "~/i18n/id";
+import { storeNameFrom } from "~/lib/meta";
 
-export function meta(_: Route.MetaArgs) {
+export function meta({ matches }: Route.MetaArgs) {
+  const store = storeNameFrom(matches);
   return [
-    { title: `${t.brand} | ${t.home.title}` },
+    { title: `${store} | ${t.home.title}` },
     { name: "description", content: t.home.lead },
-    { property: "og:title", content: `${t.brand} | ${t.home.title}` },
+    { property: "og:title", content: `${store} | ${t.home.title}` },
     { property: "og:description", content: t.home.lead },
   ];
 }

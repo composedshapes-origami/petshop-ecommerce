@@ -2,9 +2,10 @@
 
 /*
  * Design tokens (requirements V1, V2; D13).
- * Hex values were sampled from the Petly reference screenshots and are
- * placeholders until the client's brand guide arrives. Change them here only;
- * components must never hard-code colours.
+ * These are the DEFAULTS only. The live values come from the published store
+ * brand (A17, D31), injected as :root variables by <BrandStyle> in root.tsx.
+ * Keep them equal to BrandData() in backend/app/schemas/brand.py and
+ * DEFAULT_BRAND in app/lib/brand.ts. Components must never hard-code colours.
  */
 @theme {
   --color-navy-950: #061f33;
@@ -22,6 +23,8 @@
 
   --font-display: "Fredoka", ui-rounded, system-ui, sans-serif;
   --font-sans: "Jost", ui-sans-serif, system-ui, sans-serif;
+  /* Admin stays neutral whatever the store brand is (D31). */
+  --font-admin: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
   --radius-card: 1rem;
 }

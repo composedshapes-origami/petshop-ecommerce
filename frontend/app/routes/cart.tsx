@@ -2,10 +2,12 @@ import { Link } from "react-router";
 
 import type { Route } from "./+types/cart";
 import { t } from "~/i18n/id";
+import { storeNameFrom } from "~/lib/meta";
 import { MAX_QTY_PER_LINE, selectGuestCartCount, useGuestCart } from "~/stores/guestCart";
 
-export function meta(_: Route.MetaArgs) {
-  return [{ title: `${t.cart.title} | ${t.brand}` }, { name: "robots", content: "noindex" }];
+export function meta({ matches }: Route.MetaArgs) {
+  const store = storeNameFrom(matches);
+  return [{ title: `${t.cart.title} | ${store}` }, { name: "robots", content: "noindex" }];
 }
 
 /**

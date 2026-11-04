@@ -10,6 +10,211 @@
  * ---------------------------------------------------------------
  */
 
+/** BrandAdminRead */
+export interface BrandAdminRead {
+  published: BrandVersionRead;
+  draft: BrandVersionRead | null;
+  /** The editable brand. Defaults match theme.css and seed the first version. */
+  defaults: BrandData;
+}
+
+/**
+ * BrandColors
+ * One value per theme token in theme.css (`--color-navy-950` → `navy_950`).
+ */
+export interface BrandColors {
+  /**
+   * Navy 950
+   * @default "#061f33"
+   * @pattern ^#[0-9a-fA-F]{6}$
+   */
+  navy_950?: string;
+  /**
+   * Navy 900
+   * @default "#0a2e4a"
+   * @pattern ^#[0-9a-fA-F]{6}$
+   */
+  navy_900?: string;
+  /**
+   * Navy 700
+   * @default "#1d4a6e"
+   * @pattern ^#[0-9a-fA-F]{6}$
+   */
+  navy_700?: string;
+  /**
+   * Sun 400
+   * @default "#ffd100"
+   * @pattern ^#[0-9a-fA-F]{6}$
+   */
+  sun_400?: string;
+  /**
+   * Sun 500
+   * @default "#f2c200"
+   * @pattern ^#[0-9a-fA-F]{6}$
+   */
+  sun_500?: string;
+  /**
+   * Aqua 100
+   * @default "#d4f5f7"
+   * @pattern ^#[0-9a-fA-F]{6}$
+   */
+  aqua_100?: string;
+  /**
+   * Aqua 300
+   * @default "#9be6ee"
+   * @pattern ^#[0-9a-fA-F]{6}$
+   */
+  aqua_300?: string;
+  /**
+   * Card
+   * @default "#eef5fd"
+   * @pattern ^#[0-9a-fA-F]{6}$
+   */
+  card?: string;
+  /**
+   * Lavender
+   * @default "#ede3fb"
+   * @pattern ^#[0-9a-fA-F]{6}$
+   */
+  lavender?: string;
+  /**
+   * Sage
+   * @default "#e5eed3"
+   * @pattern ^#[0-9a-fA-F]{6}$
+   */
+  sage?: string;
+  /**
+   * Ink
+   * @default "#0a2e4a"
+   * @pattern ^#[0-9a-fA-F]{6}$
+   */
+  ink?: string;
+  /**
+   * Muted
+   * @default "#4b6378"
+   * @pattern ^#[0-9a-fA-F]{6}$
+   */
+  muted?: string;
+}
+
+/**
+ * BrandData
+ * The editable brand. Defaults match theme.css and seed the first version.
+ */
+export interface BrandData {
+  /**
+   * Store Name
+   * @minLength 2
+   * @maxLength 60
+   * @default "Petshop"
+   */
+  store_name?: string;
+  /**
+   * Tagline
+   * @maxLength 120
+   * @default "Camilan dan perlengkapan terbaik untuk anjing dan kucing Anda."
+   */
+  tagline?: string;
+  /**
+   * Legal Name
+   * @maxLength 120
+   * @default ""
+   */
+  legal_name?: string;
+  /** One value per theme token in theme.css (`--color-navy-950` → `navy_950`). */
+  colors?: BrandColors;
+  /**
+   * Font Display
+   * @default "fredoka"
+   */
+  font_display?:
+    | "fredoka"
+    | "jost"
+    | "nunito"
+    | "quicksand"
+    | "poppins"
+    | "baloo-2"
+    | "plus-jakarta-sans"
+    | "inter";
+  /**
+   * Font Body
+   * @default "jost"
+   */
+  font_body?:
+    | "fredoka"
+    | "jost"
+    | "nunito"
+    | "quicksand"
+    | "poppins"
+    | "baloo-2"
+    | "plus-jakarta-sans"
+    | "inter";
+  /**
+   * Radius
+   * @default "medium"
+   */
+  radius?: "small" | "medium" | "large";
+}
+
+/**
+ * BrandPublicRead
+ * What the storefront needs. `version` changes on every publish (ETag, favicon ?v=).
+ */
+export interface BrandPublicRead {
+  /**
+   * Version
+   * @format uuid
+   */
+  version: string;
+  /** The editable brand. Defaults match theme.css and seed the first version. */
+  data: BrandData;
+}
+
+/** BrandVersionRead */
+export interface BrandVersionRead {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Status */
+  status: "draft" | "published" | "archived";
+  /** The editable brand. Defaults match theme.css and seed the first version. */
+  data: BrandData;
+  /** Contrast */
+  contrast: ContrastCheck[];
+  /**
+   * Created At
+   * @format date-time
+   */
+  created_at: string;
+  /** Created By Email */
+  created_by_email?: string | null;
+  /** Published At */
+  published_at?: string | null;
+  /** Published By Email */
+  published_by_email?: string | null;
+}
+
+/**
+ * ContrastCheck
+ * One WCAG 2.2 AA text-contrast pair (N3).
+ */
+export interface ContrastCheck {
+  /** Key */
+  key: string;
+  /** Foreground */
+  foreground: string;
+  /** Background */
+  background: string;
+  /** Ratio */
+  ratio: number;
+  /** Minimum */
+  minimum: number;
+  /** Passes */
+  passes: boolean;
+}
+
 /** ErrorBody */
 export interface ErrorBody {
   /** Code */
@@ -124,6 +329,14 @@ export interface ValidationError {
   input?: any;
   /** Context */
   ctx?: object;
+}
+
+export interface AdminBrandingRestoreParams {
+  /**
+   * Version Id
+   * @format uuid
+   */
+  versionId: string;
 }
 
 export type QueryParamsType = Record<string | number, any>;
@@ -486,6 +699,154 @@ export class Api<
       this.request<MeRead, ErrorResponse>({
         path: `/api/v1/auth/me`,
         method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+  };
+  brand = {
+    /**
+     * No description
+     *
+     * @tags brand
+     * @name BrandGet
+     * @summary The published store brand
+     * @request GET:/api/v1/brand
+     */
+    brandGet: (params: RequestParams = {}) =>
+      this.request<BrandPublicRead, void | HTTPValidationError>({
+        path: `/api/v1/brand`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+  };
+  adminBranding = {
+    /**
+     * No description
+     *
+     * @tags admin-branding
+     * @name AdminBrandingGet
+     * @summary Published brand, current draft and defaults
+     * @request GET:/api/v1/admin/branding
+     * @secure
+     */
+    adminBrandingGet: (params: RequestParams = {}) =>
+      this.request<BrandAdminRead, ErrorResponse>({
+        path: `/api/v1/admin/branding`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-branding
+     * @name AdminBrandingUpdate
+     * @summary Save the draft (contrast warnings included, never blocks)
+     * @request PUT:/api/v1/admin/branding/draft
+     * @secure
+     */
+    adminBrandingUpdate: (data: BrandData, params: RequestParams = {}) =>
+      this.request<BrandVersionRead, ErrorResponse>({
+        path: `/api/v1/admin/branding/draft`,
+        method: "PUT",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-branding
+     * @name AdminBrandingDelete
+     * @summary Discard the draft
+     * @request DELETE:/api/v1/admin/branding/draft
+     * @secure
+     */
+    adminBrandingDelete: (params: RequestParams = {}) =>
+      this.request<void, ErrorResponse>({
+        path: `/api/v1/admin/branding/draft`,
+        method: "DELETE",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-branding
+     * @name AdminBrandingPublish
+     * @summary Publish the draft (refused if contrast fails)
+     * @request POST:/api/v1/admin/branding/publish
+     * @secure
+     */
+    adminBrandingPublish: (params: RequestParams = {}) =>
+      this.request<BrandVersionRead, ErrorResponse>({
+        path: `/api/v1/admin/branding/publish`,
+        method: "POST",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-branding
+     * @name AdminBrandingList
+     * @summary Published and archived versions, newest first
+     * @request GET:/api/v1/admin/branding/versions
+     * @secure
+     */
+    adminBrandingList: (params: RequestParams = {}) =>
+      this.request<BrandVersionRead[], ErrorResponse>({
+        path: `/api/v1/admin/branding/versions`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-branding
+     * @name AdminBrandingRestore
+     * @summary Copy an earlier version into the draft
+     * @request POST:/api/v1/admin/branding/versions/{version_id}/restore
+     * @secure
+     */
+    adminBrandingRestore: (
+      { versionId }: AdminBrandingRestoreParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<BrandVersionRead, ErrorResponse | HTTPValidationError>({
+        path: `/api/v1/admin/branding/versions/${versionId}/restore`,
+        method: "POST",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-branding
+     * @name AdminBrandingReset
+     * @summary Replace the draft with the default brand
+     * @request POST:/api/v1/admin/branding/reset
+     * @secure
+     */
+    adminBrandingReset: (params: RequestParams = {}) =>
+      this.request<BrandVersionRead, ErrorResponse>({
+        path: `/api/v1/admin/branding/reset`,
+        method: "POST",
         secure: true,
         format: "json",
         ...params,

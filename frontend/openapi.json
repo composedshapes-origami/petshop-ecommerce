@@ -324,10 +324,762 @@
           }
         ]
       }
+    },
+    "/api/v1/brand": {
+      "get": {
+        "tags": [
+          "brand"
+        ],
+        "summary": "The published store brand",
+        "operationId": "brand_get",
+        "parameters": [
+          {
+            "name": "if-none-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-None-Match"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandPublicRead"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified (ETag matched)"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/branding": {
+      "get": {
+        "tags": [
+          "admin-branding"
+        ],
+        "summary": "Published brand, current draft and defaults",
+        "operationId": "admin-branding_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandAdminRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/branding/draft": {
+      "put": {
+        "tags": [
+          "admin-branding"
+        ],
+        "summary": "Save the draft (contrast warnings included, never blocks)",
+        "operationId": "admin-branding_update",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BrandData"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandVersionRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "admin-branding"
+        ],
+        "summary": "Discard the draft",
+        "operationId": "admin-branding_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/branding/publish": {
+      "post": {
+        "tags": [
+          "admin-branding"
+        ],
+        "summary": "Publish the draft (refused if contrast fails)",
+        "operationId": "admin-branding_publish",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandVersionRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/branding/versions": {
+      "get": {
+        "tags": [
+          "admin-branding"
+        ],
+        "summary": "Published and archived versions, newest first",
+        "operationId": "admin-branding_list",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BrandVersionRead"
+                  },
+                  "type": "array",
+                  "title": "Response Admin-Branding List"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/branding/versions/{version_id}/restore": {
+      "post": {
+        "tags": [
+          "admin-branding"
+        ],
+        "summary": "Copy an earlier version into the draft",
+        "operationId": "admin-branding_restore",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Version Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandVersionRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/branding/reset": {
+      "post": {
+        "tags": [
+          "admin-branding"
+        ],
+        "summary": "Replace the draft with the default brand",
+        "operationId": "admin-branding_reset",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandVersionRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
     "schemas": {
+      "BrandAdminRead": {
+        "properties": {
+          "published": {
+            "$ref": "#/components/schemas/BrandVersionRead"
+          },
+          "draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BrandVersionRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "defaults": {
+            "$ref": "#/components/schemas/BrandData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "published",
+          "draft",
+          "defaults"
+        ],
+        "title": "BrandAdminRead"
+      },
+      "BrandColors": {
+        "properties": {
+          "navy_950": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Navy 950",
+            "default": "#061f33"
+          },
+          "navy_900": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Navy 900",
+            "default": "#0a2e4a"
+          },
+          "navy_700": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Navy 700",
+            "default": "#1d4a6e"
+          },
+          "sun_400": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Sun 400",
+            "default": "#ffd100"
+          },
+          "sun_500": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Sun 500",
+            "default": "#f2c200"
+          },
+          "aqua_100": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Aqua 100",
+            "default": "#d4f5f7"
+          },
+          "aqua_300": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Aqua 300",
+            "default": "#9be6ee"
+          },
+          "card": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Card",
+            "default": "#eef5fd"
+          },
+          "lavender": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Lavender",
+            "default": "#ede3fb"
+          },
+          "sage": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Sage",
+            "default": "#e5eed3"
+          },
+          "ink": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Ink",
+            "default": "#0a2e4a"
+          },
+          "muted": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Muted",
+            "default": "#4b6378"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "BrandColors",
+        "description": "One value per theme token in theme.css (`--color-navy-950` → `navy_950`)."
+      },
+      "BrandData": {
+        "properties": {
+          "store_name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 2,
+            "title": "Store Name",
+            "default": "Petshop"
+          },
+          "tagline": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Tagline",
+            "default": "Camilan dan perlengkapan terbaik untuk anjing dan kucing Anda."
+          },
+          "legal_name": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Legal Name",
+            "default": ""
+          },
+          "colors": {
+            "$ref": "#/components/schemas/BrandColors"
+          },
+          "font_display": {
+            "type": "string",
+            "enum": [
+              "fredoka",
+              "jost",
+              "nunito",
+              "quicksand",
+              "poppins",
+              "baloo-2",
+              "plus-jakarta-sans",
+              "inter"
+            ],
+            "title": "Font Display",
+            "default": "fredoka"
+          },
+          "font_body": {
+            "type": "string",
+            "enum": [
+              "fredoka",
+              "jost",
+              "nunito",
+              "quicksand",
+              "poppins",
+              "baloo-2",
+              "plus-jakarta-sans",
+              "inter"
+            ],
+            "title": "Font Body",
+            "default": "jost"
+          },
+          "radius": {
+            "type": "string",
+            "enum": [
+              "small",
+              "medium",
+              "large"
+            ],
+            "title": "Radius",
+            "default": "medium"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "BrandData",
+        "description": "The editable brand. Defaults match theme.css and seed the first version."
+      },
+      "BrandPublicRead": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Version"
+          },
+          "data": {
+            "$ref": "#/components/schemas/BrandData"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "data"
+        ],
+        "title": "BrandPublicRead",
+        "description": "What the storefront needs. `version` changes on every publish (ETag, favicon ?v=)."
+      },
+      "BrandVersionRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "archived"
+            ],
+            "title": "Status"
+          },
+          "data": {
+            "$ref": "#/components/schemas/BrandData"
+          },
+          "contrast": {
+            "items": {
+              "$ref": "#/components/schemas/ContrastCheck"
+            },
+            "type": "array",
+            "title": "Contrast"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "created_by_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By Email"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "published_by_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published By Email"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "data",
+          "contrast",
+          "created_at"
+        ],
+        "title": "BrandVersionRead"
+      },
+      "ContrastCheck": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "foreground": {
+            "type": "string",
+            "title": "Foreground"
+          },
+          "background": {
+            "type": "string",
+            "title": "Background"
+          },
+          "ratio": {
+            "type": "number",
+            "title": "Ratio"
+          },
+          "minimum": {
+            "type": "number",
+            "title": "Minimum"
+          },
+          "passes": {
+            "type": "boolean",
+            "title": "Passes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "foreground",
+          "background",
+          "ratio",
+          "minimum",
+          "passes"
+        ],
+        "title": "ContrastCheck",
+        "description": "One WCAG 2.2 AA text-contrast pair (N3)."
+      },
       "ErrorBody": {
         "properties": {
           "code": {

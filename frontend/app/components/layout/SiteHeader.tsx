@@ -14,14 +14,14 @@ const NAV = [
   { to: "/kontak", label: t.nav.contact },
 ] as const;
 
-export function SiteHeader() {
+export function SiteHeader({ storeName }: { storeName: string }) {
   const count = useGuestCart(selectGuestCartCount);
   const loggedIn = useSession((s) => s.status === "authenticated");
   return (
     <header className="sticky top-0 z-40 border-b border-navy-900/10 bg-white/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4">
         <Link to="/" className="font-display text-2xl font-bold text-navy-900">
-          {t.brand}
+          {storeName}
         </Link>
         <nav aria-label="Utama" className="hidden flex-1 md:block">
           <ul className="flex gap-6">

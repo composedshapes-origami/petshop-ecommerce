@@ -43,9 +43,9 @@ Only the items that are started, done or at risk go here. Everything else is "No
 
 | Check | Result |
 |---|---|
-| Backend tests (pytest) | 68 passed on local Postgres 17. Earlier: 42 on local Postgres **and** the TimescaleDB container (uuid7, health, error shape, auth/bootstrap). New: 26 security tests for D30 (exact-origin validation, production refuses `*`/HTTP/localhost origins and HTTP `APP_URL`, Origin check refuses missing, foreign, `null` and lookalike origins, CORS preflight allows only our origin and listed headers) |
+| Backend tests (pytest) | 88 passed on local Postgres 17: auth/bootstrap, D30 security (26), A17 branding (20: public read + ETag, permission checks, draft → publish, contrast refusal, CSS-injection refusal, history/restore/reset, one-draft rule). Earlier 42 also ran on the TimescaleDB container |
 | Backend lint / types | ruff clean, pyright strict 0 errors |
-| Frontend unit tests (Vitest) | 25 passed (formatRupiah, guest cart, session store, safeNext open-redirect cases) |
+| Frontend unit tests (Vitest) | 34 passed (formatRupiah, guest cart, session store, safeNext, brand normalisation/CSS/font faces, contrast) |
 | Frontend typecheck / lint / build | Clean |
 | Migration | On TimescaleDB 2.31.0 (compose `db`): upgrade head → downgrade base → upgrade head all clean, and `alembic check` finds no drift |
 | Live check (local, no Docker) | M0 items, plus the login flow in the browser:
@@ -78,6 +78,12 @@ Only the items that are started, done or at risk go here. Everything else is "No
 - **Product data.** If the client has no clean spreadsheet, entering the content will eat the timeline. Product entry isn't in the quote.
 
 ## Session log
+- **2026-11-04 (branding):** built A17 Store branding (D31) ahead of M5.
+  - **Backend:** `brand_versions` table (migration 0003, seeded with the theme.css defaults), public `GET /api/v1/brand` with ETag, and admin draft/publish/versions/restore/reset. WCAG AA contrast check on publish, strict hex and font allow-list. `require_permission(menu, action)` exists, superadmin-only until D26.
+  - **Frontend:** the root loader injects the published brand as CSS variables. Fonts are self-hosted from `@fontsource` (8 allow-listed), and Google Fonts was removed. Header, footer, titles and the manifest use the store name. New `/admin` shell (neutral theme) and `/admin/branding` with live preview, contrast panel and history. `?brand_preview=1` is the staff-only preview on the real shop.
+  - **Checks:** 88 backend tests (+20), 34 frontend (+9), migrations up/down clean, `alembic check` clean. Browser-verified on a local run (3001/8011): edit → contrast block → save → shop preview → publish → SSR shows the new brand → restore → publish back.
+  - **Not yet:** logo/favicon uploads (M2), brand in emails, activity log entries.
+  - **Iwan's Docker stack needs** `sudo docker compose up -d --build frontend`, because the image predates the font packages (it 500s until rebuilt). The db is already at 0003.
 
 - **2026-11-04 (security):** backend now enforces D30's CORS rules. `Settings` rejects inexact origins everywhere and, in production, any non-https or local origin or `APP_URL`. A new `OriginCheckMiddleware` returns `403 BAD_ORIGIN` for POST/PUT/PATCH/DELETE under `/api/` without an allowed `Origin` (webhooks will be exempted by path). CORS methods and headers narrowed to the D30 list, `max_age=600`. Still open from D30: `--forwarded-allow-ips` is `*` in `compose.prod.yaml`, the CSP and headers, the dev `https` profile, and the CI audits.
 - **2026-11-04:** wrote `CLAUDE.md`, `requirements.md`, `coding_style.md`, `decisions.md` and this file from the client brief, Iwan's stack list and 16 Petly screenshots (saved in `docs/design-references/`).

@@ -11,30 +11,46 @@ import {
 } from "react-router";
 
 import type { Route } from "./+types/root";
-import { SiteFooter } from "./components/layout/SiteFooter";
-import { SiteHeader } from "./components/layout/SiteHeader";
 import { NotFound } from "./components/layout/NotFound";
+import { BrandStyle } from "./components/brand/BrandStyle";
 import { refreshSession } from "./api/client";
+import { fetchPublishedBrand } from "./api/queries/brand";
+import { brandFontFiles, normalizeBrand } from "./lib/brand";
+import { usePublishedBrand } from "./lib/useBrand";
 import { useGuestCart } from "./stores/guestCart";
 import "./styles/theme.css";
 
-export const links: LinksFunction = () => [
-  { rel: "preconnect", href: "https://fonts.googleapis.com" },
-  { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-  {
-    rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Jost:wght@400;500;600&display=swap",
-  },
-];
+export const links: LinksFunction = () => [{ rel: "manifest", href: "/manifest.webmanifest" }];
+
+/**
+ * The published store brand (A17, D31), on every SSR request. If the API is
+ * down the page still renders, with the theme.css defaults (never a 500).
+ */
+export async function loader() {
+  const published = await fetchPublishedBrand();
+  return {
+    brand: normalizeBrand(published?.data),
+    brandVersion: published?.version ?? null,
+  };
+}
+
+// The brand changes rarely; a full page load picks up a new one (D29).
+export const shouldRevalidate = () => false;
 
 export function Layout({ children }: { children: ReactNode }) {
+  const { brand } = usePublishedBrand();
   return (
     <html lang="id">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="theme-color" content={brand.colors.navy_900} />
         <Meta />
+        {brandFontFiles(brand).map((href) => (
+          <link key={href} rel="preload" href={href} as="font" type="font/woff2" crossOrigin="" />
+        ))}
         <Links />
+        <BrandStyle brand={brand} />
       </head>
       <body className="min-h-dvh bg-white antialiased">
         {children}
@@ -59,15 +75,10 @@ export default function App() {
     void refreshSession();
   }, []);
 
+  // Storefront chrome lives in routes/shop-layout.tsx, the admin's in routes/admin/layout.tsx.
   return (
     <QueryClientProvider client={queryClient}>
-      <div className="flex min-h-dvh flex-col">
-        <SiteHeader />
-        <main className="flex-1">
-          <Outlet />
-        </main>
-        <SiteFooter />
-      </div>
+      <Outlet />
     </QueryClientProvider>
   );
 }

@@ -5,11 +5,13 @@ import type { Route } from "./+types/login";
 import { apiErrorCode, apiErrorDetails } from "~/api/client";
 import { useRequestLoginCode, useVerifyLoginCode } from "~/api/queries/auth";
 import { t } from "~/i18n/id";
+import { storeNameFrom } from "~/lib/meta";
 import { safeNext } from "~/lib/safeNext";
 import { useSession } from "~/stores/session";
 
-export function meta(_: Route.MetaArgs) {
-  return [{ title: `${t.auth.title} | ${t.brand}` }, { name: "robots", content: "noindex" }];
+export function meta({ matches }: Route.MetaArgs) {
+  const store = storeNameFrom(matches);
+  return [{ title: `${t.auth.title} | ${store}` }, { name: "robots", content: "noindex" }];
 }
 
 type Step = { kind: "email" } | { kind: "code"; email: string };

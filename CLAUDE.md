@@ -129,6 +129,8 @@ Whatever staff add or change in the admin appears in the Petshop shop. The admin
 
 ## Store branding (A17, D31)
 
+**Built (2026-11-04):** backend (`brand_versions`, `/api/v1/brand`, `/api/v1/admin/branding/*`), storefront theming (`root.tsx` loader → `<BrandStyle>`, self-hosted fonts in `app/lib/brandFonts.ts`, `/manifest.webmanifest`), and the `/admin/branding` page. **Not yet:** logo, footer logo, favicon and share image (they need the D18 image pipeline, M2), emails (M3/M4), and activity logging (D27, M5). Admin access is superadmin-only until the D26 tables land.
+
 The Petshop brand is **data, not code**. It's edited in `/admin/branding` and stored in the database, and the storefront reads it on every SSR request. `theme.css` keeps the defaults only, so the site still renders if the API is down. Not to be confused with **product brands** (R1, for example "Royal Canin"), which are a catalog field.
 
 ### What's editable
@@ -147,7 +149,7 @@ The Petshop brand is **data, not code**. It's edited in `/admin/branding` and st
 
 ### Flow in `/admin/branding`
 1. **Edit the draft.** The form shows a live preview panel (header, product card, button, footer) using the same CSS variables. Saving needs `update` on `branding` (D26).
-2. **Preview on the real shop.** "Lihat pratinjau" opens the storefront with `?brand_preview=<draft id>`. It only works for a logged-in staff member with `view` on `branding`. For everyone else the parameter is ignored. Preview responses are `Cache-Control: private, no-store`.
+2. **Preview on the real shop.** "Pratinjau di toko" saves, then opens the storefront with `?brand_preview=1`. The SSR HTML is always the published brand, so caches never hold a draft. In the browser, a logged-in staff member with `view` on `branding` gets the draft from the admin API, and it's layered on top as a second `<style>` with a "Pratinjau draf" banner. For everyone else the parameter does nothing.
 3. **Publish.** The draft becomes `published`, and the old published version becomes `archived`. The shop changes on the next page load (R22).
 4. **History.** Every published version is listed with who published it and when. "Pulihkan" copies an old version into a new draft, and it then goes through publish like any other.
 - Every save, publish and restore is in the activity log with before/after (D27).
