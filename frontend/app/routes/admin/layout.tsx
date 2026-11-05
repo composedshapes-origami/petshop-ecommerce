@@ -1,39 +1,60 @@
-import { useEffect } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { useEffect, useMemo } from "react";
+import { Link, Outlet, useLocation, useNavigate } from "react-router";
+import "usednd-menu/style.css";
 
 import type { Route } from "./+types/layout";
-import { useMe } from "~/api/queries/auth";
+import { adminKey, useAdminQuery } from "~/api/queries/admin/common";
+import { api } from "~/api/client";
+import { useLogout } from "~/api/queries/auth";
 import { useAdminBrand } from "~/api/queries/brand";
+import { adminSidebar, toMenuNodes } from "~/components/admin/menus";
+import { Toasts } from "~/components/admin/ui";
 import { NotFound } from "~/components/layout/NotFound";
-import { t } from "~/i18n/id";
+import { ta } from "~/i18n/admin";
+import { usePermissions } from "~/lib/admin/permissions";
 import { storeNameFrom } from "~/lib/meta";
 import { usePublishedBrand } from "~/lib/useBrand";
 import { useSession } from "~/stores/session";
+import "~/styles/admin-menu.css";
 
 export function meta({ matches }: Route.MetaArgs) {
   return [
-    { title: `${t.admin.title} | ${storeNameFrom(matches)}` },
+    { title: `${ta.admin} | ${storeNameFrom(matches)}` },
     { name: "robots", content: "noindex" },
   ];
 }
 
 /**
  * Admin shell (client-rendered, D2). Neutral theme: only the store name comes
- * from the brand, so a bad colour choice can't break the admin (D31).
- *
- * Until D25/D26 land in M5: only superadmins get in, and the sidebar is a plain
- * list. It becomes the usednd-menu sidebar (D19) then.
- * Customers see a 404, not a login prompt.
+ * from the brand (D31). Active staff and SUPERADMINs get in (D25); customers
+ * see a 404, not a login prompt. The sidebar is usednd-menu (D19), filtered by
+ * the API to what this user can List.
  */
 export default function AdminLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const status = useSession((s) => s.status);
-  const me = useMe();
+  const { me, isStaff, isSuper } = usePermissions();
+  const logout = useLogout();
   const { brand } = usePublishedBrand();
-  // After a publish the root loader's copy is stale until reload; the admin query isn't.
-  const admin = useAdminBrand(me.data?.is_superadmin === true);
+  const admin = useAdminBrand(
+    isSuper || (me.data?.permissions?.branding?.includes("view") ?? false),
+  );
   const storeName = admin.data?.published.data.store_name ?? brand.store_name;
+
+  const sidebar = useAdminQuery(
+    adminKey("sidebar"),
+    () => api.adminMenus.adminMenusSidebar(),
+    isStaff,
+  );
+  const tree = useMemo(() => toMenuNodes(sidebar.data?.nodes ?? []), [sidebar.data]);
+  const menu = adminSidebar.useMenu(tree, {
+    isExpanded: true,
+    onNavigate: (node, e) => {
+      e.preventDefault();
+      if (node.url) void navigate(node.url);
+    },
+  });
 
   useEffect(() => {
     if (status === "anonymous") {
@@ -43,41 +64,39 @@ export default function AdminLayout() {
   }, [status, navigate, location.pathname, location.search]);
 
   if (status !== "authenticated" || me.isPending) {
-    return <p className="font-admin p-8 text-zinc-500">{t.admin.loading}</p>;
+    return <p className="font-admin p-8 text-zinc-500">{ta.loading}</p>;
   }
-  if (!me.data?.is_superadmin) return <NotFound />;
+  if (!isStaff) return <NotFound />;
 
   return (
-    <div className="font-admin min-h-dvh bg-zinc-50 text-zinc-900">
-      <header className="flex h-14 items-center justify-between border-b border-zinc-200 bg-white px-4">
+    <div className="admin-shell font-admin min-h-dvh bg-zinc-50 text-zinc-900">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-zinc-200 bg-white px-4">
         <Link to="/admin" className="font-semibold">
-          {storeName} · {t.admin.title}
+          {storeName} · {ta.admin}
         </Link>
-        <a href="/" className="text-sm text-zinc-600 hover:text-zinc-900">
-          {t.admin.toStore}
-        </a>
+        <div className="flex items-center gap-4 text-sm">
+          <span className="hidden text-zinc-500 md:inline">{me.data?.email}</span>
+          <a href="/" className="text-zinc-600 hover:text-zinc-900">
+            {ta.backToStore}
+          </a>
+          <button
+            type="button"
+            className="text-zinc-600 hover:text-zinc-900"
+            onClick={() => logout.mutate(undefined, { onSettled: () => void navigate("/masuk") })}
+          >
+            {ta.logout}
+          </button>
+        </div>
       </header>
-      <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 md:flex-row">
-        <nav aria-label={t.admin.title} className="md:w-52 md:shrink-0">
-          <ul className="flex gap-2 md:flex-col">
-            <li>
-              <NavLink
-                to="/admin/branding"
-                className={({ isActive }) =>
-                  `block rounded-md px-3 py-2 text-sm font-medium ${
-                    isActive ? "bg-zinc-900 text-white" : "text-zinc-700 hover:bg-zinc-200"
-                  }`
-                }
-              >
-                {t.admin.nav.branding}
-              </NavLink>
-            </li>
-          </ul>
+      <div className="mx-auto flex max-w-[96rem] flex-col gap-6 px-4 py-6 lg:flex-row">
+        <nav className="admin-sidebar lg:w-60 lg:shrink-0">
+          <adminSidebar.Menu {...menu.props} aria-label={ta.admin} />
         </nav>
         <main className="min-w-0 flex-1">
           <Outlet />
         </main>
       </div>
+      <Toasts />
     </div>
   );
 }

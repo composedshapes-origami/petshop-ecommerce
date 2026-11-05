@@ -3,6 +3,7 @@
 FROM oven/bun:1.3 AS deps
 WORKDIR /app
 COPY package.json bun.lock ./
+COPY vendor ./vendor
 # Cap parallel downloads: Bun's default fan-out stalls through Docker's NAT on some networks.
 RUN bun install --frozen-lockfile --network-concurrency=16
 
@@ -22,6 +23,7 @@ FROM node:24-slim AS prod
 ENV NODE_ENV=production PORT=3000
 WORKDIR /app
 COPY package.json bun.lock ./
+COPY vendor ./vendor
 COPY --from=oven/bun:1.3 /usr/local/bin/bun /usr/local/bin/bun
 RUN bun install --frozen-lockfile --production --network-concurrency=16 && rm /usr/local/bin/bun
 COPY --from=build /app/build ./build

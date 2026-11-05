@@ -34,6 +34,8 @@ export function useVerifyLoginCode() {
     mutationFn: (input: { email: string; code: string }) => api.auth.authVerify(input),
     onSuccess: (data: TokenRead) => {
       signIn(data.access_token);
+      queryClient.removeQueries({ queryKey: ["admin"] });
+      queryClient.removeQueries({ queryKey: ["brand", "admin"] });
       queryClient.setQueryData<MeRead>(authKeys.me(), data.user);
     },
   });
@@ -46,7 +48,8 @@ export function useLogout() {
     mutationFn: () => api.auth.authLogout(),
     onSettled: () => {
       signOut();
-      queryClient.removeQueries({ queryKey: authKeys.all });
+      // Everything, not just auth: the next person on this browser must not see cached admin data.
+      queryClient.clear();
     },
   });
 }

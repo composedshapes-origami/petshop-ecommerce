@@ -40,6 +40,16 @@ bun run typecheck && bun run lint && bun run test && bun run build
 
 `bun run api:gen` dumps the OpenAPI schema with `python -m app.openapi_dump` and regenerates `frontend/app/api/generated/`. Commit both. CI fails if they're stale.
 
+## Demo data
+
+Checkout isn't built yet, so seed orders to see the admin with data (refuses to run in production, and does nothing if products exist):
+
+```bash
+cd backend && uv run python -m app.dev_seed
+```
+
+Log in at `/masuk?next=/admin` with `SUPERADMIN_EMAIL`. The code is in Mailpit. Without S3, set `STORAGE_BACKEND=local` and `S3_PUBLIC_URL=http://localhost:8000/media`.
+
 ## Production
 
 ```bash

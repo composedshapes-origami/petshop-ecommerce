@@ -7,7 +7,7 @@ Read these before writing code:
 | File | What it holds |
 |---|---|
 | `requirements.md` | Every page and feature, with IDs (P*, R*, A*, M*, V*, N*). **The spec.** |
-| `decisions.md` | Why the stack and architecture are what they are (D1–D32). Check it before changing anything structural. |
+| `decisions.md` | Why the stack and architecture are what they are (D1–D33). Check it before changing anything structural. |
 | `coding_style.md` | How code is written: layout, layers, naming, tests. |
 | `project_status.md` | What's done, what's next and what's blocked. **Update it at the end of every work session.** |
 | `docs/design-references/` | Screenshots of the Petly template, which is the visual reference only (D12). |
@@ -24,6 +24,7 @@ Read these before writing code:
 | Server state | **TanStack React Query** | All API data (D4) |
 | Client state | **Zustand** | Guest cart, guest wishlist, UI only. Never cache API data here (D4) |
 | Styling | **Tailwind CSS v4** + Radix primitives | Tokens in `app/styles/theme.css` (D13) |
+| Admin rich text | **TipTap** (`@tiptap/react`, StarterKit, Link) | One component, `components/admin/RichText.tsx`. The backend still sanitises with `nh3` (D30, D33) |
 | Admin charts | **D3.js** (`d3` modules: scales, shapes, axes, time) | React renders the SVG, D3 only does the maths. Admin only (D28) |
 | Admin menus + RBAC | **[usednd-menu](https://github.com/composedshapes-origami/usednd-menu)** (Iwan's library) | Menu Builder, Roles & Permissions table and admin sidebar. Vendored `.tgz`, see below (D19, D20) |
 | Backend | **FastAPI** + **Pydantic 2** + **SQLModel** + **SQLAlchemy 2 (async, asyncpg)** + **Alembic** | Python 3.14, uv (D15) |
@@ -59,7 +60,7 @@ Read these before writing code:
 
 ## Admin Dashboard (`/admin`, A1–A17)
 
-**Status (2026-11-04):** the backend API for A1–A16 is built and tested (`backend/app/api/v1/admin/`, one router per section, all wrapped by `admin_router()`). Only the A17 Store branding page exists in the frontend. Build the pages against the generated client (`api.admin<Section>.*`).
+**Status (2026-11-05):** A1–A17 are built, API and pages: `backend/app/api/v1/admin/` and `frontend/app/routes/admin/`. Every router uses `admin_router()`; every page is wrapped in `<Can>`, uses the kit in `app/components/admin/ui.tsx`, keeps filters in the URL with `useUrlFilters`, and has its strings in `app/i18n/admin.ts`. Not built yet: the `/admin/masuk` page and `scope: "admin"` on the code endpoints (staff log in at `/masuk?next=/admin` for now, D25), brand logo uploads in A17, and checkout, so orders exist only through `python -m app.dev_seed`.
 
 One client-rendered route tree (D2) under `app/routes/admin/`, with its own layout: the usednd-menu sidebar, a top bar and the page. A customer who opens `/admin` gets a 404, not a login prompt (only `/admin/masuk` is public). Each section has a **permission key**. The sidebar node's `url` is `/admin/<key>`, the backend router is `api/v1/admin/<key>.py`, and every route in it depends on `require_permission("<key>", "<action>")` (D20, D26).
 
@@ -232,7 +233,7 @@ How the matrix works:
 - **Changing the menu tree:** a node deleted in the Menu Builder (A13) cascades its `role_permissions`. A new node starts with no grants for anyone except `superadmin`.
 
 ### Installing it
-- The repo is private and not on npm, and the client must own every line of source (N8). So **vendor the packed build**: `frontend/vendor/usednd-menu-<version>.tgz`, with `"usednd-menu": "file:vendor/usednd-menu-<version>.tgz"` in `package.json`.
+- The repo is private and not on npm, and the client must own every line of source (N8). So **vendor the packed build**: `frontend/vendor/usednd-menu-<version>.tgz`, with `"usednd-menu": "./vendor/usednd-menu-<version>.tgz"` in `package.json`. Pack from `Work & Projects/Side Projects/useDnd-menu`; the other copy under `Documents/workspace` lacks the peer-range fix. The frontend Dockerfile copies `vendor/` before `bun install`.
 - To update it, run `bun run build && bun pm pack` in the library, replace the `.tgz`, bump the path and commit. **Re-pack before every update.** The old `0.1.0` tarball in the library folder is stale.
 - It needs `react` / `react-dom` `^19.0.0` as peers. The old exact `19.3.1` pin was loosened in usednd-menu D37, so pack a version that includes that fix.
 - Bugs in the library get fixed **in the library repo**, then re-vendored. Never patch files inside `node_modules` or the tarball.

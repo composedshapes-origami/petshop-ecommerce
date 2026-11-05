@@ -301,3 +301,8 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
   - One boundary per request means no service can commit half a change.
   - A function-scoped dependency runs before the response is sent and sees exceptions from the permission dependencies, so denials are logged without middleware or a second database connection.
 - **Consequence:** admin services must never `commit()`. Public and auth services keep owning their own transactions.
+
+### D33 · TipTap for admin rich text — Accepted, 2026-11-05
+- **Decision:** product descriptions, blog posts, FAQ answers and pages are edited with TipTap (`@tiptap/react`, StarterKit, Link) in one component, `components/admin/RichText.tsx`. It stores HTML. The backend sanitises it with `nh3` on save whatever the editor sends (D30).
+- **Why:** staff need bold, headings, lists and links without learning markup. `contentEditable` by hand relies on the deprecated `execCommand`. TipTap is MIT-licensed, and the client can maintain it (N8).
+- **Cost:** it adds to the admin bundle only, since admin routes are split from the storefront.

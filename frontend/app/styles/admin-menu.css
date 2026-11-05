@@ -1,0 +1,63 @@
+/* The admin never uses the store's display font (D31). */
+.admin-shell h1,
+.admin-shell h2,
+.admin-shell h3 {
+  font-family: var(--font-admin);
+  letter-spacing: 0;
+}
+
+/* usednd-menu themed to the admin's neutral palette (D19). Never fork the library CSS. */
+.admin-shell [data-udm-root] {
+  --udm-rail-width: 4.25rem;
+}
+.admin-shell .admin-sidebar [data-udm-root] {
+  border: 0;
+  background: transparent;
+}
+
+/* Rich text inside the admin editor (TipTap). */
+.prose-admin h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin: 0.75rem 0 0.25rem;
+}
+.prose-admin h3 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  margin: 0.75rem 0 0.25rem;
+}
+.prose-admin p {
+  margin: 0.35rem 0;
+}
+.prose-admin ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+.prose-admin ol {
+  list-style: decimal;
+  padding-left: 1.25rem;
+}
+.prose-admin blockquote {
+  border-left: 3px solid #d4d4d8;
+  padding-left: 0.75rem;
+  color: #52525b;
+}
+.prose-admin a {
+  text-decoration: underline;
+}
+
+/* Print only the packing slip. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #packing-slip,
+  #packing-slip * {
+    visibility: visible;
+  }
+  #packing-slip {
+    position: absolute;
+    inset: 0;
+    padding: 1.5rem;
+  }
+}

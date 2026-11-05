@@ -2,7 +2,7 @@
 
 **As of:** 2026-11-04.
 
-**In one line:** M0, the email-code login, store branding (A17) and the **backend API for the whole Admin Dashboard (A1–A16)** are built and tested. No admin pages exist yet except Store branding. The full Docker stack runs. CI passes on GitHub (private repo `composedshapes-origami/petshop-ecommerce`). The bid still hasn't been sent (proposal: `Work & Projects/Proposals/2026-11-04 - Petshop E-commerce Website.md`).
+**In one line:** M0, the email-code login, store branding (A17) and the **whole Admin Dashboard (A1–A17)** and **all its pages** are built and tested. Checkout and the public catalog aren't built yet. CI passes on GitHub (private repo `composedshapes-origami/petshop-ecommerce`). The bid still hasn't been sent (proposal: `Work & Projects/Proposals/2026-11-04 - Petshop E-commerce Website.md`).
 
 ## Blockers
 
@@ -14,8 +14,7 @@
 | SUPERADMIN email (open question 9) | Client | Production start (D22) |
 | Open questions 1–8 in `requirements.md` §12 | Client | Shipping origin, product import, design |
 | Midtrans and RajaOngkir sandbox accounts (in the client's name) | Client | M4 |
-| Dev SeaweedFS refuses `PutObject` (InternalError); creating the bucket works | Iwan: `sudo docker compose logs s3 --tail 80` | Real image uploads in Docker dev. The API and its tests are fine; they use the storage interface |
-| GitHub Actions runs fail at startup (likely billing or minutes) | Iwan: github.com/settings/billing | CI on GitHub. All checks pass locally |
+| Laptop disk is full (4 GB free of 461 GB), which made SeaweedFS refuse uploads | Iwan: free disk space, then recreate `s3` (compose now reserves only 256 MiB) | Real uploads in Docker dev. `STORAGE_BACKEND=local` works meanwhile |
 
 ## Milestones (12-week plan from the proposal)
 
@@ -40,21 +39,21 @@ Only the items that are started, done or at risk go here. Everything else is "No
 | R21 | Done | Bootstrap runs in the FastAPI lifespan |
 | P17 | Done | Single page, email → code |
 | P9 | Shell | Shows email and roles, plus logout. Profile and addresses come later |
-| A1 Products | API done | CRUD, variants, search (name/brand/SKU/tag), filters, sort, bulk activate, duplicate, soft delete, ordered images (max 8). No admin page yet |
-| A2 Categories | API done | 2 levels, slug, pet type, guarded delete |
-| A3 Inventory | API done | Quick edit (adjustment), restock, low stock, movement history. Row-locked, never below 0 |
-| A4 Orders | API done | Search/filters, R18 transitions (no staff `paid`), ship + resi, cancel (releases stock + voucher), refund (negative sales events, optional restock), packing slip. **Checkout (M4) not built**, so orders come only from test factories |
-| A5 Payments | API done | Read-only list, detail, notification log. The Midtrans webhook (M4) will fill it |
-| A6 Customers | API done | Spend, order count, last order, AOV, addresses, recent orders |
-| A7 Vouchers | API done | R14 rule engine (pure, unit-tested), CRUD, status filter, usage stats, used = no delete |
-| A8 / A9 Reports | API done | Continuous aggregates by WIB day (real-time), day/week/month, best sellers by qty/revenue |
-| A10 Excel export | API done | 9 exports, each needs its own `export` grant; rupiah numbers, WIB times, formula guard, 50k cap |
-| A11 Content | API done | Banners (scheduled), blog (sanitised, scheduled), FAQ, pages, store settings; public `/content/*` serves only live items |
-| A12 Dashboard | API done | Today/month revenue and orders, awaiting processing, pending, low stock, 30-day series |
-| A13 Menu Builder | API done | header/footer (needs `menus`), admin menu (SUPERADMIN only); public header/footer |
-| A14 Roles & Permissions | API done | Roles CRUD, 6 seeded permissions, per-role grants per menu node; any action implies List |
-| A15 Staff | API done | Add by email (email notice), roles, suspend (revokes sessions), remove; self and last-superadmin guards |
-| A16 Activity log | API done | Every admin request (allowed, denied, failed) logged; hypertable, 30-day compression, 18-month retention; SUPERADMIN-only, export |
+| A1 Products | Done (API + page) | CRUD, variants, search (name/brand/SKU/tag), filters, sort, bulk activate, duplicate, soft delete, ordered images (max 8) |
+| A2 Categories | Done (API + page) | 2 levels, slug, pet type, guarded delete |
+| A3 Inventory | Done (API + page) | Quick edit (adjustment), restock, low stock, movement history. Row-locked, never below 0 |
+| A4 Orders | Done (API + page) | Search/filters, R18 transitions (no staff `paid`), ship + resi, cancel (releases stock + voucher), refund (negative sales events, optional restock), packing slip. **Checkout (M4) not built**, so orders come only from `app.dev_seed` and test factories |
+| A5 Payments | Done (API + page) | Read-only list, detail, notification log. The Midtrans webhook (M4) will fill it |
+| A6 Customers | Done (API + page) | Spend, order count, last order, AOV, addresses, recent orders |
+| A7 Vouchers | Done (API + page) | R14 rule engine (pure, unit-tested), CRUD, status filter, usage stats, used = no delete |
+| A8 / A9 Reports | Done (API + page) | Continuous aggregates by WIB day (real-time), day/week/month, best sellers by qty/revenue |
+| A10 Excel export | Done (API + page) | 9 exports, each needs its own `export` grant; rupiah numbers, WIB times, formula guard, 50k cap |
+| A11 Content | Done (API + page) | Banners (scheduled), blog (sanitised, scheduled), FAQ, pages, store settings; public `/content/*` serves only live items |
+| A12 Dashboard | Done (API + page) | Today/month revenue and orders, awaiting processing, pending, low stock, 30-day series |
+| A13 Menu Builder | Done (API + page) | header/footer (needs `menus`), admin menu (SUPERADMIN only); public header/footer |
+| A14 Roles & Permissions | Done (API + page) | Roles CRUD, 6 seeded permissions, per-role grants per menu node; any action implies List |
+| A15 Staff | Done (API + page) | Add by email (email notice), roles, suspend (revokes sessions), remove; self and last-superadmin guards |
+| A16 Activity log | Done (API + page) | Every admin request (allowed, denied, failed) logged; hypertable, 30-day compression, 18-month retention; SUPERADMIN-only, export |
 | A17 Store branding | Done (API + page) | See D31 |
 
 ## Checks
@@ -63,7 +62,7 @@ Only the items that are started, done or at risk go here. Everything else is "No
 |---|---|
 | Backend tests (pytest) | **160 passed** on local Postgres 17 **and** on the TimescaleDB 2.31 container. Covers auth, D30 security, branding, RBAC/activity log (16), catalog incl. concurrent restocks (9), vouchers incl. every R14 rule (17), orders/payments/customers (10), reports + WIB buckets + refunds + Excel files (7), media/content incl. SVG/GIF/fake-JPEG/EXIF (13) |
 | Backend lint / types | ruff clean (incl. S608), pyright strict 0 errors |
-| Frontend unit tests (Vitest) | 34 passed (formatRupiah, guest cart, session store, safeNext, brand normalisation/CSS/font faces, contrast) |
+| Frontend unit tests (Vitest) | 41 passed (formatRupiah, guest cart, session store, safeNext, brand, contrast, admin filters, WIB dates, menu node conversion). No tests for the admin page components yet; they were checked by hand in the browser (below) |
 | Frontend typecheck / lint / build | Clean |
 | Migration | 0001–0009 on TimescaleDB 2.31 (Docker `db`) and plain Postgres 17: each new revision upgraded, downgraded and upgraded again, and `alembic check` finds no drift. Hypertables: `admin_activity_log`, `sales_events`. Continuous aggregates: `sales_daily`, `sales_by_variant_daily` (real-time, checked with a live row) |
 | Live check (local, no Docker) | M0 items, plus the login flow in the browser:
@@ -96,6 +95,13 @@ Only the items that are started, done or at risk go here. Everything else is "No
 - **Product data.** If the client has no clean spreadsheet, entering the content will eat the timeline. Product entry isn't in the quote.
 
 ## Session log
+- **2026-11-05 (admin frontend):** built the pages for A1–A16 on the admin API.
+  - **Foundation:** usednd-menu vendored (sidebar, Menu Builder, access matrix), staff gate, `<Can>`, UI kit, URL filters, TipTap editor (D33), D3 charts (D28), Excel download.
+  - **Browser-checked on a local run (3001/8011, plain Postgres, local storage):** all pages load with seeded data. Role + matrix (Update implies List) → add staff (email sent) → log in as that staff (sidebar and pages limited, no Export). Product with upload, inventory restock + history, Excel download, order paid → packing → shipped, cancel (stock back), refund (dashboard goes down), voucher with WIB dates, blog with typed rich text reaching the public API, FAQ, page, settings, banner, Menu Builder autosave reaching the public menu. Phone width: no page-level side scroll.
+  - **Not browser-checked:** drag-to-reorder (images and menu tree), variant edit dialog, the print view of the packing slip, Docker (dev runs only locally until Iwan rebuilds), TimescaleDB for this frontend pass.
+  - **Bugs found and fixed:** admin data stayed cached after logout (a next user could see it), no logout button in the admin, raw English validation errors, usednd-menu icon names (migration 0010), Dockerfile missing `vendor/`, SeaweedFS's free-space reserve on a full disk.
+  - **Added:** `python -m app.dev_seed`, `STORAGE_BACKEND=local` (dev only, production refuses it).
+  - **Still to do:** `/admin/masuk` with `scope: "admin"` (D25), brand logos in A17, CSP (D30), the `petshop_app` DB role (D27). usednd-menu's own labels ("Add New", "Reorder") are English; the library has no i18n option yet.
 - **2026-11-04 (admin API):** built the FastAPI backend for every Admin Dashboard section, in 6 tested commits:
   1. RBAC (menus, permissions, roles, staff, activity log, `AuditDep` unit of work).
   2. Catalog.
