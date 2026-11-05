@@ -14,6 +14,9 @@ SUPERADMIN_ROLE = "superadmin"
 # D25: `none` = customer only; `active` = may use the Admin Dashboard; `suspended` = blocked.
 StaffStatus = Literal["none", "active", "suspended"]
 
+# D25: `shop` codes and sessions never open the admin; `admin` ones come from /admin/masuk.
+LoginScope = Literal["shop", "admin"]
+
 
 def _tz() -> DateTime:
     return DateTime(timezone=True)
@@ -67,6 +70,7 @@ class LoginCode(IdMixin, table=True):
     )
 
     email: str = Field(max_length=320)
+    scope: str = Field(default="shop", max_length=8, sa_column_kwargs={"server_default": "shop"})
     code_hash: str = Field(max_length=64)
     expires_at: datetime = Field(sa_type=_tz())  # pyright: ignore[reportArgumentType]
     attempts: int = 0
@@ -86,6 +90,7 @@ class RefreshToken(IdMixin, table=True):
         )
     )
     family_id: uuid.UUID = Field(index=True)
+    scope: str = Field(default="shop", max_length=8, sa_column_kwargs={"server_default": "shop"})
     token_hash: str = Field(sa_column=Column(String(64), unique=True, nullable=False))
     expires_at: datetime = Field(sa_type=_tz())  # pyright: ignore[reportArgumentType]
     revoked_at: datetime | None = Field(default=None, sa_type=_tz())  # pyright: ignore[reportArgumentType]

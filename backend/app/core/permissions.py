@@ -20,7 +20,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.admin_sections import RBAC_SECTIONS, SUPERADMIN_SECTIONS
 from app.core.audit import AuditDep
-from app.core.auth import CurrentUser
+from app.core.auth import CurrentUser, TokenScope
 from app.core.db import SessionDep
 from app.core.errors import AppError
 from app.models.auth import SUPERADMIN_ROLE, User, UserRole
@@ -34,9 +34,16 @@ def _not_found() -> AppError:
     return AppError("NOT_FOUND", "Halaman tidak ditemukan.", 404)
 
 
-async def require_admin(session: SessionDep, user: CurrentUser, audit: AuditDep) -> User:
+async def require_admin(
+    session: SessionDep, user: CurrentUser, audit: AuditDep, scope: TokenScope
+) -> User:
     roles = await role_names(session, user.id)
     audit.set_user(user, roles)
+    if SUPERADMIN_ROLE not in roles and user.staff_status == "none":
+        raise _not_found()
+    if scope != "admin":
+        # Staff who logged in on the shop's /masuk: the admin needs its own login (D25).
+        raise AppError("ADMIN_LOGIN_REQUIRED", "Silakan masuk di halaman admin.", 403)
     if SUPERADMIN_ROLE in roles:
         return user
     if user.staff_status == "suspended":

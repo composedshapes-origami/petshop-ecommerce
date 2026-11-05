@@ -9,11 +9,18 @@ export type SuperSection = "users" | "roles" | "activity";
  */
 export function usePermissions() {
   const me = useMe();
-  const isSuper = me.data?.is_superadmin === true;
+  // Only a session from /admin/masuk opens the admin (D25).
+  const adminSession = me.data?.admin_session === true;
+  const isSuper = adminSession && me.data?.is_superadmin === true;
   const perms = me.data?.permissions ?? {};
   const can = (section: string, action: Action = "list"): boolean =>
     isSuper || (perms[section]?.includes(action) ?? false);
   const isStaff =
-    isSuper || (me.data?.staff_status === "active" && (me.data?.roles.length ?? 0) > 0);
-  return { me, can, isSuper, isStaff, ready: me.isSuccess };
+    isSuper ||
+    (adminSession && me.data?.staff_status === "active" && (me.data?.roles.length ?? 0) > 0);
+  /** Staff who are logged in on the shop: send them to /admin/masuk, not a 404. */
+  const needsAdminLogin =
+    !adminSession &&
+    (me.data?.is_superadmin === true || (me.data?.staff_status ?? "none") !== "none");
+  return { me, can, isSuper, isStaff, needsAdminLogin, ready: me.isSuccess };
 }

@@ -17,4 +17,9 @@ describe("safeNext (no open redirects)", () => {
   ])("%s → %s", (input, expected) => {
     expect(safeNext(input)).toBe(expected);
   });
+
+  it("never returns to the admin login page", () => {
+    expect(safeNext("/admin/masuk?next=/admin", "/admin")).toBe("/admin");
+    expect(safeNext("/admin/orders?status=paid", "/admin")).toBe("/admin/orders?status=paid");
+  });
 });

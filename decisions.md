@@ -232,6 +232,7 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
   - Managing staff is a hard-coded SUPERADMIN check, not an RBAC grant, so no role can tick itself into it.
   - Same `202` for every email keeps the D21 "no account probing" rule.
 - **Considered and dropped (same day):** a public `/admin/daftar` request form with SUPERADMIN approve/reject. Iwan chose direct adding as safer.
+- **Sessions are scoped too (built 2026-11-05):** codes and sessions carry `shop` or `admin`. Only an `admin` session from `/admin/masuk` opens the admin. This means a stolen or left-open shop session on a staff member's phone can't reach admin data.
 - **Unchanged from D22:** this is how D22 described adding staff. D25 adds `staff_status`, suspension and the admin-only code rule.
 
 ### D26 · RBAC is (menu node × action), with Roles and Permissions as their own tables — Accepted, 2026-11-04

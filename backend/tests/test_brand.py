@@ -58,7 +58,7 @@ async def superadmin_headers(session: AsyncSession) -> dict[str, str]:
     await seed_rbac(session)
     owner = await ensure_superadmin(session, Settings(app_env="test", superadmin_email=OWNER))  # pyright: ignore[reportCallIssue]
     assert owner is not None
-    return {"Authorization": f"Bearer {create_access_token(owner.id)}"}
+    return {"Authorization": f"Bearer {create_access_token(owner.id, scope='admin')}"}
 
 
 async def customer_headers(session: AsyncSession) -> dict[str, str]:

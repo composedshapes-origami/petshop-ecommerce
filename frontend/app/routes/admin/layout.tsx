@@ -34,7 +34,7 @@ export default function AdminLayout() {
   const navigate = useNavigate();
   const location = useLocation();
   const status = useSession((s) => s.status);
-  const { me, isStaff, isSuper } = usePermissions();
+  const { me, isStaff, isSuper, needsAdminLogin } = usePermissions();
   const logout = useLogout();
   const { brand } = usePublishedBrand();
   const admin = useAdminBrand(
@@ -57,13 +57,13 @@ export default function AdminLayout() {
   });
 
   useEffect(() => {
-    if (status === "anonymous") {
+    if (status === "anonymous" || needsAdminLogin) {
       const next = encodeURIComponent(location.pathname + location.search);
-      void navigate(`/masuk?next=${next}`, { replace: true });
+      void navigate(`/admin/masuk?next=${next}`, { replace: true });
     }
-  }, [status, navigate, location.pathname, location.search]);
+  }, [status, needsAdminLogin, navigate, location.pathname, location.search]);
 
-  if (status !== "authenticated" || me.isPending) {
+  if (status !== "authenticated" || me.isPending || needsAdminLogin) {
     return <p className="font-admin p-8 text-zinc-500">{ta.loading}</p>;
   }
   if (!isStaff) return <NotFound />;
@@ -82,7 +82,9 @@ export default function AdminLayout() {
           <button
             type="button"
             className="text-zinc-600 hover:text-zinc-900"
-            onClick={() => logout.mutate(undefined, { onSettled: () => void navigate("/masuk") })}
+            onClick={() =>
+              logout.mutate(undefined, { onSettled: () => void navigate("/admin/masuk") })
+            }
           >
             {ta.logout}
           </button>

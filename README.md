@@ -48,7 +48,7 @@ Checkout isn't built yet, so seed orders to see the admin with data (refuses to 
 cd backend && uv run python -m app.dev_seed
 ```
 
-Log in at `/masuk?next=/admin` with `SUPERADMIN_EMAIL`. The code is in Mailpit. Without S3, set `STORAGE_BACKEND=local` and `S3_PUBLIC_URL=http://localhost:8000/media`.
+Log in at `/admin/masuk` with `SUPERADMIN_EMAIL`. The code is in Mailpit. Without S3, set `STORAGE_BACKEND=local` and `S3_PUBLIC_URL=http://localhost:8000/media`.
 
 ## Production
 

@@ -11,6 +11,8 @@ export default [
     route("*", "routes/not-found.tsx"),
   ]),
   // Admin (client-rendered, D2). Its own layout and neutral theme (D31).
+  // Outside the admin layout, which sends logged-out staff here (D25).
+  route("admin/masuk", "routes/admin/login.tsx"),
   ...prefix("admin", [
     layout("routes/admin/layout.tsx", [
       index("routes/admin/home.tsx"),

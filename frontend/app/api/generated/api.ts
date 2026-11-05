@@ -881,6 +881,11 @@ export interface LoginCodeRequest {
    * @format email
    */
   email: string;
+  /**
+   * Scope
+   * @default "shop"
+   */
+  scope?: "shop" | "admin";
 }
 
 /** LoginCodeSent */
@@ -908,6 +913,11 @@ export interface LoginVerifyRequest {
    * @pattern ^\d{6}$
    */
   code: string;
+  /**
+   * Scope
+   * @default "shop"
+   */
+  scope?: "shop" | "admin";
 }
 
 /** MeRead */
@@ -932,6 +942,11 @@ export interface MeRead {
    * @default "none"
    */
   staff_status?: string;
+  /**
+   * Admin Session
+   * @default false
+   */
+  admin_session?: boolean;
   /** Permissions */
   permissions?: Record<string, string[]>;
   /** Admin Node Ids */

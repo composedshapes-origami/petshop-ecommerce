@@ -67,8 +67,9 @@ async def seed_rbac(session: AsyncSession) -> None:
     await session.commit()
 
 
-def bearer(user: User) -> dict[str, str]:
-    return {"Authorization": f"Bearer {create_access_token(user.id)}"}
+def bearer(user: User, scope: str = "admin") -> dict[str, str]:
+    """An admin-scope session by default: most callers test admin routes (D25)."""
+    return {"Authorization": f"Bearer {create_access_token(user.id, scope=scope)}"}
 
 
 async def superadmin(session: AsyncSession) -> User:

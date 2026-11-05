@@ -204,7 +204,7 @@ async def test_add_staff_by_email(
     assert r.json()["id"] == str(shopper.id)  # the customer account is reused
     assert r.json()["staff_status"] == "active"
     assert mailbox.sent[-1].to == "budi@example.com"
-    assert "/masuk?next=/admin" in mailbox.sent[-1].text
+    assert "/admin/masuk" in mailbox.sent[-1].text
 
     again = await client.post(
         "/api/v1/admin/users",

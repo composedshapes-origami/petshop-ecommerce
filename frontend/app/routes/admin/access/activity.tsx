@@ -25,7 +25,19 @@ import { clean, useUrlFilters } from "~/lib/admin/filters";
 import { addDays, fmtDateTime, wibDayStartUtc } from "~/lib/admin/format";
 
 const DEFAULTS = { page: 1, user_id: "", action: "", menu_key: "", granted: "", from: "", to: "" };
-const ACTIONS = ["list", "view", "create", "update", "delete", "export"];
+const ACTIONS = [
+  "list",
+  "view",
+  "create",
+  "update",
+  "delete",
+  "export",
+  "login_code",
+  "login",
+  "login_failed",
+  "logout",
+  "token_reuse",
+];
 const MENUS = [
   "dashboard",
   "products",

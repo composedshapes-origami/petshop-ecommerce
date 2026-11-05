@@ -60,7 +60,7 @@ Read these before writing code:
 
 ## Admin Dashboard (`/admin`, A1–A17)
 
-**Status (2026-11-05):** A1–A17 are built, API and pages: `backend/app/api/v1/admin/` and `frontend/app/routes/admin/`. Every router uses `admin_router()`; every page is wrapped in `<Can>`, uses the kit in `app/components/admin/ui.tsx`, keeps filters in the URL with `useUrlFilters`, and has its strings in `app/i18n/admin.ts`. Not built yet: the `/admin/masuk` page and `scope: "admin"` on the code endpoints (staff log in at `/masuk?next=/admin` for now, D25), brand logo uploads in A17, and checkout, so orders exist only through `python -m app.dev_seed`.
+**Status (2026-11-05):** A1–A17 are built, API and pages: `backend/app/api/v1/admin/` and `frontend/app/routes/admin/`. Every router uses `admin_router()`; every page is wrapped in `<Can>`, uses the kit in `app/components/admin/ui.tsx`, keeps filters in the URL with `useUrlFilters`, and has its strings in `app/i18n/admin.ts`. Not built yet: brand logo uploads in A17, and checkout, so orders exist only through `python -m app.dev_seed`.
 
 One client-rendered route tree (D2) under `app/routes/admin/`, with its own layout: the usednd-menu sidebar, a top bar and the page. A customer who opens `/admin` gets a 404, not a login prompt (only `/admin/masuk` is public). Each section has a **permission key**. The sidebar node's `url` is `/admin/<key>`, the backend router is `api/v1/admin/<key>.py`, and every route in it depends on `require_permission("<key>", "<action>")` (D20, D26).
 
@@ -204,6 +204,9 @@ Nobody registers for the Admin Dashboard. **The SUPERADMIN adds each staff membe
    - **Step 1, email:** the staff member enters the email the SUPERADMIN registered for them. `POST /api/v1/auth/code` with `scope: "admin"` sends a 6-digit code to that email, **only if it belongs to `active` staff** with at least one role. Everyone else (suspended, customers, unknown emails) gets the same `202` and the same "Kode dikirim" screen, but no email, so the form can't be used to probe accounts.
    - **Step 2, code:** they type the 6-digit code from the email. `POST /api/v1/auth/verify` with `scope: "admin"` checks it (same 10-minute, single-use, 5-tries rules as below), re-checks that the user is still active staff, issues the D17 tokens and redirects to `/admin` (or the `next` admin page).
    - An admin-scope verify **never creates a user.** Only the SUPERADMIN creates staff. Codes requested with `scope: "admin"` can't be used on the storefront's `/masuk`, and the other way round.
+   - **The session has a scope too:** `scp` in the access token and `refresh_tokens.scope`, kept on refresh. Only an `admin` session opens the admin. Staff logged in on the shop get `403 ADMIN_LOGIN_REQUIRED` from the API and are sent to `/admin/masuk` by the layout; customers get a 404.
+   - **The form can't reveal who is staff.** Ineligible emails still store a code row that nobody ever receives, so the resend wait and hourly limits behave the same. Admin emails go out in a background task after the response, so timing and SMTP errors say nothing either. A send failure is only logged.
+   - Admin login events go to the activity log (D27): `login_code`, `login`, `login_failed`, `logout`, `token_reuse`. `granted=false` on `login_code` marks an email that isn't staff.
 4. **Every admin request re-checks the status.** `require_admin()` runs before `require_permission`, so a suspension works on the next request, not when the token expires. Suspending also revokes the user's refresh tokens.
 
 Rules:

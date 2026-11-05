@@ -36,12 +36,15 @@ def login_code_matches(email: str, code: str, stored_hash: str) -> bool:
     return hmac.compare_digest(hash_login_code(email, code), stored_hash)
 
 
-def create_access_token(user_id: uuid.UUID, now: datetime | None = None) -> str:
+def create_access_token(
+    user_id: uuid.UUID, now: datetime | None = None, scope: str = "shop"
+) -> str:
     settings = get_settings()
     issued = now or datetime.now(UTC)
     payload: dict[str, Any] = {
         "sub": str(user_id),
         "typ": "access",
+        "scp": scope,
         "iat": issued,
         "exp": issued + timedelta(minutes=settings.access_token_minutes),
     }
@@ -60,6 +63,15 @@ def decode_access_token(token: str) -> uuid.UUID | None:
         return uuid.UUID(str(payload["sub"]))
     except KeyError, ValueError:
         return None
+
+
+def access_token_scope(token: str) -> str | None:
+    """The session scope of a valid token (D25). Tokens without one count as `shop`."""
+    try:
+        payload = jwt.decode(token, get_settings().jwt_secret, algorithms=[_ALGORITHM])
+    except jwt.PyJWTError:
+        return None
+    return "admin" if payload.get("scp") == "admin" else "shop"
 
 
 def new_refresh_token() -> tuple[str, str]:

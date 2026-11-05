@@ -31,6 +31,10 @@ export const ta = {
   noAccess: "Anda tidak punya akses ke halaman ini.",
   backToStore: "Lihat toko",
   logout: "Keluar",
+  loginTitle: "Masuk Admin",
+  loginLead:
+    "Masukkan email yang didaftarkan SUPERADMIN. Jika terdaftar, kami kirim kode 6 angka ke email itu.",
+  loginNoEmail: "Belum menerima email? Pastikan alamatnya sudah didaftarkan oleh SUPERADMIN.",
   admin: "Admin",
   error: "Terjadi kesalahan. Coba lagi.",
   invalidField: (field: string) => `Isian "${field}" tidak valid. Periksa lagi.`,

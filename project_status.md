@@ -60,7 +60,7 @@ Only the items that are started, done or at risk go here. Everything else is "No
 
 | Check | Result |
 |---|---|
-| Backend tests (pytest) | **160 passed** on local Postgres 17 **and** on the TimescaleDB 2.31 container. Covers auth, D30 security, branding, RBAC/activity log (16), catalog incl. concurrent restocks (9), vouchers incl. every R14 rule (17), orders/payments/customers (10), reports + WIB buckets + refunds + Excel files (7), media/content incl. SVG/GIF/fake-JPEG/EXIF (13) |
+| Backend tests (pytest) | **169 passed** on local Postgres 17; the last run on the TimescaleDB 2.31 container was 160, before the login work (CI runs it on every push). Covers auth, D30 security, branding, RBAC/activity log (16), catalog incl. concurrent restocks (9), vouchers incl. every R14 rule (17), orders/payments/customers (10), reports + WIB buckets + refunds + Excel files (7), media/content incl. SVG/GIF/fake-JPEG/EXIF (13) |
 | Backend lint / types | ruff clean (incl. S608), pyright strict 0 errors |
 | Frontend unit tests (Vitest) | 41 passed (formatRupiah, guest cart, session store, safeNext, brand, contrast, admin filters, WIB dates, menu node conversion). No tests for the admin page components yet; they were checked by hand in the browser (below) |
 | Frontend typecheck / lint / build | Clean |
@@ -95,13 +95,14 @@ Only the items that are started, done or at risk go here. Everything else is "No
 - **Product data.** If the client has no clean spreadsheet, entering the content will eat the timeline. Product entry isn't in the quote.
 
 ## Session log
+- **2026-11-05 (admin login):** built `/admin/masuk` (D25). Codes and sessions are scoped `shop` or `admin` (migration 0011), so a shop login never opens the admin and codes can't be swapped. Non-staff emails get the same answer, same limits and no email. Admin login events are in the activity log (D27). Everyone must log in again at `/admin/masuk` after this deploy. Backend tests: 169 (+9). Browser-checked: redirect keeps `next`, unregistered email gets no email and the same wrong-code message, SUPERADMIN lands on the requested page, the session survives reload, the log shows the attempts.
 - **2026-11-05 (admin frontend):** built the pages for A1–A16 on the admin API.
   - **Foundation:** usednd-menu vendored (sidebar, Menu Builder, access matrix), staff gate, `<Can>`, UI kit, URL filters, TipTap editor (D33), D3 charts (D28), Excel download.
   - **Browser-checked on a local run (3001/8011, plain Postgres, local storage):** all pages load with seeded data. Role + matrix (Update implies List) → add staff (email sent) → log in as that staff (sidebar and pages limited, no Export). Product with upload, inventory restock + history, Excel download, order paid → packing → shipped, cancel (stock back), refund (dashboard goes down), voucher with WIB dates, blog with typed rich text reaching the public API, FAQ, page, settings, banner, Menu Builder autosave reaching the public menu. Phone width: no page-level side scroll.
   - **Not browser-checked:** drag-to-reorder (images and menu tree), variant edit dialog, the print view of the packing slip, Docker (dev runs only locally until Iwan rebuilds), TimescaleDB for this frontend pass.
   - **Bugs found and fixed:** admin data stayed cached after logout (a next user could see it), no logout button in the admin, raw English validation errors, usednd-menu icon names (migration 0010), Dockerfile missing `vendor/`, SeaweedFS's free-space reserve on a full disk.
   - **Added:** `python -m app.dev_seed`, `STORAGE_BACKEND=local` (dev only, production refuses it).
-  - **Still to do:** `/admin/masuk` with `scope: "admin"` (D25), brand logos in A17, CSP (D30), the `petshop_app` DB role (D27). usednd-menu's own labels ("Add New", "Reorder") are English; the library has no i18n option yet.
+  - **Still to do:** brand logos in A17, CSP (D30), the `petshop_app` DB role (D27). usednd-menu's own labels ("Add New", "Reorder") are English; the library has no i18n option yet.
 - **2026-11-04 (admin API):** built the FastAPI backend for every Admin Dashboard section, in 6 tested commits:
   1. RBAC (menus, permissions, roles, staff, activity log, `AuditDep` unit of work).
   2. Catalog.

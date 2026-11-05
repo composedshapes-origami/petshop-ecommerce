@@ -3,9 +3,13 @@ from typing import Literal
 
 from pydantic import BaseModel, EmailStr, Field
 
+from app.models.auth import LoginScope
+
 
 class LoginCodeRequest(BaseModel):
     email: EmailStr
+    scope: LoginScope = "shop"
+    """`admin` is sent by /admin/masuk: only active staff get a code (D25)."""
 
 
 class LoginCodeSent(BaseModel):
@@ -19,6 +23,7 @@ class LoginCodeSent(BaseModel):
 class LoginVerifyRequest(BaseModel):
     email: EmailStr
     code: str = Field(pattern=r"^\d{6}$")
+    scope: LoginScope = "shop"
 
 
 class MeRead(BaseModel):
@@ -29,6 +34,8 @@ class MeRead(BaseModel):
     roles: list[str]
     is_superadmin: bool
     staff_status: str = "none"
+    admin_session: bool = False
+    """True when this session came from /admin/masuk. Only then does the admin open (D25)."""
     permissions: dict[str, list[str]] = Field(default_factory=lambda: {})
     """`{ section: [actions] }` for showing/hiding admin controls. The API re-checks (D26)."""
     admin_node_ids: list[uuid.UUID] = Field(default_factory=lambda: [])

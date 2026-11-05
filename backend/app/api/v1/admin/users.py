@@ -51,7 +51,7 @@ async def create(
     audit.record("staff", user.id, after=_snapshot(read), email=user.email, new_user=created)
     published = await brand_service.get_published(session)
     store = str(published.data.get("store_name", "Petshop"))
-    login_url = f"{get_settings().app_url.rstrip('/')}/masuk?next=/admin"
+    login_url = f"{get_settings().app_url.rstrip('/')}/admin/masuk"
     try:
         await mailer.send(staff_added_email(user.email, user.name or user.email, store, login_url))
     except OSError:

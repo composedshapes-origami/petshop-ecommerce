@@ -12478,6 +12478,15 @@
             "type": "string",
             "format": "email",
             "title": "Email"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "shop",
+              "admin"
+            ],
+            "title": "Scope",
+            "default": "shop"
           }
         },
         "type": "object",
@@ -12521,6 +12530,15 @@
             "type": "string",
             "pattern": "^\\d{6}$",
             "title": "Code"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "shop",
+              "admin"
+            ],
+            "title": "Scope",
+            "default": "shop"
           }
         },
         "type": "object",
@@ -12578,6 +12596,11 @@
             "type": "string",
             "title": "Staff Status",
             "default": "none"
+          },
+          "admin_session": {
+            "type": "boolean",
+            "title": "Admin Session",
+            "default": false
           },
           "permissions": {
             "additionalProperties": {

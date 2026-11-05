@@ -21,17 +21,21 @@ export function useMe() {
   });
 }
 
-export function useRequestLoginCode() {
+/** `admin` is sent only by /admin/masuk (D25). */
+export type LoginScope = "shop" | "admin";
+
+export function useRequestLoginCode(scope: LoginScope = "shop") {
   return useMutation({
-    mutationFn: (email: string) => api.auth.authRequestCode({ email }),
+    mutationFn: (email: string) => api.auth.authRequestCode({ email, scope }),
   });
 }
 
-export function useVerifyLoginCode() {
+export function useVerifyLoginCode(scope: LoginScope = "shop") {
   const queryClient = useQueryClient();
   const signIn = useSession((s) => s.signIn);
   return useMutation({
-    mutationFn: (input: { email: string; code: string }) => api.auth.authVerify(input),
+    mutationFn: (input: { email: string; code: string }) =>
+      api.auth.authVerify({ ...input, scope }),
     onSuccess: (data: TokenRead) => {
       signIn(data.access_token);
       queryClient.removeQueries({ queryKey: ["admin"] });

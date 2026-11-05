@@ -89,7 +89,7 @@ function StaffList() {
     <>
       <PageHeader
         title="Staf"
-        lead="Tambahkan staf dengan email mereka. Mereka masuk di /masuk dengan kode 6 angka, tanpa kata sandi."
+        lead="Tambahkan staf dengan email mereka. Mereka masuk di /admin/masuk dengan kode 6 angka, tanpa kata sandi."
         actions={
           <Button variant="primary" onClick={() => open()}>
             Tambah staf
