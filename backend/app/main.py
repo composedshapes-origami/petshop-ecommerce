@@ -70,6 +70,14 @@ def create_app() -> FastAPI:
         max_age=600,
     )
     install_error_handlers(app)
+    if settings.storage_backend == "local":
+        # Dev-only image hosting (D18). WebP files written by LocalStorage.
+        from pathlib import Path
+
+        from fastapi.staticfiles import StaticFiles
+
+        Path(settings.media_dir).mkdir(parents=True, exist_ok=True)
+        app.mount("/media", StaticFiles(directory=settings.media_dir), name="media")
     app.include_router(system.router, prefix=API_PREFIX)
     app.include_router(auth.router, prefix=API_PREFIX)
     app.include_router(brand.router, prefix=API_PREFIX)

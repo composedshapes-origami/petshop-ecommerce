@@ -7,3 +7,4 @@ __pycache__/
 .ruff_cache/
 frontend/build/
 frontend/.react-router/
+backend/var/

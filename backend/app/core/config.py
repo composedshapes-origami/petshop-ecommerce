@@ -48,6 +48,9 @@ class Settings(BaseSettings):
     mail_from: str = "Petshop <no-reply@localhost>"
 
     # Images (D18): S3-compatible bucket. SeaweedFS in dev, R2 or similar in prod.
+    # `local` writes files under MEDIA_DIR and serves them at /media (dev only).
+    storage_backend: Literal["s3", "local"] = "s3"
+    media_dir: str = "var/media"
     s3_endpoint: str | None = "http://localhost:8333"
     s3_bucket: str = "petshop"
     s3_access_key: str = "petshop"
@@ -95,6 +98,8 @@ class Settings(BaseSettings):
                 "production needs these set (secrets: 32+ random chars): " + ", ".join(missing)
             )
         problems += _production_url_problems(self.app_url, self.cors_origins)
+        if self.storage_backend != "s3":
+            problems.append("STORAGE_BACKEND must be s3 in production (D18)")
         if problems:
             raise ValueError("; ".join(problems))
         return self

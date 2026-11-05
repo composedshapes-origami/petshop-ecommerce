@@ -1,6 +1,7 @@
 """Object storage behind one small interface (D18). Services depend on ObjectStorage."""
 
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any, Protocol
 
 import anyio
@@ -64,6 +65,40 @@ class S3Storage:
         return f"{self._public}/{key}"
 
 
+class LocalStorage:
+    """Development only: files on disk, served by the backend at /media (D18).
+
+    Production refuses STORAGE_BACKEND=local (config.py)."""
+
+    def __init__(self, root: str, public_base: str) -> None:
+        self.root = Path(root).resolve()
+        self.public_base = public_base.rstrip("/")
+
+    def _path(self, key: str) -> Path:
+        p = (self.root / key).resolve()
+        if not p.is_relative_to(self.root):
+            raise ValueError("bad storage key")
+        return p
+
+    async def put(self, key: str, data: bytes, content_type: str) -> None:
+        def write() -> None:
+            p = self._path(key)
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(data)
+
+        await anyio.to_thread.run_sync(write)
+
+    async def delete(self, keys: list[str]) -> None:
+        def remove() -> None:
+            for k in keys:
+                self._path(k).unlink(missing_ok=True)
+
+        await anyio.to_thread.run_sync(remove)
+
+    def public_url(self, key: str) -> str:
+        return f"{self.public_base}/{key}"
+
+
 class MemoryStorage:
     """For tests."""
 
@@ -88,5 +123,9 @@ _storage: ObjectStorage | None = None
 def get_storage() -> ObjectStorage:
     global _storage
     if _storage is None:
-        _storage = S3Storage(get_settings())
+        settings = get_settings()
+        if settings.storage_backend == "local":
+            _storage = LocalStorage(settings.media_dir, settings.s3_public_url)
+        else:
+            _storage = S3Storage(settings)
     return _storage

@@ -46,14 +46,14 @@ ADMIN_MENU = [
             ("Stok", "/admin/inventory", None, None),
         ],
     ),
-    ("Pesanan", "/admin/orders", "receipt", None),
-    ("Pembayaran", "/admin/payments", "credit-card", None),
+    ("Pesanan", "/admin/orders", "cart", None),
+    ("Pembayaran", "/admin/payments", "card", None),
     ("Pelanggan", "/admin/customers", "users", None),
-    ("Voucher & Diskon", "/admin/vouchers", "ticket", None),
+    ("Voucher & Diskon", "/admin/vouchers", "tag", None),
     (
         "Laporan",
         None,
-        "chart",
+        "chart-bar",
         [
             ("Penjualan", "/admin/reports/sales", None, None),
             ("Produk Terlaris", "/admin/reports/best-sellers", None, None),
@@ -62,7 +62,7 @@ ADMIN_MENU = [
     (
         "Konten",
         None,
-        "file-text",
+        "file",
         [
             ("Banner", "/admin/content/banners", None, None),
             ("Blog", "/admin/content/blog", None, None),
@@ -74,7 +74,7 @@ ADMIN_MENU = [
     (
         "Tampilan",
         None,
-        "palette",
+        "image",
         [
             ("Tampilan Toko", "/admin/branding", None, None),
             ("Menu", "/admin/menus", None, None),
