@@ -11,7 +11,11 @@ Revises: 0007
 Create Date: 2026-11-04
 """
 
+import time
 from collections.abc import Sequence
+
+import sqlalchemy as sa
+from sqlalchemy.exc import DBAPIError
 
 from alembic import op
 
@@ -109,11 +113,30 @@ def upgrade() -> None:
             op.execute(sql)
 
 
+def _drop_aggregate(view: str) -> None:
+    """A background refresh can race the drop ("tuple concurrently deleted"), so retry."""
+    for attempt in range(6):
+        try:
+            op.execute(sa.text(f"DROP MATERIALIZED VIEW IF EXISTS {view}"))
+            return
+        except DBAPIError:
+            if attempt == 5:
+                raise
+            time.sleep(2)
+
+
 def downgrade() -> None:
     if _has_timescale():
         with op.get_context().autocommit_block():
-            op.execute("DROP MATERIALIZED VIEW IF EXISTS sales_by_variant_daily")
-            op.execute("DROP MATERIALIZED VIEW IF EXISTS sales_daily")
+            # Stop the refresh jobs first so they can't run during the drop.
+            for view in ("sales_by_variant_daily", "sales_daily"):
+                op.execute(
+                    sa.text(
+                        "SELECT remove_continuous_aggregate_policy(:v, if_exists => true)"
+                    ).bindparams(v=view)
+                )
+            for view in ("sales_by_variant_daily", "sales_daily"):
+                _drop_aggregate(view)
     else:
         op.execute("DROP VIEW IF EXISTS sales_by_variant_daily")
         op.execute("DROP VIEW IF EXISTS sales_daily")
