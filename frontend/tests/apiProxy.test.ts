@@ -14,6 +14,7 @@ function stubUpstream(response: Response) {
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
@@ -68,13 +69,51 @@ describe("api proxy", () => {
     expect(res.headers.has("content-length")).toBe(false);
   });
 
-  it("answers 502 in the API's error shape when the backend is unreachable", async () => {
+  it("waits for a sleeping backend, then resends the body", async () => {
+    vi.useFakeTimers();
+    const upstream = vi
+      .fn<typeof fetch>()
+      .mockRejectedValueOnce(new TypeError("fetch failed"))
+      .mockResolvedValueOnce(new Response("starting", { status: 502 }))
+      .mockResolvedValueOnce(new Response("{}", { status: 201 }));
+    vi.stubGlobal("fetch", upstream);
+    const request = new Request("https://shop.example/api/v1/admin/media", {
+      method: "POST",
+      body: "image-bytes",
+    });
+
+    const pending = action({ request } as ActionArgs);
+    await vi.advanceTimersByTimeAsync(6_000);
+    const res = await pending;
+
+    expect(res.status).toBe(201);
+    expect(upstream).toHaveBeenCalledTimes(3);
+    expect(await new Response(upstream.mock.calls[2]?.[1]?.body).text()).toBe("image-bytes");
+  });
+
+  it("doesn't retry FastAPI's own 503", async () => {
+    const upstream = stubUpstream(
+      Response.json({ error: { code: "EMAIL_UNAVAILABLE", message: "x" } }, { status: 503 }),
+    );
+
+    const res = await loader({
+      request: new Request("https://shop.example/api/v1/x"),
+    } as LoaderArgs);
+
+    expect(res.status).toBe(503);
+    expect(upstream).toHaveBeenCalledTimes(1);
+  });
+
+  it("answers 502 in the API's error shape once the wait runs out", async () => {
+    vi.useFakeTimers();
     vi.spyOn(console, "error").mockImplementation(() => {});
     vi.stubGlobal("fetch", vi.fn<typeof fetch>().mockRejectedValue(new TypeError("fetch failed")));
 
-    const res = await loader({
+    const pending = loader({
       request: new Request("https://shop.example/api/v1/me"),
     } as LoaderArgs);
+    await vi.advanceTimersByTimeAsync(80_000);
+    const res = await pending;
 
     expect(res.status).toBe(502);
     expect(await res.json()).toEqual({

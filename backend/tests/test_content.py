@@ -8,7 +8,9 @@ import pytest
 from PIL import Image
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.integrations.storage import MemoryStorage
+from app.core.config import Settings
+from app.core.errors import AppError
+from app.integrations.storage import MemoryStorage, S3Storage
 from tests.factories import bearer, product, staff, superadmin
 
 pytestmark = pytest.mark.db
@@ -67,6 +69,14 @@ async def test_exif_rotation_is_applied_and_metadata_dropped(
     assert (r.json()["width"], r.json()["height"]) == (600, 1200)
     for data, _ in storage.objects.values():
         assert not Image.open(io.BytesIO(data)).getexif()
+
+
+async def test_unreachable_bucket_gives_a_clear_error() -> None:
+    storage = S3Storage(Settings(s3_endpoint="http://127.0.0.1:9"))
+    with pytest.raises(AppError) as caught:
+        await storage.put("media/x/400.webp", b"data", "image/webp")
+    assert caught.value.code == "STORAGE_UNAVAILABLE"
+    assert caught.value.status_code == 503
 
 
 @pytest.mark.parametrize(

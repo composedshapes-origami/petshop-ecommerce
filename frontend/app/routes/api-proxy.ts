@@ -24,6 +24,35 @@ const RESPONSE_HEADERS_TO_DROP = [
   "transfer-encoding",
 ];
 
+/** A free Render service can take about a minute to wake from sleep. */
+const WAKE_WAIT_MS = 75_000;
+const RETRY_EVERY_MS = 3_000;
+
+/**
+ * True for the host's own "still starting" answer. FastAPI's errors are always
+ * JSON, so its deliberate 503s (such as EMAIL_UNAVAILABLE) are never retried.
+ */
+function isHostStillStarting(res: Response): boolean {
+  return (
+    [502, 503, 504].includes(res.status) &&
+    !res.headers.get("content-type")?.includes("application/json")
+  );
+}
+
+async function fetchWaitingForWake(url: string, init: RequestInit): Promise<Response> {
+  const deadline = Date.now() + WAKE_WAIT_MS;
+  for (;;) {
+    const canRetry = () => Date.now() < deadline && !init.signal?.aborted;
+    try {
+      const res = await fetch(url, init);
+      if (!isHostStillStarting(res) || !canRetry()) return res;
+    } catch (error) {
+      if (!canRetry()) throw error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, RETRY_EVERY_MS));
+  }
+}
+
 async function forward(request: Request): Promise<Response> {
   const { pathname, search } = new URL(request.url);
   const target = process.env.API_INTERNAL_URL ?? "http://localhost:8000";
@@ -33,13 +62,15 @@ async function forward(request: Request): Promise<Response> {
 
   let upstream: Response;
   try {
-    upstream = await fetch(`${target}${pathname}${search}`, {
+    // Buffered so a retry can send it again. Uploads are capped at 10 MB by the backend.
+    const body = hasBody ? await request.arrayBuffer() : undefined;
+    upstream = await fetchWaitingForWake(`${target}${pathname}${search}`, {
       method: request.method,
       headers,
       redirect: "manual",
       signal: request.signal,
-      ...(hasBody ? { body: request.body, duplex: "half" } : {}),
-    } as RequestInit);
+      ...(body ? { body } : {}),
+    });
   } catch (error) {
     console.error("API proxy could not reach the backend", error);
     return Response.json(

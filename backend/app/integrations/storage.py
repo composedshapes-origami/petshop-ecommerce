@@ -1,5 +1,6 @@
 """Object storage behind one small interface (D18). Services depend on ObjectStorage."""
 
+import logging
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Protocol
@@ -7,6 +8,9 @@ from typing import Any, Protocol
 import anyio
 
 from app.core.config import Settings, get_settings
+from app.core.errors import AppError
+
+log = logging.getLogger(__name__)
 
 
 class ObjectStorage(Protocol):
@@ -36,11 +40,25 @@ class S3Storage:
                 request_checksum_calculation="when_required",
                 response_checksum_validation="when_required",
                 s3={"addressing_style": "path"},
+                # Fail in seconds, not minutes, when the bucket can't be reached.
+                connect_timeout=5,
+                read_timeout=30,
+                retries={"max_attempts": 2},
             ),
         )
 
     async def _run(self, fn: Callable[..., Any], **kwargs: Any) -> Any:
-        return await anyio.to_thread.run_sync(lambda: fn(**kwargs))
+        from botocore.exceptions import BotoCoreError, ClientError
+
+        try:
+            return await anyio.to_thread.run_sync(lambda: fn(**kwargs))
+        except (BotoCoreError, ClientError) as exc:
+            log.exception("object storage request failed")
+            raise AppError(
+                "STORAGE_UNAVAILABLE",
+                "Penyimpanan gambar tidak tersedia. Periksa pengaturan S3 atau coba lagi nanti.",
+                503,
+            ) from exc
 
     async def put(self, key: str, data: bytes, content_type: str) -> None:
         await self._run(
