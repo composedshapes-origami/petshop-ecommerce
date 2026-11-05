@@ -14,8 +14,7 @@ WORKDIR /app
 
 # Dependencies first, so code changes don't reinstall them.
 COPY pyproject.toml uv.lock ./
-RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-install-project --no-dev
+RUN uv sync --frozen --no-install-project --no-dev
 
 COPY . .
 
@@ -28,6 +27,9 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-
 # Dev target: with dev tools, used by compose.yaml (code is bind-mounted).
 FROM base AS dev
 USER root
-RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --no-install-project
+RUN uv sync --frozen --no-install-project
 USER app
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+
+# Production. Keep this stage last: Render builds the last stage and has no target option.
+FROM base AS prod

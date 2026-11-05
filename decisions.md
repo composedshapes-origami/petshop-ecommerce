@@ -307,3 +307,15 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
 - **Decision:** product descriptions, blog posts, FAQ answers and pages are edited with TipTap (`@tiptap/react`, StarterKit, Link) in one component, `components/admin/RichText.tsx`. It stores HTML. The backend sanitises it with `nh3` on save whatever the editor sends (D30).
 - **Why:** staff need bold, headings, lists and links without learning markup. `contentEditable` by hand relies on the deprecated `execCommand`. TipTap is MIT-licensed, and the client can maintain it (N8).
 - **Cost:** it adds to the admin bundle only, since admin routes are split from the storefront.
+
+### D34 · Render free plan for demos, with the app's own /api proxy — Accepted, 2026-11-05
+- **Decision:** `render.yaml` runs a backend, a frontend and a Postgres database on Render's free plan, for demos and client previews. Production stays on D14 (compose + Caddy + TimescaleDB) unless this is revisited.
+- **What Render forced:**
+  - It builds one Dockerfile per service, not Compose, and has no build target option. So the backend's production stage comes last.
+  - No Caddy, so the frontend forwards `/api/*` to FastAPI (`routes/api-proxy.ts`). The browser keeps one origin, which the refresh cookie and the Origin check (D30) rely on. `onrender.com` is a public suffix, so two services could not share a cookie.
+  - Free services can't receive private network traffic, so `API_INTERNAL_URL` is the backend's public URL.
+  - Free services have no pre-deploy step, so `render-start.sh` migrates before starting.
+  - Free services can't use SMTP ports 25, 465 or 587, so email goes through Brevo on 2525.
+- **TimescaleDB:** Render's extension lacks the Community features that compression, retention and continuous aggregates need. `TIMESCALE_ENABLED=false` skips the extension, and the migrations fall back to plain tables and views. Health no longer needs it in that mode. **This weakens D5 and D27:** nothing drops activity log rows after 18 months there.
+- **Limits, all on the free plan:** the database expires after 30 days and is deleted after 14 more, with no backups. Services sleep after 15 idle minutes. There's no background worker, which M4 needs for expiring unpaid orders (D9). Don't put real customer data here.
+- **Known gap:** `--forwarded-allow-ips=*` trusts the first `X-Forwarded-For` entry, so a client can spoof it and dodge the per-IP login limit. The per-email limit still holds. Same open item as compose.prod.

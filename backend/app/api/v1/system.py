@@ -3,6 +3,7 @@ from sqlalchemy import column, table
 from sqlalchemy.exc import SQLAlchemyError
 from sqlmodel import select
 
+from app.core.config import get_settings
 from app.core.db import SessionDep
 from app.schemas.system import HealthRead
 
@@ -30,7 +31,7 @@ async def health(session: SessionDep, response: Response) -> HealthRead:
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
         return HealthRead(status="degraded", database="down", version=API_VERSION)
 
-    ok = ts_version is not None
+    ok = ts_version is not None or not get_settings().timescale_enabled
     if not ok:
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     return HealthRead(

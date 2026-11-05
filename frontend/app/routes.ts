@@ -50,4 +50,6 @@ export default [
     ]),
   ]),
   route("manifest.webmanifest", "routes/manifest.ts"),
+  route("healthz", "routes/healthz.ts"),
+  route("api/*", "routes/api-proxy.ts"),
 ] satisfies RouteConfig;

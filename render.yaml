@@ -1,0 +1,83 @@
+# Render Blueprint (D34): https://render.com/docs/blueprint-spec
+# Free plan, for demos only: the database expires after 30 days, services sleep after
+# 15 idle minutes, and there's no background worker. See README "Deploy on Render".
+#
+# After the first sync, set these to the real onrender.com URLs and redeploy:
+#   petshop-backend:  APP_URL, CORS_ORIGINS
+#   petshop-frontend: API_INTERNAL_URL
+
+databases:
+  - name: petshop-db
+    plan: free
+    region: singapore
+    postgresMajorVersion: "17"
+    databaseName: petshop
+    user: petshop
+
+services:
+  - type: web
+    name: petshop-backend
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    dockerCommand: sh render-start.sh
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: petshop-db
+          property: connectionString
+      - key: TIMESCALE_ENABLED
+        value: "false"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: AUTH_CODE_SECRET
+        generateValue: true
+      # Free services can't use SMTP ports 25, 465 or 587. Brevo also listens on 2525.
+      - key: SMTP_HOST
+        value: smtp-relay.brevo.com
+      - key: SMTP_PORT
+        value: "2525"
+      - key: SMTP_STARTTLS
+        value: "true"
+      - key: SUPERADMIN_EMAIL
+        sync: false
+      - key: APP_URL # https://<frontend>.onrender.com
+        sync: false
+      - key: CORS_ORIGINS # ["https://<frontend>.onrender.com"]
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: MAIL_FROM # Petshop <no-reply@your-verified-domain>
+        sync: false
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ACCESS_KEY
+        sync: false
+      - key: S3_SECRET_KEY
+        sync: false
+      - key: S3_PUBLIC_URL
+        sync: false
+
+  - type: web
+    name: petshop-frontend
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    dockerfilePath: ./frontend/Dockerfile
+    dockerContext: ./frontend
+    healthCheckPath: /healthz
+    envVars:
+      # The backend's public URL: free services can't receive private network traffic.
+      - key: API_INTERNAL_URL # https://<backend>.onrender.com
+        sync: false

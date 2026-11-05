@@ -5,6 +5,7 @@ import httpx
 import pytest
 from sqlalchemy.exc import OperationalError
 
+from app.core.config import Settings, get_settings
 from app.core.db import get_session
 from app.main import create_app
 
@@ -58,6 +59,22 @@ async def test_health_degraded_without_timescaledb() -> None:
     assert res.status_code == 503
     assert res.json()["status"] == "degraded"
     assert res.json()["database"] == "up"
+
+
+async def test_health_ok_without_timescaledb_when_disabled(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(get_settings(), "timescale_enabled", False)
+    async with client_with(FakeSession(None)) as client:
+        res = await client.get("/api/v1/health")
+    assert res.status_code == 200
+    assert res.json()["status"] == "ok"
+
+
+@pytest.mark.parametrize(
+    "url",
+    ["postgres://u:p@host/db", "postgresql://u:p@host/db", "postgresql+asyncpg://u:p@host/db"],
+)
+def test_database_url_uses_asyncpg(url: str) -> None:
+    assert Settings(database_url=url).database_url == "postgresql+asyncpg://u:p@host/db"
 
 
 async def test_health_degraded_when_database_down() -> None:

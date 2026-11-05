@@ -2,11 +2,12 @@ from functools import lru_cache
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import EmailStr, Field, model_validator
+from pydantic import EmailStr, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Placeholder only; Settings rejects it in production.
 _DEV_SECRET = "dev-only-change-me-never-use-in-production"  # noqa: S105
+_PLAIN_PG_SCHEMES = {"postgres", "postgresql"}
 
 
 class Settings(BaseSettings):
@@ -21,6 +22,8 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+asyncpg://petshop:petshop@localhost:5432/petshop"
     db_echo: bool = False
+    timescale_enabled: bool = True
+    """False on hosts whose Postgres lacks Timescale's Community features, such as Render (D34)."""
 
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
     """Exact browser origins allowed to call the API (CORS + Origin check, D30). No wildcards."""
@@ -63,6 +66,13 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.app_env == "production"
+
+    @field_validator("database_url")
+    @classmethod
+    def _use_asyncpg(cls, url: str) -> str:
+        """Hosts hand out postgres:// or postgresql:// URLs; our engine needs the asyncpg driver."""
+        scheme, separator, rest = url.partition("://")
+        return f"postgresql+asyncpg://{rest}" if scheme in _PLAIN_PG_SCHEMES and separator else url
 
     @model_validator(mode="after")
     def _origins_are_exact(self) -> Settings:

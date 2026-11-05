@@ -11,6 +11,7 @@ are created in those migrations with op.execute() (D5).
 from collections.abc import Sequence
 
 from alembic import op
+from app.core.config import get_settings
 
 revision: str = "0001"
 down_revision: str | None = None
@@ -19,7 +20,9 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
-    op.execute("CREATE EXTENSION IF NOT EXISTS timescaledb")
+    # Later migrations check for the extension and fall back to plain tables without it (D34).
+    if get_settings().timescale_enabled:
+        op.execute("CREATE EXTENSION IF NOT EXISTS timescaledb")
 
 
 def downgrade() -> None:

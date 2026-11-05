@@ -59,3 +59,23 @@ docker compose -f compose.yaml -f compose.prod.yaml exec backend alembic upgrade
 ```
 
 Caddy gets the HTTPS certificate automatically. Backups run nightly at 02:00 WIB.
+
+## Deploy on Render (demo)
+
+`render.yaml` defines `petshop-backend`, `petshop-frontend` and `petshop-db` on the free plan (D34). In Render: **New → Blueprint**, then pick this repo.
+
+After the first sync, set these to the real URLs and redeploy:
+
+| Service | Variable | Value |
+|---|---|---|
+| `petshop-backend` | `APP_URL` | `https://<frontend>.onrender.com` |
+| `petshop-backend` | `CORS_ORIGINS` | `["https://<frontend>.onrender.com"]` |
+| `petshop-frontend` | `API_INTERNAL_URL` | `https://<backend>.onrender.com` |
+
+Also needed on the backend:
+
+- `SUPERADMIN_EMAIL`
+- `SMTP_USER`, `SMTP_PASSWORD` and `MAIL_FROM`. Without working email nobody can log in.
+- `S3_*`. Without a bucket, image uploads fail.
+
+The free database expires after 30 days, so don't keep real customer data on it.
