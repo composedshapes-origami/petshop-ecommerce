@@ -75,7 +75,7 @@ After the first sync, set these to the real URLs and redeploy:
 Also needed on the backend:
 
 - `SUPERADMIN_EMAIL`
-- `SMTP_USER`, `SMTP_PASSWORD` and `MAIL_FROM`. Without working email nobody can log in.
+- `SMTP_USER`, `SMTP_PASSWORD` and `MAIL_FROM`. Without working email nobody can log in. If Brevo's Authorized IPs is on, allow the ranges under **Connect → Outbound**. Admin login shows the code screen even when sending fails, so check the backend logs.
 - `S3_*`. Without a bucket, image uploads fail.
 
 The free database expires after 30 days, so don't keep real customer data on it.
