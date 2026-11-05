@@ -14,7 +14,7 @@
 | SUPERADMIN email (open question 9) | Client | Production start (D22) |
 | Open questions 1–8 in `requirements.md` §12 | Client | Shipping origin, product import, design |
 | Midtrans and RajaOngkir sandbox accounts (in the client's name) | Client | M4 |
-| Render demo: Blueprint applied, Brevo SMTP login, S3 bucket (D34) | Iwan | Working login and image uploads on Render |
+| Render demo: `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`, and an S3 bucket (`S3_*`) (D34) | Iwan | Login and image uploads on Render. The site is live at https://petshop-frontend-ei1r.onrender.com (backend https://petshop-backend-0qpm.onrender.com). The free database expires 30 days after 2026-11-05 |
 | Laptop disk is full (4 GB free of 461 GB), which made SeaweedFS refuse uploads | Iwan: free disk space, then recreate `s3` (compose now reserves only 256 MiB) | Real uploads in Docker dev. `STORAGE_BACKEND=local` works meanwhile |
 
 ## Milestones (12-week plan from the proposal)
