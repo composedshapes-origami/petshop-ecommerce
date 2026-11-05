@@ -207,6 +207,10 @@ The screenshots are the **Petly** HTML template. Use them for layout, spacing, c
 - **N6 Observability:** structured JSON logs, a request ID on every request, a `/health` endpoint, error tracking (Sentry, free tier).
 - **N7 Time.** Store everything in UTC and show it in `Asia/Jakarta` (WIB).
 - **N8 Handover.** Source code in a Git repo owned by the client, database access, domain/hosting/Midtrans/RajaOngkir accounts in the client's name, `README` that boots everything with `docker compose up`, an admin user manual (Bahasa Indonesia, with screenshots), a maintenance runbook (deploy, backup, restore, rotate keys), and a 1–2 hour training session.
+- **N9 Form validation.** Applies to every form, on the storefront and in the Admin Dashboard.
+  - **Required fields** show a `*` right beside the label text.
+  - **Errors** appear directly under the input they belong to, in Bahasa Indonesia, and say exactly what is missing or wrong. For example, "Nama produk wajib diisi" rather than "Input tidak valid".
+  - **Email fields** are checked against this regex before submitting: `^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$`. The backend still validates every email itself.
 
 ## 10. Deliverables (from brief section 9)
 
