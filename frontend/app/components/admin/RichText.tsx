@@ -8,7 +8,7 @@ import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { useEffect } from "react";
 
-import { cx } from "./ui";
+import { cx, useFieldContext } from "./ui";
 
 const tools: {
   label: string;
@@ -84,6 +84,7 @@ export function RichText({
   onChange: (html: string) => void;
   id?: string;
 }) {
+  const invalid = useFieldContext()?.invalid;
   const editor = useEditor({
     extensions: [
       StarterKit.configure({
@@ -117,7 +118,12 @@ export function RichText({
   }, [editor, value]);
 
   return (
-    <div className="rounded-md border border-zinc-300 bg-white focus-within:outline-2 focus-within:outline-zinc-900">
+    <div
+      className={cx(
+        "rounded-md border bg-white focus-within:outline-2 focus-within:outline-zinc-900",
+        invalid ? "border-red-600" : "border-zinc-300",
+      )}
+    >
       <div className="flex flex-wrap gap-1 border-b border-zinc-200 p-1">
         {tools.map((t) => (
           <button

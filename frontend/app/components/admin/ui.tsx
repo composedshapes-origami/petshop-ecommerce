@@ -4,7 +4,9 @@
  */
 import * as Dialog from "@radix-ui/react-dialog";
 import {
+  createContext,
   forwardRef,
+  useContext,
   useId,
   useState,
   type ButtonHTMLAttributes,
@@ -15,6 +17,7 @@ import {
 } from "react";
 import { Link } from "react-router";
 
+import { RequiredMark } from "~/components/ui/RequiredMark";
 import { ta } from "~/i18n/admin";
 import { useToasts } from "~/stores/toast";
 
@@ -165,48 +168,102 @@ const fieldCls =
   "block w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 " +
   "focus-visible:outline-2 focus-visible:outline-zinc-900 aria-invalid:border-red-600 disabled:bg-zinc-100";
 
+/** Lets a control inside <Field> mark itself invalid or required without extra props. */
+const FieldContext = createContext<{
+  invalid: boolean;
+  required: boolean;
+  describedBy?: string;
+} | null>(null);
+
+export const useFieldContext = () => useContext(FieldContext);
+
+function useFieldAria() {
+  const field = useFieldContext();
+  if (!field) return {};
+  return {
+    "aria-invalid": field.invalid || undefined,
+    "aria-required": field.required || undefined,
+    "aria-describedby": field.describedBy,
+  };
+}
+
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
   function Input({ className, ...rest }, ref) {
-    return <input ref={ref} className={cx(fieldCls, className)} {...rest} />;
+    const aria = useFieldAria();
+    return <input ref={ref} className={cx(fieldCls, className)} {...aria} {...rest} />;
   },
 );
 
 export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={cx(fieldCls, "min-h-24", className)} {...rest} />;
+  const aria = useFieldAria();
+  return <textarea className={cx(fieldCls, "min-h-24", className)} {...aria} {...rest} />;
 }
 
 export function Select({ className, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
+  const aria = useFieldAria();
   return (
-    <select className={cx(fieldCls, className)} {...rest}>
+    <select className={cx(fieldCls, className)} {...aria} {...rest}>
       {children}
     </select>
   );
 }
 
+/** N9: the message directly under an input. `control` is the id to focus on a failed submit. */
+export function FieldError({
+  text,
+  id,
+  control,
+}: {
+  text?: string | null;
+  id?: string;
+  control?: string;
+}) {
+  if (!text) return null;
+  return (
+    <p id={id} data-field-error data-control={control} className="mt-1 text-xs text-red-700">
+      {text}
+    </p>
+  );
+}
+
 export function Field({
   label,
+  required = false,
   hint,
   error,
   children,
   className,
 }: {
   label: string;
+  required?: boolean;
   hint?: ReactNode;
   error?: string | null;
   children: (id: string) => ReactNode;
   className?: string;
 }) {
   const id = useId();
+  const noteId = `${id}-note`;
   return (
     <div className={cx("mb-4 last:mb-0", className)}>
       <label htmlFor={id} className="mb-1 block text-sm font-medium text-zinc-800">
         {label}
+        {required ? <RequiredMark /> : null}
       </label>
-      {children(id)}
+      <FieldContext.Provider
+        value={{
+          invalid: !!error,
+          required,
+          describedBy: error || hint ? noteId : undefined,
+        }}
+      >
+        {children(id)}
+      </FieldContext.Provider>
       {error ? (
-        <p className="mt-1 text-xs text-red-700">{error}</p>
+        <FieldError id={noteId} text={error} control={id} />
       ) : hint ? (
-        <p className="mt-1 text-xs text-zinc-500">{hint}</p>
+        <p id={noteId} className="mt-1 text-xs text-zinc-500">
+          {hint}
+        </p>
       ) : null}
     </div>
   );

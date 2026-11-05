@@ -18,6 +18,7 @@ import {
   DataTable,
   ErrorNote,
   Field,
+  FieldError,
   Input,
   Loading,
   Modal,
@@ -25,9 +26,12 @@ import {
   Panel,
   Select,
 } from "~/components/admin/ui";
+import { RequiredMark } from "~/components/ui/RequiredMark";
 import { ta } from "~/i18n/admin";
 import { fmtDateTime } from "~/lib/admin/format";
+import { staffApi, validateStaff } from "~/lib/admin/formRules";
 import { usePermissions } from "~/lib/admin/permissions";
+import { useFormErrors } from "~/lib/useFormErrors";
 
 /** A15 Staff: the SUPERADMIN adds staff by email; there's no admin sign-up (D25). */
 export default function Users() {
@@ -76,7 +80,7 @@ function StaffList() {
       });
     } else {
       await add.mutateAsync({
-        email: editing.email,
+        email: editing.email.trim(),
         name: editing.name,
         role_ids: editing.role_ids,
       });
@@ -85,6 +89,7 @@ function StaffList() {
   };
 
   const self = editing?.id === me.data?.id;
+  const errors = useFormErrors(editing ? validateStaff(editing, self) : {}, editing, staffApi);
   return (
     <>
       <PageHeader
@@ -180,12 +185,7 @@ function StaffList() {
             <Button
               variant="primary"
               busy={add.isPending || update.isPending}
-              disabled={
-                !editing?.name ||
-                (!self && !editing.role_ids.length) ||
-                (!editing.id && !editing.email.includes("@"))
-              }
-              onClick={() => void submit().catch(() => undefined)}
+              onClick={() => void errors.submit(submit)}
             >
               {ta.save}
             </Button>
@@ -194,7 +194,7 @@ function StaffList() {
       >
         {editing ? (
           <>
-            <Field label="Email">
+            <Field label="Email" required={!editing.id} error={errors.of("email")}>
               {(id) => (
                 <Input
                   id={id}
@@ -205,7 +205,7 @@ function StaffList() {
                 />
               )}
             </Field>
-            <Field label={ta.name}>
+            <Field label={ta.name} required error={errors.of("name")}>
               {(id) => (
                 <Input
                   id={id}
@@ -220,8 +220,11 @@ function StaffList() {
               </p>
             ) : (
               <>
-                <p className="mb-2 text-sm font-medium">Peran (minimal satu)</p>
-                <div className="mb-4 flex flex-col gap-1">
+                <p className="mb-2 text-sm font-medium">
+                  Peran (minimal satu)
+                  <RequiredMark />
+                </p>
+                <div className="flex flex-col gap-1">
                   {roles.data?.map((r) => (
                     <Checkbox
                       key={r.id}
@@ -238,8 +241,11 @@ function StaffList() {
                     />
                   ))}
                 </div>
+                <div className="mb-4">
+                  <FieldError text={errors.of("role_ids")} />
+                </div>
                 {editing.id ? (
-                  <Field label={ta.status}>
+                  <Field label={ta.status} error={errors.of("staff_status")}>
                     {(id) => (
                       <Select
                         id={id}

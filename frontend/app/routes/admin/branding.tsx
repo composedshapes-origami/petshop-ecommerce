@@ -13,7 +13,9 @@ import {
 } from "~/api/queries/brand";
 import type { BrandVersionRead } from "~/api/generated/api";
 import { BrandFontFaces } from "~/components/brand/BrandStyle";
+import { RequiredMark } from "~/components/ui/RequiredMark";
 import { t } from "~/i18n/id";
+import { brandApi, validateBrand } from "~/lib/admin/formRules";
 import {
   brandVars,
   COLOR_KEYS,
@@ -27,6 +29,7 @@ import { BRAND_FONTS, FONT_KEYS, type FontKey } from "~/lib/brandFonts";
 import { checkContrast } from "~/lib/contrast";
 import { formatRupiah } from "~/lib/formatRupiah";
 import { PREVIEW_PARAM } from "~/lib/useBrand";
+import { useFormErrors } from "~/lib/useFormErrors";
 
 const s = t.admin.branding;
 
@@ -85,6 +88,7 @@ function BrandingEditor({
   const [colorText, setColorText] = useState<Partial<Record<ColorKey, string>>>({});
 
   const contrast = useMemo(() => checkContrast(form.colors), [form]);
+  const errors = useFormErrors(validateBrand(form, colorText), [form, colorText], brandApi);
 
   const dirty = JSON.stringify(form) !== JSON.stringify(sourceBrand);
   const hasDraft = server.draft !== null && server.draft !== undefined;
@@ -104,13 +108,18 @@ function BrandingEditor({
     try {
       await action();
       setNotice({ kind: "ok", text: ok });
+      return true;
     } catch (err) {
-      setNotice({ kind: "error", text: errorText(err) });
+      if (!errors.applyApi(err)) setNotice({ kind: "error", text: errorText(err) });
+      return false;
     }
   };
 
-  const onSave = () => run(() => save.mutateAsync(form), s.saved);
+  const onSave = () => {
+    if (errors.check()) void run(() => save.mutateAsync(form), s.saved);
+  };
   const onPublish = () => {
+    if (!errors.check()) return;
     if (!window.confirm(s.confirmPublish)) return;
     void run(async () => {
       if (dirty || !hasDraft) await save.mutateAsync(form);
@@ -121,7 +130,8 @@ function BrandingEditor({
     if (window.confirm(s.confirmDiscard)) void run(() => discard.mutateAsync(undefined), "");
   };
   const onPreview = async () => {
-    if (dirty) await run(() => save.mutateAsync(form), s.saved);
+    if (!errors.check()) return;
+    if (dirty && !(await run(() => save.mutateAsync(form), s.saved))) return;
     window.open(`/?${PREVIEW_PARAM}=1`, "_blank", "noopener");
   };
 
@@ -151,8 +161,16 @@ function BrandingEditor({
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
         <div className="space-y-6">
           <Panel title={s.identity}>
-            <Field label={s.storeName}>
+            <Field
+              label={s.storeName}
+              required
+              error={errors.of("store_name")}
+              control="brand-store-name"
+            >
               <input
+                id="brand-store-name"
+                aria-required
+                aria-invalid={!!errors.of("store_name")}
                 className={inputCls}
                 value={form.store_name}
                 minLength={2}
@@ -160,16 +178,20 @@ function BrandingEditor({
                 onChange={(e) => set("store_name", e.target.value)}
               />
             </Field>
-            <Field label={s.tagline}>
+            <Field label={s.tagline} error={errors.of("tagline")} control="brand-tagline">
               <input
+                id="brand-tagline"
+                aria-invalid={!!errors.of("tagline")}
                 className={inputCls}
                 value={form.tagline}
                 maxLength={120}
                 onChange={(e) => set("tagline", e.target.value)}
               />
             </Field>
-            <Field label={s.legalName}>
+            <Field label={s.legalName} error={errors.of("legal_name")} control="brand-legal-name">
               <input
+                id="brand-legal-name"
+                aria-invalid={!!errors.of("legal_name")}
                 className={inputCls}
                 value={form.legal_name}
                 maxLength={120}
@@ -182,11 +204,13 @@ function BrandingEditor({
             <div className="grid gap-4 sm:grid-cols-2">
               {COLOR_KEYS.map((key) => {
                 const text = colorText[key] ?? form.colors[key];
-                const invalid = !isHex(text.trim().toLowerCase());
+                const trimmed = text.trim();
+                const invalid = !isHex(trimmed.toLowerCase());
                 return (
                   <div key={key}>
                     <label className="text-sm font-medium" htmlFor={`c-${key}`}>
                       {s.colorLabels[key]}
+                      <RequiredMark />
                     </label>
                     <div className="mt-1 flex items-center gap-2">
                       <input
@@ -201,11 +225,20 @@ function BrandingEditor({
                         data-testid={`color-${key}`}
                         className={`${inputCls} font-mono`}
                         value={text}
+                        aria-required
                         aria-invalid={invalid}
                         onChange={(e) => setColor(key, e.target.value)}
                       />
                     </div>
-                    {invalid ? <p className="mt-1 text-xs text-red-700">{s.hexInvalid}</p> : null}
+                    {invalid ? (
+                      <p
+                        data-field-error
+                        data-control={`c-${key}`}
+                        className="mt-1 text-xs text-red-700"
+                      >
+                        {trimmed ? s.hexInvalid : t.validation.required(s.colorLabels[key])}
+                      </p>
+                    ) : null}
                   </div>
                 );
               })}
@@ -454,12 +487,35 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
+function Field({
+  label,
+  required,
+  error,
+  control,
+  children,
+}: {
+  label: string;
+  required?: boolean;
+  error?: string;
+  /** The input's id, to focus it on a failed save. */
+  control?: string;
+  children: ReactNode;
+}) {
   return (
-    <label className="mb-4 block last:mb-0">
-      <span className="text-sm font-medium">{label}</span>
-      <span className="mt-1 block">{children}</span>
-    </label>
+    <div className="mb-4 last:mb-0">
+      <label className="block">
+        <span className="text-sm font-medium">
+          {label}
+          {required ? <RequiredMark /> : null}
+        </span>
+        <span className="mt-1 block">{children}</span>
+      </label>
+      {error ? (
+        <p data-field-error data-control={control} className="mt-1 text-xs text-red-700">
+          {error}
+        </p>
+      ) : null}
+    </div>
   );
 }
 

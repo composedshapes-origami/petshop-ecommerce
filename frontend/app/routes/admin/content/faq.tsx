@@ -20,7 +20,9 @@ import {
   Panel,
 } from "~/components/admin/ui";
 import { ta } from "~/i18n/admin";
+import { faqApi, validateFaq } from "~/lib/admin/formRules";
 import { usePermissions } from "~/lib/admin/permissions";
+import { useFormErrors } from "~/lib/useFormErrors";
 
 const blank: FaqIn = { question: "", answer: "", group: "Umum", position: 0, is_active: true };
 
@@ -39,6 +41,7 @@ function FaqList() {
   const save = useSaveFaq();
   const del = useDeleteFaq();
   const [editing, setEditing] = useState<{ id: string | null; f: FaqIn } | null>(null);
+  const errors = useFormErrors(editing ? validateFaq(editing.f) : {}, editing, faqApi);
   const open = (x?: FaqRead) =>
     setEditing({
       id: x?.id ?? null,
@@ -129,13 +132,12 @@ function FaqList() {
             <Button
               variant="primary"
               busy={save.isPending}
-              disabled={(editing?.f.question.length ?? 0) < 3}
               onClick={() =>
-                editing &&
-                save.mutate(
-                  { id: editing.id, body: editing.f },
-                  { onSuccess: () => setEditing(null) },
-                )
+                void errors.submit(async () => {
+                  if (!editing) return;
+                  await save.mutateAsync({ id: editing.id, body: editing.f });
+                  setEditing(null);
+                })
               }
             >
               {ta.save}
@@ -145,7 +147,7 @@ function FaqList() {
       >
         {editing ? (
           <>
-            <Field label="Pertanyaan">
+            <Field label="Pertanyaan" required error={errors.of("question")}>
               {(id) => (
                 <Input
                   id={id}
@@ -154,13 +156,13 @@ function FaqList() {
                 />
               )}
             </Field>
-            <Field label="Jawaban">
+            <Field label="Jawaban" required error={errors.of("answer")}>
               {(id) => (
                 <RichText id={id} value={editing.f.answer} onChange={(v) => set("answer", v)} />
               )}
             </Field>
             <div className="grid gap-x-4 sm:grid-cols-3">
-              <Field label="Grup">
+              <Field label="Grup" required error={errors.of("group")}>
                 {(id) => (
                   <Input
                     id={id}
@@ -169,7 +171,7 @@ function FaqList() {
                   />
                 )}
               </Field>
-              <Field label={ta.position}>
+              <Field label={ta.position} error={errors.of("position")}>
                 {(id) => (
                   <Input
                     id={id}

@@ -27,7 +27,7 @@ export const useSaveBanner = () =>
       id
         ? api.adminContent.adminContentUpdateBanner({ bannerId: id }, body)
         : api.adminContent.adminContentCreateBanner(body),
-    { invalidate: [k.banners()] },
+    { fieldErrors: true, invalidate: [k.banners()] },
   );
 export const useDeleteBanner = () =>
   useAdminMutation((id: string) => api.adminContent.adminContentDeleteBanner({ bannerId: id }), {
@@ -49,7 +49,7 @@ export const useSavePost = () =>
       id
         ? api.adminContent.adminContentUpdatePost({ postId: id }, body)
         : api.adminContent.adminContentCreatePost(body),
-    { invalidate: [k.posts()] },
+    { fieldErrors: true, invalidate: [k.posts()] },
   );
 export const useDeletePost = () =>
   useAdminMutation((id: string) => api.adminContent.adminContentDeletePost({ postId: id }), {
@@ -64,7 +64,7 @@ export const useSaveFaq = () =>
       id
         ? api.adminContent.adminContentUpdateFaq({ faqId: id }, body)
         : api.adminContent.adminContentCreateFaq(body),
-    { invalidate: [k.faqs()] },
+    { fieldErrors: true, invalidate: [k.faqs()] },
   );
 export const useDeleteFaq = () =>
   useAdminMutation((id: string) => api.adminContent.adminContentDeleteFaq({ faqId: id }), {
@@ -80,7 +80,7 @@ export const useSavePage = () =>
       id
         ? api.adminContent.adminContentUpdatePage({ pageId: id }, body)
         : api.adminContent.adminContentCreatePage(body),
-    { invalidate: [k.pages()] },
+    { fieldErrors: true, invalidate: [k.pages()] },
   );
 export const useDeletePage = () =>
   useAdminMutation((id: string) => api.adminContent.adminContentDeletePage({ pageId: id }), {
@@ -92,5 +92,6 @@ export const useStoreSettings = () =>
   useAdminQuery(k.settings(), () => api.adminContent.adminContentGetSettings());
 export const useSaveSettings = () =>
   useAdminMutation((body: StoreSettingsData) => api.adminContent.adminContentUpdateSettings(body), {
+    fieldErrors: true,
     invalidate: [k.settings()],
   });

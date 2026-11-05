@@ -36,6 +36,7 @@ export const useCategories = () =>
 
 export const useCreateCategory = () =>
   useAdminMutation((body: CategoryCreate) => api.adminCategories.adminCategoriesCreate(body), {
+    fieldErrors: true,
     invalidate: [catalogKeys.categories()],
   });
 
@@ -43,7 +44,7 @@ export const useUpdateCategory = () =>
   useAdminMutation(
     ({ id, body }: { id: string; body: CategoryUpdate }) =>
       api.adminCategories.adminCategoriesUpdate({ categoryId: id }, body),
-    { invalidate: [catalogKeys.categories()] },
+    { fieldErrors: true, invalidate: [catalogKeys.categories()] },
   );
 
 export const useDeleteCategory = () =>
@@ -68,6 +69,7 @@ const productWrites = { invalidate: [catalogKeys.products(), catalogKeys.invento
 
 export const useCreateProduct = () =>
   useAdminMutation((body: ProductCreate) => api.adminProducts.adminProductsCreate(body), {
+    fieldErrors: true,
     ...productWrites,
     ok: "Produk dibuat.",
   });
@@ -75,7 +77,7 @@ export const useCreateProduct = () =>
 export const useUpdateProduct = (id: string) =>
   useAdminMutation(
     (body: ProductUpdate) => api.adminProducts.adminProductsUpdate({ productId: id }, body),
-    productWrites,
+    { fieldErrors: true, ...productWrites },
   );
 
 export const useDeleteProduct = () =>
@@ -108,6 +110,7 @@ export const useCreateVariant = (productId: string) =>
   useAdminMutation(
     (body: VariantCreate) => api.adminProducts.adminProductsCreateVariant({ productId }, body),
     {
+      fieldErrors: true,
       ...productWrites,
       ok: "Varian ditambahkan.",
     },
@@ -117,7 +120,7 @@ export const useUpdateVariant = () =>
   useAdminMutation(
     ({ id, body }: { id: string; body: VariantUpdate }) =>
       api.adminProducts.adminProductsUpdateVariant({ variantId: id }, body),
-    productWrites,
+    { fieldErrors: true, ...productWrites },
   );
 
 export const useDeleteVariant = () =>
@@ -149,19 +152,20 @@ export const useSetStock = () =>
   useAdminMutation(
     ({ id, body }: { id: string; body: StockSet }) =>
       api.adminInventory.adminInventoryUpdate({ variantId: id }, body),
-    { ...stockWrites, ok: "Stok diperbarui." },
+    { fieldErrors: true, ...stockWrites, ok: "Stok diperbarui." },
   );
 
 export const useRestock = () =>
   useAdminMutation(
     ({ id, body }: { id: string; body: Restock }) =>
       api.adminInventory.adminInventoryRestock({ variantId: id }, body),
-    { ...stockWrites, ok: "Stok ditambahkan." },
+    { fieldErrors: true, ...stockWrites, ok: "Stok ditambahkan." },
   );
 
 // ---------------------------------------------------------------- media
 
 export const useUploadMedia = () =>
   useAdminMutation((body: BodyAdminMediaCreate) => api.adminMedia.adminMediaCreate(body), {
+    silentErrors: true,
     ok: false,
   });

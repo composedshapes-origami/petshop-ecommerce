@@ -63,7 +63,7 @@ Only the items that are started, done or at risk go here. Everything else is "No
 |---|---|
 | Backend tests (pytest) | **169 passed** on local Postgres 17; the last run on the TimescaleDB 2.31 container was 160, before the login work (CI runs it on every push). Covers auth, D30 security, branding, RBAC/activity log (16), catalog incl. concurrent restocks (9), vouchers incl. every R14 rule (17), orders/payments/customers (10), reports + WIB buckets + refunds + Excel files (7), media/content incl. SVG/GIF/fake-JPEG/EXIF (13) |
 | Backend lint / types | ruff clean (incl. S608), pyright strict 0 errors |
-| Frontend unit tests (Vitest) | 41 passed (formatRupiah, guest cart, session store, safeNext, brand, contrast, admin filters, WIB dates, menu node conversion). No tests for the admin page components yet; they were checked by hand in the browser (below) |
+| Frontend unit tests (Vitest) | 119 passed (formatRupiah, guest cart, session store, safeNext, brand, contrast, admin filters, WIB dates, menu node conversion, N9 validation). No tests for the admin page components yet; they were checked by hand in the browser (below) |
 | Frontend typecheck / lint / build | Clean |
 | Migration | 0001–0009 on TimescaleDB 2.31 (Docker `db`) and plain Postgres 17: each new revision upgraded, downgraded and upgraded again, and `alembic check` finds no drift. Hypertables: `admin_activity_log`, `sales_events`. Continuous aggregates: `sales_daily`, `sales_by_variant_daily` (real-time, checked with a live row) |
 | Live check (local, no Docker) | M0 items, plus the login flow in the browser:
@@ -96,6 +96,11 @@ Only the items that are started, done or at risk go here. Everything else is "No
 - **Product data.** If the client has no clean spreadsheet, entering the content will eat the timeline. Product entry isn't in the quote.
 
 ## Session log
+- **2026-11-05 (N9 form validation):** every form now follows N9, on `feat/n9-form-validation`.
+  - **Built:** `lib/validation.ts` (N9's email regex and field checks), `lib/apiFieldErrors.ts` (422s and conflict codes onto their fields), `lib/useFormErrors.ts`, `lib/admin/formRules.ts` (one set of rules per admin form, D35), and `required` on the kit's `Field`. Save buttons no longer go disabled on bad input, because a disabled button can't show an error.
+  - **Browser-checked against the real API (3100/8012, local Postgres, Mailpit):** login, product, variant, category, stock, voucher, ship and refund dialogs, staff, roles, banners, blog, pages, FAQ, settings and branding. Real 422 and 409 responses land on their fields without a toast. All test submits were invalid or refused, so no data changed apart from activity-log rows.
+  - **Not browser-checked:** the code step (unit-tested instead), the cancel dialog (same pattern as refund), and image-upload errors.
+  - **Not covered by N9 yet:** the Menu Builder's add and edit form lives in usednd-menu, so it needs a library change. `contact_email` in store settings has no backend email check, though N9 says the backend validates every email: only `max_length` in `StoreSettingsData`.
 - **2026-11-05 (admin login):** built `/admin/masuk` (D25). Codes and sessions are scoped `shop` or `admin` (migration 0011), so a shop login never opens the admin and codes can't be swapped. Non-staff emails get the same answer, same limits and no email. Admin login events are in the activity log (D27). Everyone must log in again at `/admin/masuk` after this deploy. Backend tests: 169 (+9). Browser-checked: redirect keeps `next`, unregistered email gets no email and the same wrong-code message, SUPERADMIN lands on the requested page, the session survives reload, the log shows the attempts.
 - **2026-11-05 (admin frontend):** built the pages for A1–A16 on the admin API.
   - **Foundation:** usednd-menu vendored (sidebar, Menu Builder, access matrix), staff gate, `<Can>`, UI kit, URL filters, TipTap editor (D33), D3 charts (D28), Excel download.

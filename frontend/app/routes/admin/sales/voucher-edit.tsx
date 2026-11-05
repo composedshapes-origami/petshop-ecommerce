@@ -31,8 +31,10 @@ import {
 import { ta } from "~/i18n/admin";
 import { fmtDateTime, fromLocalInput, toLocalInput } from "~/lib/admin/format";
 import { VOUCHER_STATUS } from "~/lib/admin/labels";
+import { validateVoucher, voucherApi } from "~/lib/admin/formRules";
 import { usePermissions } from "~/lib/admin/permissions";
 import { formatRupiah } from "~/lib/formatRupiah";
+import { useFormErrors } from "~/lib/useFormErrors";
 
 type Form = Omit<VoucherCreate, "starts_at" | "ends_at"> & { starts_at: string; ends_at: string };
 
@@ -91,6 +93,7 @@ function Editor({ voucher }: { voucher?: VoucherRead }) {
   const products = useProducts({ q: productQuery || undefined, page: 1 });
   const [f, setF] = useState<Form>(() => formOf(voucher));
   const editable = voucher ? can("vouchers", "update") : can("vouchers", "create");
+  const errors = useFormErrors(validateVoucher(f), f, voucherApi);
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((x) => ({ ...x, [k]: v }));
   const toggleIn = (k: "product_ids" | "category_ids", id: string) =>
     set(
@@ -142,7 +145,7 @@ function Editor({ voucher }: { voucher?: VoucherRead }) {
       <div className="grid gap-6 xl:grid-cols-2">
         <Panel title="Voucher">
           <div className="grid gap-x-4 sm:grid-cols-2">
-            <Field label="Kode">
+            <Field label="Kode" required error={errors.of("code")}>
               {(id) => (
                 <Input
                   id={id}
@@ -154,7 +157,7 @@ function Editor({ voucher }: { voucher?: VoucherRead }) {
                 />
               )}
             </Field>
-            <Field label={ta.name}>
+            <Field label={ta.name} required error={errors.of("name")}>
               {(id) => (
                 <Input
                   id={id}
@@ -165,7 +168,7 @@ function Editor({ voucher }: { voucher?: VoucherRead }) {
               )}
             </Field>
           </div>
-          <Field label={ta.description}>
+          <Field label={ta.description} error={errors.of("description")}>
             {(id) => (
               <Textarea
                 id={id}
@@ -176,7 +179,7 @@ function Editor({ voucher }: { voucher?: VoucherRead }) {
             )}
           </Field>
           <div className="grid gap-x-4 sm:grid-cols-2">
-            <Field label="Jenis">
+            <Field label="Jenis" required error={errors.of("type")}>
               {(id) => (
                 <Select
                   id={id}
@@ -191,7 +194,7 @@ function Editor({ voucher }: { voucher?: VoucherRead }) {
               )}
             </Field>
             {f.type === "percentage" ? (
-              <Field label="Persen (1–100)">
+              <Field label="Persen (1–100)" required error={errors.of("value")}>
                 {(id) => (
                   <Input
                     id={id}
@@ -205,7 +208,7 @@ function Editor({ voucher }: { voucher?: VoucherRead }) {
                 )}
               </Field>
             ) : f.type === "fixed" ? (
-              <Field label="Potongan">
+              <Field label="Potongan" required error={errors.of("value")}>
                 {(id) => (
                   <MoneyInput
                     id={id}
@@ -221,18 +224,21 @@ function Editor({ voucher }: { voucher?: VoucherRead }) {
             {f.type !== "fixed" ? (
               <Field
                 label={f.type === "percentage" ? "Potongan maksimal" : "Ongkir ditanggung maksimal"}
+                required
+                error={errors.of("max_discount")}
               >
                 {(id) => (
                   <MoneyInput
                     id={id}
-                    value={f.max_discount ?? 0}
+                    allowEmpty
+                    value={f.max_discount ?? null}
                     disabled={!editable}
                     onChange={(v) => set("max_discount", v)}
                   />
                 )}
               </Field>
             ) : null}
-            <Field label="Minimum belanja">
+            <Field label="Minimum belanja" error={errors.of("min_subtotal")}>
               {(id) => (
                 <MoneyInput
                   id={id}
@@ -246,7 +252,11 @@ function Editor({ voucher }: { voucher?: VoucherRead }) {
         </Panel>
         <Panel title="Aturan">
           <div className="grid gap-x-4 sm:grid-cols-2">
-            <Field label="Mulai (WIB)" hint="Kosong = langsung berlaku">
+            <Field
+              label="Mulai (WIB)"
+              hint="Kosong = langsung berlaku"
+              error={errors.of("starts_at")}
+            >
               {(id) => (
                 <Input
                   id={id}
@@ -257,7 +267,7 @@ function Editor({ voucher }: { voucher?: VoucherRead }) {
                 />
               )}
             </Field>
-            <Field label="Berakhir (WIB)" hint="Kosong = tanpa batas">
+            <Field label="Berakhir (WIB)" hint="Kosong = tanpa batas" error={errors.of("ends_at")}>
               {(id) => (
                 <Input
                   id={id}
@@ -268,7 +278,11 @@ function Editor({ voucher }: { voucher?: VoucherRead }) {
                 />
               )}
             </Field>
-            <Field label="Batas total pemakaian" hint="Kosong = tanpa batas">
+            <Field
+              label="Batas total pemakaian"
+              hint="Kosong = tanpa batas"
+              error={errors.of("usage_limit")}
+            >
               {(id) => (
                 <Input
                   id={id}
@@ -282,7 +296,11 @@ function Editor({ voucher }: { voucher?: VoucherRead }) {
                 />
               )}
             </Field>
-            <Field label="Batas per pelanggan" hint="Kosong = tanpa batas">
+            <Field
+              label="Batas per pelanggan"
+              hint="Kosong = tanpa batas"
+              error={errors.of("per_customer_limit")}
+            >
               {(id) => (
                 <Input
                   id={id}
@@ -368,8 +386,7 @@ function Editor({ voucher }: { voucher?: VoucherRead }) {
           <Button
             variant="primary"
             busy={create.isPending || update.isPending}
-            disabled={!f.code || !f.name}
-            onClick={() => void save().catch(() => undefined)}
+            onClick={() => void errors.submit(save)}
           >
             {voucher ? ta.save : "Buat voucher"}
           </Button>

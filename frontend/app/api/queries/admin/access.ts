@@ -38,6 +38,7 @@ export const useGrants = (id: string) =>
 
 export const useCreateRole = () =>
   useAdminMutation((b: RoleCreate) => api.adminRoles.adminRolesCreate(b), {
+    fieldErrors: true,
     invalidate: [adminKey("roles")],
     ok: "Peran dibuat.",
   });
@@ -45,7 +46,7 @@ export const useUpdateRole = () =>
   useAdminMutation(
     ({ id, body }: { id: string; body: RoleUpdate }) =>
       api.adminRoles.adminRolesUpdate({ roleId: id }, body),
-    { invalidate: [adminKey("roles")] },
+    { fieldErrors: true, invalidate: [adminKey("roles")] },
   );
 export const useDeleteRole = () =>
   useAdminMutation((id: string) => api.adminRoles.adminRolesDelete({ roleId: id }), {
@@ -62,6 +63,7 @@ export const useStaff = () =>
   useAdminQuery(adminKey("users"), () => api.adminUsers.adminUsersList());
 export const useAddStaff = () =>
   useAdminMutation((b: StaffCreate) => api.adminUsers.adminUsersCreate(b), {
+    fieldErrors: true,
     invalidate: [adminKey("users"), adminKey("roles")],
     ok: "Staf ditambahkan. Email pemberitahuan dikirim.",
   });
@@ -69,7 +71,7 @@ export const useUpdateStaff = () =>
   useAdminMutation(
     ({ id, body }: { id: string; body: StaffUpdate }) =>
       api.adminUsers.adminUsersUpdate({ userId: id }, body),
-    { invalidate: [adminKey("users"), adminKey("roles")] },
+    { fieldErrors: true, invalidate: [adminKey("users"), adminKey("roles")] },
   );
 export const useRemoveStaff = () =>
   useAdminMutation((id: string) => api.adminUsers.adminUsersDelete({ userId: id }), {

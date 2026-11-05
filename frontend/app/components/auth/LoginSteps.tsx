@@ -2,7 +2,9 @@ import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 
 import { apiErrorCode, apiErrorDetails } from "~/api/client";
 import { useRequestLoginCode, useVerifyLoginCode, type LoginScope } from "~/api/queries/auth";
+import { RequiredMark } from "~/components/ui/RequiredMark";
 import { t } from "~/i18n/id";
+import { emailError } from "~/lib/validation";
 
 /** The email → code steps, shared by /masuk (P17) and /admin/masuk (D25). */
 
@@ -60,11 +62,16 @@ export function EmailStep({
 }) {
   const id = useId();
   const [email, setEmail] = useState("");
+  const [attempted, setAttempted] = useState(false);
   const send = useRequestLoginCode(scope);
+  const value = email.trim();
+  const invalid = emailError(value, t.auth.email, { required: true });
+  const error = (attempted ? invalid : undefined) ?? (send.isError ? errorText(send.error) : null);
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    const value = email.trim();
+    setAttempted(true);
+    if (invalid) return;
     send.mutate(value, { onSuccess: (res) => onSent(value, res.resend_after) });
   }
 
@@ -73,6 +80,7 @@ export function EmailStep({
       <p className={ui.muted}>{lead}</p>
       <label htmlFor={`${id}-email`} className={`mt-6 block font-semibold ${ui.text}`}>
         {t.auth.email}
+        <RequiredMark />
       </label>
       <input
         id={`${id}-email`}
@@ -82,18 +90,21 @@ export function EmailStep({
         required
         autoFocus
         value={email}
-        onChange={(e) => setEmail(e.target.value)}
+        onChange={(e) => {
+          setEmail(e.target.value);
+          if (send.isError) send.reset();
+        }}
         placeholder={t.auth.emailPlaceholder}
-        aria-invalid={send.isError}
-        aria-describedby={send.isError ? `${id}-error` : undefined}
+        aria-invalid={!!error}
+        aria-describedby={error ? `${id}-error` : undefined}
         className={ui.input}
       />
-      {send.isError ? (
-        <p id={`${id}-error`} role="alert" className="mt-3 text-sm text-red-700">
-          {errorText(send.error)}
+      {error ? (
+        <p id={`${id}-error`} role="alert" className="mt-2 text-sm text-red-700">
+          {error}
         </p>
       ) : null}
-      <button type="submit" disabled={send.isPending || !email.trim()} className={ui.button}>
+      <button type="submit" disabled={send.isPending} className={ui.button}>
         {send.isPending ? t.auth.sending : t.auth.sendCode}
       </button>
     </form>
@@ -129,6 +140,7 @@ export function CodeStep({
 }) {
   const id = useId();
   const [code, setCode] = useState("");
+  const [attempted, setAttempted] = useState(false);
   const verify = useVerifyLoginCode(scope);
   const resend = useRequestLoginCode(scope);
   const wait = useSecondsUntil(resendAt);
@@ -162,12 +174,19 @@ export function CodeStep({
     });
   }
 
-  const error = verify.isError ? verify.error : resend.isError ? resend.error : null;
+  const invalid = !code
+    ? t.validation.required(t.auth.code)
+    : code.length !== 6
+      ? t.validation.codeDigits
+      : null;
+  const apiError = verify.isError ? verify.error : resend.isError ? resend.error : null;
+  const error = (attempted ? invalid : null) ?? (apiError ? errorText(apiError) : null);
 
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
+        setAttempted(true);
         submit(code);
       }}
       noValidate
@@ -176,6 +195,7 @@ export function CodeStep({
       <p className={`mt-2 ${ui.muted}`}>{t.auth.codeLead(email)}</p>
       <label htmlFor={`${id}-code`} className={`mt-6 block font-semibold ${ui.text}`}>
         {t.auth.code}
+        <RequiredMark />
       </label>
       <input
         id={`${id}-code`}
@@ -188,16 +208,16 @@ export function CodeStep({
         autoFocus
         value={code}
         onChange={(e) => onInput(e.target.value)}
-        aria-invalid={verify.isError}
+        aria-invalid={!!error}
         aria-describedby={error ? `${id}-error` : undefined}
         className={`${ui.input} text-center font-mono text-2xl tracking-[0.5em]`}
       />
       {error ? (
-        <p id={`${id}-error`} role="alert" className="mt-3 text-sm text-red-700">
-          {errorText(error)}
+        <p id={`${id}-error`} role="alert" className="mt-2 text-sm text-red-700">
+          {error}
         </p>
       ) : null}
-      <button type="submit" disabled={verify.isPending || code.length !== 6} className={ui.button}>
+      <button type="submit" disabled={verify.isPending} className={ui.button}>
         {verify.isPending ? t.auth.verifying : t.auth.verify}
       </button>
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm">

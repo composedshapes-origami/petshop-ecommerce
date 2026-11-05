@@ -26,6 +26,8 @@ import {
   Textarea,
 } from "~/components/admin/ui";
 import { ta } from "~/i18n/admin";
+import { categoryApi, validateCategory } from "~/lib/admin/formRules";
+import { useFormErrors } from "~/lib/useFormErrors";
 import { usePermissions } from "~/lib/admin/permissions";
 
 type Form = Required<Pick<CategoryCreate, "name" | "position" | "is_active">> & {
@@ -65,6 +67,7 @@ function CategoryList() {
   const update = useUpdateCategory();
   const del = useDeleteCategory();
   const [editing, setEditing] = useState<{ id: string | null; form: Form } | null>(null);
+  const errors = useFormErrors(editing ? validateCategory(editing.form) : {}, editing, categoryApi);
 
   if (list.isPending) return <Loading />;
   if (list.isError) return <ErrorNote text={errorMessage(list.error)} />;
@@ -195,8 +198,7 @@ function CategoryList() {
             <Button
               variant="primary"
               busy={create.isPending || update.isPending}
-              disabled={!editing?.form.name.trim()}
-              onClick={() => void save().catch(() => undefined)}
+              onClick={() => void errors.submit(save)}
             >
               {ta.save}
             </Button>
@@ -205,7 +207,7 @@ function CategoryList() {
       >
         {editing ? (
           <div className="grid gap-x-4 sm:grid-cols-2">
-            <Field label={ta.name}>
+            <Field label={ta.name} required error={errors.of("name")}>
               {(id) => (
                 <Input
                   id={id}
@@ -214,7 +216,7 @@ function CategoryList() {
                 />
               )}
             </Field>
-            <Field label={ta.slug} hint={ta.slugHint}>
+            <Field label={ta.slug} hint={ta.slugHint} error={errors.of("slug")}>
               {(id) => (
                 <Input
                   id={id}
@@ -223,7 +225,7 @@ function CategoryList() {
                 />
               )}
             </Field>
-            <Field label="Induk">
+            <Field label="Induk" error={errors.of("parent_id")}>
               {(id) => (
                 <Select
                   id={id}
@@ -241,7 +243,7 @@ function CategoryList() {
                 </Select>
               )}
             </Field>
-            <Field label="Untuk hewan">
+            <Field label="Untuk hewan" error={errors.of("pet_type")}>
               {(id) => (
                 <Select
                   id={id}
@@ -255,7 +257,7 @@ function CategoryList() {
                 </Select>
               )}
             </Field>
-            <Field label={ta.position}>
+            <Field label={ta.position} error={errors.of("position")}>
               {(id) => (
                 <Input
                   id={id}
@@ -272,7 +274,7 @@ function CategoryList() {
                 onChange={(v) => set("is_active", v)}
               />
             </div>
-            <Field label={ta.seoTitle} className="sm:col-span-2">
+            <Field label={ta.seoTitle} className="sm:col-span-2" error={errors.of("seo_title")}>
               {(id) => (
                 <Input
                   id={id}
@@ -282,7 +284,11 @@ function CategoryList() {
                 />
               )}
             </Field>
-            <Field label={ta.metaDescription} className="sm:col-span-2">
+            <Field
+              label={ta.metaDescription}
+              className="sm:col-span-2"
+              error={errors.of("meta_description")}
+            >
               {(id) => (
                 <Textarea
                   id={id}

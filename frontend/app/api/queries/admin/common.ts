@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/
 import { isHttpResponse } from "~/api/client";
 import type { ErrorResponse } from "~/api/generated/api";
 import { ta } from "~/i18n/admin";
+import { isFieldError } from "~/lib/apiFieldErrors";
 import { useSession } from "~/stores/session";
 import { toast } from "~/stores/toast";
 
@@ -30,10 +31,20 @@ export function useAdminQuery<T>(key: QueryKey, fn: () => Promise<T>, enabled = 
   return useQuery({ queryKey: key, queryFn: fn, enabled: authed && enabled, retry: false });
 }
 
-/** A write that toasts its result and refreshes the given keys (exact prefixes). */
+/**
+ * A write that toasts its result and refreshes the given keys (exact prefixes).
+ *
+ * `fieldErrors`: the form shows validation errors under its fields (N9, useFormErrors), so no toast.
+ * `silentErrors`: the caller shows every error itself.
+ */
 export function useAdminMutation<V, R>(
   fn: (vars: V) => Promise<R>,
-  opts: { invalidate?: QueryKey[]; ok?: string | ((r: R) => string) | false } = {},
+  opts: {
+    invalidate?: QueryKey[];
+    ok?: string | ((r: R) => string) | false;
+    fieldErrors?: boolean;
+    silentErrors?: boolean;
+  } = {},
 ) {
   const qc = useQueryClient();
   return useMutation({
@@ -43,6 +54,9 @@ export function useAdminMutation<V, R>(
       if (opts.ok !== false)
         toast.ok(typeof opts.ok === "function" ? opts.ok(result) : (opts.ok ?? ta.saved));
     },
-    onError: (err) => toast.error(errorMessage(err)),
+    onError: (err) => {
+      if (opts.silentErrors || (opts.fieldErrors && isFieldError(err))) return;
+      toast.error(errorMessage(err));
+    },
   });
 }

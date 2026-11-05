@@ -37,8 +37,16 @@ import {
   Textarea,
 } from "~/components/admin/ui";
 import { ta } from "~/i18n/admin";
+import {
+  productApi,
+  validateProduct,
+  validateVariant,
+  variantApi,
+  type VariantInput,
+} from "~/lib/admin/formRules";
 import { usePermissions } from "~/lib/admin/permissions";
 import { formatRupiah } from "~/lib/formatRupiah";
+import { useFormErrors } from "~/lib/useFormErrors";
 
 interface FormState {
   name: string;
@@ -54,10 +62,10 @@ interface FormState {
   is_active: boolean;
 }
 
-const blankVariant = (): VariantCreate => ({
+const blankVariant = (): VariantInput => ({
   sku: "",
   name: "Default",
-  price: 0,
+  price: null,
   compare_at_price: null,
   cost_price: null,
   weight_grams: 100,
@@ -80,6 +88,9 @@ function formOf(p?: ProductRead): FormState {
     is_active: p?.is_active ?? false,
   };
 }
+
+/** Only call this once the rules have passed: they make sure a price is filled in. */
+const toVariantCreate = (v: VariantInput): VariantCreate => ({ ...v, price: v.price ?? 0 });
 
 function payload(f: FormState) {
   return {
@@ -129,7 +140,7 @@ function Editor({ product }: { product?: ProductRead }) {
 
   const editable = product ? can("products", "update") : can("products", "create");
   const [form, setForm] = useState<FormState>(() => formOf(product));
-  const [newVariants, setNewVariants] = useState<VariantCreate[]>(() => [blankVariant()]);
+  const [newVariants, setNewVariants] = useState<VariantInput[]>(() => [blankVariant()]);
   const [images, setImgs] = useState<ImageItem[]>(() =>
     (product?.images ?? []).map((i) => ({
       media_id: i.media_id,
@@ -140,6 +151,11 @@ function Editor({ product }: { product?: ProductRead }) {
   );
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) =>
     setForm((f) => ({ ...f, [k]: v }));
+  const errors = useFormErrors(
+    validateProduct(form, product ? [] : newVariants),
+    [form, newVariants],
+    productApi(newVariants),
+  );
   const imagesDirty =
     JSON.stringify(images.map((i) => [i.media_id, i.alt])) !==
     JSON.stringify((product?.images ?? []).map((i) => [i.media_id, i.alt]));
@@ -150,7 +166,7 @@ function Editor({ product }: { product?: ProductRead }) {
       const created = await create.mutateAsync({
         ...body,
         category_id: form.category_id || null,
-        variants: newVariants,
+        variants: newVariants.map(toVariantCreate),
       });
       if (images.length) {
         await api.adminProducts.adminProductsSetImages(
@@ -216,7 +232,7 @@ function Editor({ product }: { product?: ProductRead }) {
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-6">
           <Panel title="Informasi produk">
-            <Field label={ta.name}>
+            <Field label={ta.name} required error={errors.of("name")}>
               {(id) => (
                 <Input
                   id={id}
@@ -227,7 +243,7 @@ function Editor({ product }: { product?: ProductRead }) {
                 />
               )}
             </Field>
-            <Field label={ta.slug} hint={ta.slugHint}>
+            <Field label={ta.slug} hint={ta.slugHint} error={errors.of("slug")}>
               {(id) => (
                 <Input
                   id={id}
@@ -237,7 +253,7 @@ function Editor({ product }: { product?: ProductRead }) {
                 />
               )}
             </Field>
-            <Field label="Deskripsi singkat">
+            <Field label="Deskripsi singkat" error={errors.of("short_description")}>
               {(id) => (
                 <Textarea
                   id={id}
@@ -248,7 +264,7 @@ function Editor({ product }: { product?: ProductRead }) {
                 />
               )}
             </Field>
-            <Field label={ta.description}>
+            <Field label={ta.description} error={errors.of("description")}>
               {(id) => (
                 <RichText
                   id={id}
@@ -278,7 +294,7 @@ function Editor({ product }: { product?: ProductRead }) {
           {product ? (
             <VariantsPanel product={product} editable={can("products", "update")} />
           ) : (
-            <NewVariants rows={newVariants} onChange={setNewVariants} />
+            <NewVariants rows={newVariants} onChange={setNewVariants} errorOf={errors.of} />
           )}
         </div>
 
@@ -292,7 +308,7 @@ function Editor({ product }: { product?: ProductRead }) {
                 onChange={(v) => set("is_active", v)}
               />
             </div>
-            <Field label="Kategori">
+            <Field label="Kategori" error={errors.of("category_id")}>
               {(id) => (
                 <Select
                   id={id}
@@ -310,7 +326,7 @@ function Editor({ product }: { product?: ProductRead }) {
                 </Select>
               )}
             </Field>
-            <Field label="Untuk hewan">
+            <Field label="Untuk hewan" error={errors.of("pet_type")}>
               {(id) => (
                 <Select
                   id={id}
@@ -324,7 +340,7 @@ function Editor({ product }: { product?: ProductRead }) {
                 </Select>
               )}
             </Field>
-            <Field label="Merek">
+            <Field label="Merek" error={errors.of("brand")}>
               {(id) => (
                 <Input
                   id={id}
@@ -334,7 +350,11 @@ function Editor({ product }: { product?: ProductRead }) {
                 />
               )}
             </Field>
-            <Field label="Tag" hint="Pisahkan dengan koma, contoh: treats, ayam">
+            <Field
+              label="Tag"
+              hint="Pisahkan dengan koma, contoh: treats, ayam"
+              error={errors.of("tags")}
+            >
               {(id) => (
                 <Input
                   id={id}
@@ -346,7 +366,11 @@ function Editor({ product }: { product?: ProductRead }) {
             </Field>
           </Panel>
           <Panel title="SEO">
-            <Field label={ta.seoTitle} hint={`${form.seo_title.length}/70`}>
+            <Field
+              label={ta.seoTitle}
+              hint={`${form.seo_title.length}/70`}
+              error={errors.of("seo_title")}
+            >
               {(id) => (
                 <Input
                   id={id}
@@ -357,7 +381,11 @@ function Editor({ product }: { product?: ProductRead }) {
                 />
               )}
             </Field>
-            <Field label={ta.metaDescription} hint={`${form.meta_description.length}/160`}>
+            <Field
+              label={ta.metaDescription}
+              hint={`${form.meta_description.length}/160`}
+              error={errors.of("meta_description")}
+            >
               {(id) => (
                 <Textarea
                   id={id}
@@ -374,8 +402,7 @@ function Editor({ product }: { product?: ProductRead }) {
               variant="primary"
               className="w-full"
               busy={create.isPending || update.isPending || setImages.isPending}
-              disabled={!form.name.trim()}
-              onClick={() => void save().catch(() => undefined)}
+              onClick={() => void errors.submit(save)}
             >
               {product ? ta.save : "Buat produk"}
             </Button>
@@ -392,16 +419,18 @@ function VariantFields({
   value,
   onChange,
   withStock,
+  errorOf,
 }: {
-  value: VariantCreate;
-  onChange: (v: VariantCreate) => void;
+  value: VariantInput;
+  onChange: (v: VariantInput) => void;
   withStock: boolean;
+  errorOf: (key: string) => string | undefined;
 }) {
-  const set = <K extends keyof VariantCreate>(k: K, v: VariantCreate[K]) =>
+  const set = <K extends keyof VariantInput>(k: K, v: VariantInput[K]) =>
     onChange({ ...value, [k]: v });
   return (
     <div className="grid gap-x-4 sm:grid-cols-2">
-      <Field label="SKU">
+      <Field label="SKU" required error={errorOf("sku")}>
         {(id) => (
           <Input
             id={id}
@@ -410,15 +439,26 @@ function VariantFields({
           />
         )}
       </Field>
-      <Field label="Nama varian" hint="Ukuran dan/atau rasa, contoh: 200 g · Ayam">
+      <Field
+        label="Nama varian"
+        hint="Ukuran dan/atau rasa, contoh: 200 g · Ayam"
+        required
+        error={errorOf("name")}
+      >
         {(id) => (
           <Input id={id} value={value.name ?? ""} onChange={(e) => set("name", e.target.value)} />
         )}
       </Field>
-      <Field label="Harga">
-        {(id) => <MoneyInput id={id} value={value.price} onChange={(v) => set("price", v ?? 0)} />}
+      <Field label="Harga" required error={errorOf("price")}>
+        {(id) => (
+          <MoneyInput id={id} allowEmpty value={value.price} onChange={(v) => set("price", v)} />
+        )}
       </Field>
-      <Field label="Harga coret" hint="Lebih tinggi dari harga, untuk label Sale">
+      <Field
+        label="Harga coret"
+        hint="Lebih tinggi dari harga, untuk label Sale"
+        error={errorOf("compare_at_price")}
+      >
         {(id) => (
           <MoneyInput
             id={id}
@@ -428,7 +468,7 @@ function VariantFields({
           />
         )}
       </Field>
-      <Field label="Harga modal" hint="Hanya terlihat di admin">
+      <Field label="Harga modal" hint="Hanya terlihat di admin" error={errorOf("cost_price")}>
         {(id) => (
           <MoneyInput
             id={id}
@@ -438,7 +478,7 @@ function VariantFields({
           />
         )}
       </Field>
-      <Field label="Berat (gram)">
+      <Field label="Berat (gram)" required error={errorOf("weight_grams")}>
         {(id) => (
           <Input
             id={id}
@@ -450,7 +490,7 @@ function VariantFields({
         )}
       </Field>
       {withStock ? (
-        <Field label="Stok awal">
+        <Field label="Stok awal" error={errorOf("stock")}>
           {(id) => (
             <Input
               id={id}
@@ -462,7 +502,7 @@ function VariantFields({
           )}
         </Field>
       ) : null}
-      <Field label="Batas stok rendah">
+      <Field label="Batas stok rendah" error={errorOf("low_stock_threshold")}>
         {(id) => (
           <Input
             id={id}
@@ -480,9 +520,11 @@ function VariantFields({
 function NewVariants({
   rows,
   onChange,
+  errorOf,
 }: {
-  rows: VariantCreate[];
-  onChange: (r: VariantCreate[]) => void;
+  rows: VariantInput[];
+  onChange: (r: VariantInput[]) => void;
+  errorOf: (key: string) => string | undefined;
 }) {
   return (
     <Panel
@@ -510,6 +552,7 @@ function NewVariants({
           <VariantFields
             value={v}
             withStock
+            errorOf={(key) => errorOf(`variants.${i}.${key}`)}
             onChange={(nv) => onChange(rows.map((x, j) => (j === i ? nv : x)))}
           />
         </div>
@@ -522,7 +565,8 @@ function VariantsPanel({ product, editable }: { product: ProductRead; editable: 
   const add = useCreateVariant(product.id);
   const update = useUpdateVariant();
   const del = useDeleteVariant();
-  const [editing, setEditing] = useState<{ id: string | null; value: VariantCreate } | null>(null);
+  const [editing, setEditing] = useState<{ id: string | null; value: VariantInput } | null>(null);
+  const errors = useFormErrors(editing ? validateVariant(editing.value) : {}, editing, variantApi);
 
   const open = (v?: VariantRead) =>
     setEditing({
@@ -544,13 +588,13 @@ function VariantsPanel({ product, editable }: { product: ProductRead; editable: 
   const save = async () => {
     if (!editing) return;
     if (editing.id === null) {
-      await add.mutateAsync(editing.value);
+      await add.mutateAsync(toVariantCreate(editing.value));
     } else {
       const v = editing.value;
       const body: VariantUpdate = {
         sku: v.sku,
         name: v.name,
-        price: v.price,
+        price: v.price ?? 0,
         weight_grams: v.weight_grams,
         low_stock_threshold: v.low_stock_threshold,
         cost_price: v.cost_price,
@@ -652,7 +696,7 @@ function VariantsPanel({ product, editable }: { product: ProductRead; editable: 
             <Button
               variant="primary"
               busy={add.isPending || update.isPending}
-              onClick={() => void save().catch(() => undefined)}
+              onClick={() => void errors.submit(save)}
             >
               {ta.save}
             </Button>
@@ -663,6 +707,7 @@ function VariantsPanel({ product, editable }: { product: ProductRead; editable: 
           <VariantFields
             value={editing.value}
             withStock={editing.id === null}
+            errorOf={errors.of}
             onChange={(value) => setEditing({ ...editing, value })}
           />
         ) : null}

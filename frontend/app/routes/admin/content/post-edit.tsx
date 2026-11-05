@@ -21,7 +21,9 @@ import {
 } from "~/components/admin/ui";
 import { ta } from "~/i18n/admin";
 import { fromLocalInput, toLocalInput } from "~/lib/admin/format";
+import { postApi, validatePost } from "~/lib/admin/formRules";
 import { usePermissions } from "~/lib/admin/permissions";
+import { useFormErrors } from "~/lib/useFormErrors";
 
 /** A11 blog editor: /admin/content/blog/new and /admin/content/blog/:postId */
 export default function PostEdit() {
@@ -77,6 +79,7 @@ function Editor({ post }: { post?: BlogPostRead }) {
       : [],
   );
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((x) => ({ ...x, [k]: v }));
+  const errors = useFormErrors(validatePost(f), f, postApi);
 
   const submit = async () => {
     const body: BlogPostIn = {
@@ -119,7 +122,7 @@ function Editor({ post }: { post?: BlogPostRead }) {
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-6">
           <Panel>
-            <Field label="Judul">
+            <Field label="Judul" required error={errors.of("title")}>
               {(id) => (
                 <Input
                   id={id}
@@ -129,7 +132,7 @@ function Editor({ post }: { post?: BlogPostRead }) {
                 />
               )}
             </Field>
-            <Field label={ta.slug} hint={ta.slugHint}>
+            <Field label={ta.slug} hint={ta.slugHint} error={errors.of("slug")}>
               {(id) => (
                 <Input
                   id={id}
@@ -139,7 +142,7 @@ function Editor({ post }: { post?: BlogPostRead }) {
                 />
               )}
             </Field>
-            <Field label="Ringkasan">
+            <Field label="Ringkasan" error={errors.of("excerpt")}>
               {(id) => (
                 <Textarea
                   id={id}
@@ -150,14 +153,14 @@ function Editor({ post }: { post?: BlogPostRead }) {
                 />
               )}
             </Field>
-            <Field label="Isi">
+            <Field label="Isi" error={errors.of("body")}>
               {(id) => <RichText id={id} value={f.body} onChange={(v) => set("body", v)} />}
             </Field>
           </Panel>
         </div>
         <div className="space-y-6">
           <Panel title="Terbit">
-            <Field label={ta.status}>
+            <Field label={ta.status} error={errors.of("status")}>
               {(id) => (
                 <Select
                   id={id}
@@ -172,6 +175,7 @@ function Editor({ post }: { post?: BlogPostRead }) {
             </Field>
             <Field
               label="Tanggal terbit (WIB)"
+              error={errors.of("published_at")}
               hint="Kosong = saat diterbitkan. Masa depan = terjadwal."
             >
               {(id) => (
@@ -184,7 +188,7 @@ function Editor({ post }: { post?: BlogPostRead }) {
                 />
               )}
             </Field>
-            <Field label="Kategori">
+            <Field label="Kategori" error={errors.of("category")}>
               {(id) => (
                 <Input
                   id={id}
@@ -194,7 +198,7 @@ function Editor({ post }: { post?: BlogPostRead }) {
                 />
               )}
             </Field>
-            <Field label="Tag" hint="Pisahkan dengan koma">
+            <Field label="Tag" hint="Pisahkan dengan koma" error={errors.of("tags")}>
               {(id) => (
                 <Input
                   id={id}
@@ -215,7 +219,11 @@ function Editor({ post }: { post?: BlogPostRead }) {
             />
           </Panel>
           <Panel title="SEO">
-            <Field label={ta.seoTitle} hint={`${f.seo_title.length}/70`}>
+            <Field
+              label={ta.seoTitle}
+              hint={`${f.seo_title.length}/70`}
+              error={errors.of("seo_title")}
+            >
               {(id) => (
                 <Input
                   id={id}
@@ -226,7 +234,11 @@ function Editor({ post }: { post?: BlogPostRead }) {
                 />
               )}
             </Field>
-            <Field label={ta.metaDescription} hint={`${f.meta_description.length}/160`}>
+            <Field
+              label={ta.metaDescription}
+              hint={`${f.meta_description.length}/160`}
+              error={errors.of("meta_description")}
+            >
               {(id) => (
                 <Textarea
                   id={id}
@@ -243,8 +255,7 @@ function Editor({ post }: { post?: BlogPostRead }) {
               variant="primary"
               className="w-full"
               busy={save.isPending}
-              disabled={!f.title.trim()}
-              onClick={() => void submit().catch(() => undefined)}
+              onClick={() => void errors.submit(submit)}
             >
               {ta.save}
             </Button>

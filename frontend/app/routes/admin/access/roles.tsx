@@ -26,6 +26,8 @@ import {
   Textarea,
 } from "~/components/admin/ui";
 import { ta } from "~/i18n/admin";
+import { roleApi, validateRole } from "~/lib/admin/formRules";
+import { useFormErrors } from "~/lib/useFormErrors";
 
 /** A14 Roles (SUPERADMIN only). */
 export default function Roles() {
@@ -47,6 +49,7 @@ function RoleList() {
     name: string;
     description: string;
   } | null>(null);
+  const errors = useFormErrors(editing ? validateRole(editing) : {}, editing, roleApi);
   const submit = async () => {
     if (!editing) return;
     const body = { name: editing.name, description: editing.description };
@@ -159,8 +162,7 @@ function RoleList() {
             <Button
               variant="primary"
               busy={create.isPending || update.isPending}
-              disabled={(editing?.name.trim().length ?? 0) < 2}
-              onClick={() => void submit().catch(() => undefined)}
+              onClick={() => void errors.submit(submit)}
             >
               {ta.save}
             </Button>
@@ -169,7 +171,7 @@ function RoleList() {
       >
         {editing ? (
           <>
-            <Field label={ta.name}>
+            <Field label={ta.name} required error={errors.of("name")}>
               {(id) => (
                 <Input
                   id={id}
@@ -178,7 +180,7 @@ function RoleList() {
                 />
               )}
             </Field>
-            <Field label={ta.description}>
+            <Field label={ta.description} error={errors.of("description")}>
               {(id) => (
                 <Textarea
                   id={id}

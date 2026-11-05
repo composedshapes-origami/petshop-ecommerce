@@ -25,7 +25,9 @@ import {
 import { ta } from "~/i18n/admin";
 import { clean, useUrlFilters } from "~/lib/admin/filters";
 import { fmtDateTime } from "~/lib/admin/format";
+import { stockApi, validateStock } from "~/lib/admin/formRules";
 import { usePermissions } from "~/lib/admin/permissions";
+import { useFormErrors } from "~/lib/useFormErrors";
 
 const DEFAULTS = { page: 1, q: "", low_stock: "" };
 
@@ -207,6 +209,11 @@ function StockModal({
   const [threshold, setThreshold] = useState(item.low_stock_threshold);
   const [note, setNote] = useState("");
   const busy = setStock.isPending || restock.isPending;
+  const errors = useFormErrors(
+    validateStock(mode, { qty, threshold, note }),
+    [qty, threshold, note],
+    stockApi,
+  );
 
   const save = async () => {
     if (mode === "restock")
@@ -227,12 +234,7 @@ function StockModal({
       footer={
         <>
           <Button onClick={onClose}>{ta.cancel}</Button>
-          <Button
-            variant="primary"
-            busy={busy}
-            disabled={mode === "restock" ? qty < 1 : qty < 0}
-            onClick={() => void save().catch(() => undefined)}
-          >
+          <Button variant="primary" busy={busy} onClick={() => void errors.submit(save)}>
             {ta.save}
           </Button>
         </>
@@ -243,6 +245,8 @@ function StockModal({
       </p>
       <Field
         label={mode === "restock" ? "Jumlah masuk" : "Stok hasil hitung"}
+        required
+        error={errors.of(mode === "restock" ? "quantity" : "stock")}
         hint={
           mode === "set"
             ? `Selisih ${qty - item.stock >= 0 ? "+" : ""}${qty - item.stock} dicatat sebagai penyesuaian.`
@@ -260,7 +264,7 @@ function StockModal({
         )}
       </Field>
       {mode === "set" ? (
-        <Field label="Batas stok rendah">
+        <Field label="Batas stok rendah" error={errors.of("low_stock_threshold")}>
           {(id) => (
             <Input
               id={id}
@@ -272,7 +276,7 @@ function StockModal({
           )}
         </Field>
       ) : null}
-      <Field label="Catatan" hint="Contoh: PO-12, stock opname bulanan">
+      <Field label="Catatan" hint="Contoh: PO-12, stock opname bulanan" error={errors.of("note")}>
         {(id) => (
           <Input id={id} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
         )}

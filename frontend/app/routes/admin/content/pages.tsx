@@ -22,7 +22,9 @@ import {
 } from "~/components/admin/ui";
 import { ta } from "~/i18n/admin";
 import { fmtDateTime } from "~/lib/admin/format";
+import { pageApi, validatePage } from "~/lib/admin/formRules";
 import { usePermissions } from "~/lib/admin/permissions";
+import { useFormErrors } from "~/lib/useFormErrors";
 
 const blank: PageIn = {
   slug: "",
@@ -48,6 +50,7 @@ function PageList() {
   const save = useSavePage();
   const del = useDeletePage();
   const [editing, setEditing] = useState<{ id: string | null; f: PageIn } | null>(null);
+  const errors = useFormErrors(editing ? validatePage(editing.f) : {}, editing, pageApi);
   const open = (p?: PageRead) =>
     setEditing({
       id: p?.id ?? null,
@@ -143,13 +146,12 @@ function PageList() {
             <Button
               variant="primary"
               busy={save.isPending}
-              disabled={!editing?.f.title || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(editing.f.slug)}
               onClick={() =>
-                editing &&
-                save.mutate(
-                  { id: editing.id, body: editing.f },
-                  { onSuccess: () => setEditing(null) },
-                )
+                void errors.submit(async () => {
+                  if (!editing) return;
+                  await save.mutateAsync({ id: editing.id, body: editing.f });
+                  setEditing(null);
+                })
               }
             >
               {ta.save}
@@ -160,7 +162,7 @@ function PageList() {
         {editing ? (
           <>
             <div className="grid gap-x-4 sm:grid-cols-2">
-              <Field label="Judul">
+              <Field label="Judul" required error={errors.of("title")}>
                 {(id) => (
                   <Input
                     id={id}
@@ -169,7 +171,12 @@ function PageList() {
                   />
                 )}
               </Field>
-              <Field label="Slug (URL)" hint="Contoh: tentang-kami">
+              <Field
+                label="Slug (URL)"
+                hint="Contoh: tentang-kami"
+                required
+                error={errors.of("slug")}
+              >
                 {(id) => (
                   <Input
                     id={id}
@@ -179,13 +186,13 @@ function PageList() {
                 )}
               </Field>
             </div>
-            <Field label="Isi">
+            <Field label="Isi" error={errors.of("body")}>
               {(id) => (
                 <RichText id={id} value={editing.f.body ?? ""} onChange={(v) => set("body", v)} />
               )}
             </Field>
             <div className="grid gap-x-4 sm:grid-cols-2">
-              <Field label={ta.seoTitle}>
+              <Field label={ta.seoTitle} error={errors.of("seo_title")}>
                 {(id) => (
                   <Input
                     id={id}
@@ -195,7 +202,7 @@ function PageList() {
                   />
                 )}
               </Field>
-              <Field label={ta.metaDescription}>
+              <Field label={ta.metaDescription} error={errors.of("meta_description")}>
                 {(id) => (
                   <Textarea
                     id={id}

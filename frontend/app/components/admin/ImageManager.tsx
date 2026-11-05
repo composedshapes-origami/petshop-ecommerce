@@ -6,8 +6,18 @@ import { useRef, useState } from "react";
 
 import type { MediaRead } from "~/api/generated/api";
 import { useUploadMedia } from "~/api/queries/admin/catalog";
+import { errorMessage } from "~/api/queries/admin/common";
+import { ta } from "~/i18n/admin";
 
-import { Button, Input, cx } from "./ui";
+import { Button, FieldError, Input, cx } from "./ui";
+
+const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const MAX_BYTES = 10 * 1024 * 1024;
+
+function fileError(file: File): string | null {
+  if (!ACCEPTED_TYPES.includes(file.type)) return ta.rules.fileType(file.name);
+  return file.size > MAX_BYTES ? ta.rules.fileTooBig(file.name) : null;
+}
 
 export interface ImageItem {
   media_id: string;
@@ -22,17 +32,21 @@ export function ImageManager({
   purpose,
   max = 8,
   disabled,
+  error,
 }: {
   items: ImageItem[];
   onChange: (items: ImageItem[]) => void;
   purpose: "product" | "banner" | "blog" | "page" | "brand";
   max?: number;
   disabled?: boolean;
+  /** A required-image message from the form, shown with any upload errors. */
+  error?: string;
 }) {
   const upload = useUploadMedia();
   const input = useRef<HTMLInputElement>(null);
   const [drag, setDrag] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const [uploadErrors, setUploadErrors] = useState<string[]>([]);
 
   const move = (from: number, to: number) => {
     if (to < 0 || to >= items.length || from === to) return;
@@ -45,20 +59,28 @@ export function ImageManager({
   const onFiles = async (files: FileList | null) => {
     if (!files?.length) return;
     setBusy(true);
+    setUploadErrors([]);
     const added: ImageItem[] = [];
+    const failed: string[] = [];
     try {
       for (const file of Array.from(files).slice(0, max - items.length)) {
+        const rejected = fileError(file);
+        if (rejected) {
+          failed.push(rejected);
+          continue;
+        }
         try {
           const m: MediaRead = await upload.mutateAsync({ file, purpose, alt: "" });
           added.push({ media_id: m.id, alt: m.alt, src: m.urls["400"] ?? m.src, urls: m.urls });
-        } catch {
-          // the mutation already showed the error toast
+        } catch (err) {
+          failed.push(ta.rules.uploadFailed(file.name, errorMessage(err)));
         }
       }
     } finally {
       setBusy(false);
       if (input.current) input.current.value = "";
     }
+    setUploadErrors(failed);
     if (added.length) onChange([...items, ...added]);
   };
 
@@ -99,6 +121,7 @@ export function ImageManager({
               className="mt-2 py-1 text-xs"
               placeholder="Teks alt"
               aria-label="Teks alt"
+              maxLength={200}
               value={img.alt}
               disabled={disabled}
               onChange={(e) =>
@@ -157,6 +180,10 @@ export function ImageManager({
           </p>
         </div>
       ) : null}
+      <FieldError text={error} />
+      {uploadErrors.map((text) => (
+        <FieldError key={text} text={text} />
+      ))}
     </div>
   );
 }

@@ -16,7 +16,9 @@ import {
 } from "~/components/admin/ui";
 import { ta } from "~/i18n/admin";
 import { fmtDateTime } from "~/lib/admin/format";
+import { settingsApi, validateSettings } from "~/lib/admin/formRules";
 import { usePermissions } from "~/lib/admin/permissions";
+import { useFormErrors } from "~/lib/useFormErrors";
 
 /** A11 Store settings. Name, logo and colours are in Tampilan Toko (A17). */
 export default function Settings() {
@@ -34,14 +36,7 @@ export default function Settings() {
   );
 }
 
-const SOCIAL = {
-  instagram: "Instagram",
-  tiktok: "TikTok",
-  facebook: "Facebook",
-  youtube: "YouTube",
-  shopee: "Shopee",
-  tokopedia: "Tokopedia",
-} as const;
+const SOCIAL = ta.social;
 
 function Form({ read }: { read: StoreSettingsRead }) {
   const { can } = usePermissions();
@@ -52,6 +47,7 @@ function Form({ read }: { read: StoreSettingsRead }) {
   const social = d.social ?? {};
   const set = <K extends keyof StoreSettingsData>(k: K, v: StoreSettingsData[K]) =>
     setD((x) => ({ ...x, [k]: v }));
+  const errors = useFormErrors(validateSettings(d), d, settingsApi);
   return (
     <>
       <PageHeader
@@ -64,7 +60,7 @@ function Form({ read }: { read: StoreSettingsRead }) {
       />
       <div className="grid gap-6 xl:grid-cols-2">
         <Panel title="Kontak">
-          <Field label="Email kontak">
+          <Field label="Email kontak" error={errors.of("contact_email")}>
             {(id) => (
               <Input
                 id={id}
@@ -75,7 +71,7 @@ function Form({ read }: { read: StoreSettingsRead }) {
               />
             )}
           </Field>
-          <Field label="Telepon" hint="Format +62…">
+          <Field label="Telepon" hint="Format +62…" error={errors.of("phone")}>
             {(id) => (
               <Input
                 id={id}
@@ -85,7 +81,11 @@ function Form({ read }: { read: StoreSettingsRead }) {
               />
             )}
           </Field>
-          <Field label="WhatsApp" hint="Format 62… tanpa + (untuk tautan wa.me)">
+          <Field
+            label="WhatsApp"
+            hint="Format 62… tanpa + (untuk tautan wa.me)"
+            error={errors.of("whatsapp")}
+          >
             {(id) => (
               <Input
                 id={id}
@@ -95,7 +95,7 @@ function Form({ read }: { read: StoreSettingsRead }) {
               />
             )}
           </Field>
-          <Field label="Pesan WhatsApp awal">
+          <Field label="Pesan WhatsApp awal" error={errors.of("whatsapp_message")}>
             {(id) => (
               <Textarea
                 id={id}
@@ -106,7 +106,7 @@ function Form({ read }: { read: StoreSettingsRead }) {
               />
             )}
           </Field>
-          <Field label="Jam operasional">
+          <Field label="Jam operasional" error={errors.of("business_hours")}>
             {(id) => (
               <Input
                 id={id}
@@ -122,6 +122,7 @@ function Form({ read }: { read: StoreSettingsRead }) {
             <Field
               key={k}
               label={{ province: "Provinsi", city: "Kota/Kabupaten", district: "Kecamatan" }[k]}
+              error={errors.of(`origin.${k}`)}
             >
               {(id) => (
                 <Input
@@ -134,7 +135,11 @@ function Form({ read }: { read: StoreSettingsRead }) {
             </Field>
           ))}
           <div className="grid gap-x-4 sm:grid-cols-2">
-            <Field label="ID kecamatan RajaOngkir" hint="Dipakai untuk hitung ongkir (R16)">
+            <Field
+              label="ID kecamatan RajaOngkir"
+              hint="Dipakai untuk hitung ongkir (R16)"
+              error={errors.of("origin.district_id")}
+            >
               {(id) => (
                 <Input
                   id={id}
@@ -144,7 +149,7 @@ function Form({ read }: { read: StoreSettingsRead }) {
                 />
               )}
             </Field>
-            <Field label="Kode pos">
+            <Field label="Kode pos" error={errors.of("origin.postal_code")}>
               {(id) => (
                 <Input
                   id={id}
@@ -159,7 +164,7 @@ function Form({ read }: { read: StoreSettingsRead }) {
               )}
             </Field>
           </div>
-          <Field label="Alamat">
+          <Field label="Alamat" error={errors.of("origin.street")}>
             {(id) => (
               <Textarea
                 id={id}
@@ -169,7 +174,7 @@ function Form({ read }: { read: StoreSettingsRead }) {
               />
             )}
           </Field>
-          <Field label="Kargo mulai dari berat (gram)">
+          <Field label="Kargo mulai dari berat (gram)" error={errors.of("cargo_min_weight_grams")}>
             {(id) => (
               <Input
                 id={id}
@@ -184,7 +189,7 @@ function Form({ read }: { read: StoreSettingsRead }) {
         </Panel>
         <Panel title="Media sosial & marketplace">
           {(Object.keys(SOCIAL) as (keyof typeof SOCIAL)[]).map((k) => (
-            <Field key={k} label={SOCIAL[k]}>
+            <Field key={k} label={SOCIAL[k]} error={errors.of(`social.${k}`)}>
               {(id) => (
                 <Input
                   id={id}
@@ -198,7 +203,11 @@ function Form({ read }: { read: StoreSettingsRead }) {
           ))}
         </Panel>
         <Panel title="Tracking & SEO">
-          <Field label="GA4 Measurement ID" hint="Contoh: G-ABC123">
+          <Field
+            label="GA4 Measurement ID"
+            hint="Contoh: G-ABC123"
+            error={errors.of("ga4_measurement_id")}
+          >
             {(id) => (
               <Input
                 id={id}
@@ -208,7 +217,7 @@ function Form({ read }: { read: StoreSettingsRead }) {
               />
             )}
           </Field>
-          <Field label="Meta Pixel ID">
+          <Field label="Meta Pixel ID" error={errors.of("meta_pixel_id")}>
             {(id) => (
               <Input
                 id={id}
@@ -219,7 +228,10 @@ function Form({ read }: { read: StoreSettingsRead }) {
               />
             )}
           </Field>
-          <Field label="Google Search Console (kode verifikasi)">
+          <Field
+            label="Google Search Console (kode verifikasi)"
+            error={errors.of("google_site_verification")}
+          >
             {(id) => (
               <Input
                 id={id}
@@ -233,7 +245,15 @@ function Form({ read }: { read: StoreSettingsRead }) {
       </div>
       {editable ? (
         <div className="mt-6 flex justify-end">
-          <Button variant="primary" busy={save.isPending} onClick={() => save.mutate(d)}>
+          <Button
+            variant="primary"
+            busy={save.isPending}
+            onClick={() =>
+              void errors.submit(() =>
+                save.mutateAsync({ ...d, contact_email: d.contact_email?.trim() }),
+              )
+            }
+          >
             {ta.save}
           </Button>
         </div>

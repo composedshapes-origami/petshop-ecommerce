@@ -320,3 +320,10 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
 - **Limits, all on the free plan:** the database expires after 30 days and is deleted after 14 more, with no backups. Services sleep after 15 idle minutes. There's no background worker, which M4 needs for expiring unpaid orders (D9). Don't put real customer data here.
 - **Brevo:** with Authorized IPs on, Brevo refuses SMTP logins with `525 Unauthorized IP address` until Render's outbound ranges are allowed (service page, **Connect → Outbound**). Those ranges are shared with other Render services in the region. Admin login still answers 202 when this fails (no staff probing, D25), so the error only shows in the backend logs.
 - **Known gap:** `--forwarded-allow-ips=*` trusts the first `X-Forwarded-For` entry, so a client can spoof it and dodge the per-IP login limit. The per-email limit still holds. Same open item as compose.prod.
+
+### D35 · One set of form rules, keyed by API field path (N9) — Accepted, 2026-11-05
+- **Decision:** each admin form's client rules live in `lib/admin/formRules.ts`, mirroring its Pydantic schema, and error keys are the API's field paths (`name`, `variants.0.sku`, `origin.postal_code`). `useFormErrors` shows client and API errors on the same field. The backend stays the real check.
+- **Why here and not in each page:** there are 15 forms and the wording has to match N9 everywhere. It also makes the rules testable without rendering a page.
+- **Toasts:** a mutation flagged `fieldErrors` doesn't toast validation or conflict errors, because the form shows them under the field. If an error has no field to land on, such as a rule across several fields, the form still toasts it, so it's never lost.
+- **Limit:** the API error handler drops Pydantic's `ctx`, so a backend-only length error says "terlalu pendek" without the number. The client rules give the exact limit first, so this only shows if the two drift apart.
+

@@ -51,24 +51,28 @@ export const useSetOrderStatus = (id: string) =>
 
 export const useShipOrder = (id: string) =>
   useAdminMutation((b: ShipBody) => api.adminOrders.adminOrdersShip({ orderId: id }, b), {
+    fieldErrors: true,
     ...orderWrites(id),
     ok: "Pesanan ditandai dikirim.",
   });
 
 export const useUpdateResi = (id: string) =>
   useAdminMutation((b: ShipBody) => api.adminOrders.adminOrdersUpdateResi({ orderId: id }, b), {
+    fieldErrors: true,
     ...orderWrites(id),
     ok: "Resi diperbarui.",
   });
 
 export const useCancelOrder = (id: string) =>
   useAdminMutation((b: CancelBody) => api.adminOrders.adminOrdersCancel({ orderId: id }, b), {
+    fieldErrors: true,
     ...orderWrites(id),
     ok: "Pesanan dibatalkan. Stok dikembalikan.",
   });
 
 export const useRefundOrder = (id: string) =>
   useAdminMutation((b: RefundBody) => api.adminOrders.adminOrdersRefund({ orderId: id }, b), {
+    fieldErrors: true,
     ...orderWrites(id),
     ok: "Pesanan ditandai refund.",
   });
@@ -78,6 +82,7 @@ export const useAdminNote = (id: string) =>
     (admin_note: string) =>
       api.adminOrders.adminOrdersSetAdminNote({ orderId: id }, { admin_note }),
     {
+      fieldErrors: true,
       ...orderWrites(id),
       ok: "Catatan disimpan.",
     },
@@ -135,6 +140,7 @@ const voucherWrites = { invalidate: [salesKeys.vouchers()] };
 
 export const useCreateVoucher = () =>
   useAdminMutation((b: VoucherCreate) => api.adminVouchers.adminVouchersCreate(b), {
+    fieldErrors: true,
     ...voucherWrites,
     ok: "Voucher dibuat.",
   });
@@ -142,7 +148,7 @@ export const useCreateVoucher = () =>
 export const useUpdateVoucher = (id: string) =>
   useAdminMutation(
     (b: VoucherUpdate) => api.adminVouchers.adminVouchersUpdate({ voucherId: id }, b),
-    voucherWrites,
+    { fieldErrors: true, ...voucherWrites },
   );
 
 export const useSetVoucherActive = () =>

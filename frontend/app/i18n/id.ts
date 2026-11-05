@@ -30,6 +30,25 @@ export const id = {
     loginToCheckout: "Masuk untuk checkout",
     items: (n: number) => `${n} barang`,
   },
+  // N9: form errors say exactly what is missing or wrong. `label` names the field.
+  validation: {
+    required: (label: string) => `${label} wajib diisi`,
+    minLength: (label: string, n: number) => `${label} minimal ${n} karakter`,
+    maxLength: (label: string, n: number) => `${label} maksimal ${n} karakter`,
+    email: (label: string) => `Format ${label.toLowerCase()} salah. Contoh: nama@email.com`,
+    wholeNumber: (label: string) => `${label} harus bilangan bulat`,
+    min: (label: string, n: number) =>
+      `${label} minimal ${new Intl.NumberFormat("id-ID").format(n)}`,
+    max: (label: string, n: number) =>
+      `${label} maksimal ${new Intl.NumberFormat("id-ID").format(n)}`,
+    url: (label: string) => `${label} harus diawali /, https://, http://, mailto: atau tel:`,
+    format: (label: string) => `Format ${label.toLowerCase()} salah`,
+    tooShort: (label: string) => `${label} terlalu pendek`,
+    tooLong: (label: string) => `${label} terlalu panjang`,
+    outOfRange: (label: string) => `${label} di luar batas yang diizinkan`,
+    invalid: (label: string) => `${label} tidak valid`,
+    codeDigits: "Kode harus 6 angka",
+  },
   auth: {
     title: "Masuk",
     lead: "Masukkan email Anda. Kami kirim kode 6 angka untuk masuk. Belum punya akun? Akun dibuat otomatis saat pertama masuk.",

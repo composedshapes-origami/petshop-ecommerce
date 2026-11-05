@@ -21,6 +21,7 @@ import {
   DataTable,
   ErrorNote,
   Field,
+  FieldError,
   Input,
   Loading,
   Modal,
@@ -30,9 +31,19 @@ import {
 } from "~/components/admin/ui";
 import { ta } from "~/i18n/admin";
 import { fmtDateTime } from "~/lib/admin/format";
+import {
+  adminNoteApi,
+  cancelApi,
+  refundApi,
+  shippingApi,
+  validateCancel,
+  validateRefund,
+  validateShipping,
+} from "~/lib/admin/formRules";
 import { ORDER_STATUS, PAYMENT_METHOD, PAYMENT_STATUS, SHIPPING_TIER } from "~/lib/admin/labels";
 import { usePermissions } from "~/lib/admin/permissions";
 import { formatRupiah } from "~/lib/formatRupiah";
+import { useFormErrors } from "~/lib/useFormErrors";
 
 const NEXT_LABEL: Record<string, string> = {
   processing: "Mulai kemas",
@@ -294,6 +305,7 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 function AdminNote({ order, editable }: { order: OrderRead; editable: boolean }) {
   const save = useAdminNote(order.id);
   const [note, setNote] = useState(order.admin_note);
+  const errors = useFormErrors({}, note, adminNoteApi);
   return (
     <Panel title="Catatan internal">
       <Textarea
@@ -301,15 +313,17 @@ function AdminNote({ order, editable }: { order: OrderRead; editable: boolean })
         value={note}
         maxLength={1000}
         disabled={!editable}
+        aria-invalid={!!errors.of("admin_note")}
         onChange={(e) => setNote(e.target.value)}
       />
+      <FieldError text={errors.of("admin_note")} />
       {editable ? (
         <Button
           size="sm"
           className="mt-2"
           busy={save.isPending}
           disabled={note === order.admin_note}
-          onClick={() => save.mutate(note)}
+          onClick={() => void errors.submit(() => save.mutateAsync(note))}
         >
           {ta.save}
         </Button>
@@ -332,6 +346,7 @@ function ShipDialog({
   const [resi, setResi] = useState(order.resi ?? "");
   const [courier, setCourier] = useState(order.courier_code ?? "");
   const m = correcting ? fix : ship;
+  const errors = useFormErrors(validateShipping({ resi, courier }), [resi, courier], shippingApi);
   return (
     <Modal
       open
@@ -343,9 +358,10 @@ function ShipDialog({
           <Button
             variant="primary"
             busy={m.isPending}
-            disabled={!/^[A-Za-z0-9-]{4,60}$/.test(resi)}
             onClick={() =>
-              m.mutate({ resi, courier_code: courier || null }, { onSuccess: onClose })
+              void errors.submit(() =>
+                m.mutateAsync({ resi, courier_code: courier || null }).then(onClose),
+              )
             }
           >
             {ta.save}
@@ -353,12 +369,17 @@ function ShipDialog({
         </>
       }
     >
-      <Field label="Nomor resi" hint="Huruf, angka dan tanda hubung.">
+      <Field
+        label="Nomor resi"
+        hint="Huruf, angka dan tanda hubung."
+        required
+        error={errors.of("resi")}
+      >
         {(id) => (
           <Input id={id} value={resi} onChange={(e) => setResi(e.target.value.toUpperCase())} />
         )}
       </Field>
-      <Field label="Kode kurir" hint="Contoh: jne, sicepat, jnt">
+      <Field label="Kode kurir" hint="Contoh: jne, sicepat, jnt" error={errors.of("courier_code")}>
         {(id) => (
           <Input
             id={id}
@@ -374,6 +395,7 @@ function ShipDialog({
 function CancelDialog({ order, onClose }: { order: OrderRead; onClose: () => void }) {
   const cancel = useCancelOrder(order.id);
   const [reason, setReason] = useState("");
+  const errors = useFormErrors(validateCancel(reason), reason, cancelApi);
   return (
     <Modal
       open
@@ -385,8 +407,7 @@ function CancelDialog({ order, onClose }: { order: OrderRead; onClose: () => voi
           <Button
             variant="danger"
             busy={cancel.isPending}
-            disabled={reason.trim().length < 3}
-            onClick={() => cancel.mutate({ reason }, { onSuccess: onClose })}
+            onClick={() => void errors.submit(() => cancel.mutateAsync({ reason }).then(onClose))}
           >
             Batalkan pesanan
           </Button>
@@ -396,7 +417,7 @@ function CancelDialog({ order, onClose }: { order: OrderRead; onClose: () => voi
       <p className="mb-4 text-sm text-zinc-600">
         Stok yang dipesan dikembalikan, dan voucher bisa dipakai lagi oleh pembeli.
       </p>
-      <Field label="Alasan">
+      <Field label="Alasan" required error={errors.of("reason")}>
         {(id) => <Textarea id={id} value={reason} onChange={(e) => setReason(e.target.value)} />}
       </Field>
     </Modal>
@@ -407,6 +428,7 @@ function RefundDialog({ order, onClose }: { order: OrderRead; onClose: () => voi
   const refund = useRefundOrder(order.id);
   const [note, setNote] = useState("");
   const [restock, setRestock] = useState(false);
+  const errors = useFormErrors(validateRefund(note), note, refundApi);
   return (
     <Modal
       open
@@ -418,8 +440,9 @@ function RefundDialog({ order, onClose }: { order: OrderRead; onClose: () => voi
           <Button
             variant="danger"
             busy={refund.isPending}
-            disabled={note.trim().length < 3}
-            onClick={() => refund.mutate({ note, restock }, { onSuccess: onClose })}
+            onClick={() =>
+              void errors.submit(() => refund.mutateAsync({ note, restock }).then(onClose))
+            }
           >
             Tandai refund {formatRupiah(order.total)}
           </Button>
@@ -430,7 +453,12 @@ function RefundDialog({ order, onClose }: { order: OrderRead; onClose: () => voi
         Lakukan refund di dashboard Midtrans dulu. Ini hanya mencatatnya di toko dan mengurangi
         laporan penjualan.
       </p>
-      <Field label="Catatan" hint="Contoh: refund Midtrans 12/11, barang rusak">
+      <Field
+        label="Catatan"
+        hint="Contoh: refund Midtrans 12/11, barang rusak"
+        required
+        error={errors.of("note")}
+      >
         {(id) => <Textarea id={id} value={note} onChange={(e) => setNote(e.target.value)} />}
       </Field>
       <Checkbox

@@ -20,9 +20,12 @@ import {
   Panel,
   Select,
 } from "~/components/admin/ui";
+import { RequiredMark } from "~/components/ui/RequiredMark";
 import { ta } from "~/i18n/admin";
 import { fmtDateTime, fromLocalInput, toLocalInput } from "~/lib/admin/format";
+import { bannerApi, validateBanner } from "~/lib/admin/formRules";
 import { usePermissions } from "~/lib/admin/permissions";
+import { useFormErrors } from "~/lib/useFormErrors";
 
 interface Form {
   title: string;
@@ -56,6 +59,7 @@ function BannerList() {
   const save = useSaveBanner();
   const del = useDeleteBanner();
   const [editing, setEditing] = useState<{ id: string | null; f: Form } | null>(null);
+  const errors = useFormErrors(editing ? validateBanner(editing.f) : {}, editing, bannerApi);
 
   const open = (b?: BannerRead) =>
     setEditing({
@@ -211,8 +215,7 @@ function BannerList() {
             <Button
               variant="primary"
               busy={save.isPending}
-              disabled={!editing?.f.title || !editing.f.image.length}
-              onClick={() => void submit().catch(() => undefined)}
+              onClick={() => void errors.submit(submit)}
             >
               {ta.save}
             </Button>
@@ -221,7 +224,7 @@ function BannerList() {
       >
         {editing ? (
           <div className="grid gap-x-4 sm:grid-cols-2">
-            <Field label="Judul">
+            <Field label="Judul" required error={errors.of("title")}>
               {(id) => (
                 <Input
                   id={id}
@@ -230,7 +233,7 @@ function BannerList() {
                 />
               )}
             </Field>
-            <Field label="Sub-judul">
+            <Field label="Sub-judul" error={errors.of("subtitle")}>
               {(id) => (
                 <Input
                   id={id}
@@ -239,7 +242,7 @@ function BannerList() {
                 />
               )}
             </Field>
-            <Field label="Teks tombol">
+            <Field label="Teks tombol" error={errors.of("cta_label")}>
               {(id) => (
                 <Input
                   id={id}
@@ -248,7 +251,7 @@ function BannerList() {
                 />
               )}
             </Field>
-            <Field label="Tautan" hint="/belanja atau https://…">
+            <Field label="Tautan" hint="/belanja atau https://…" error={errors.of("link_url")}>
               {(id) => (
                 <Input
                   id={id}
@@ -257,7 +260,7 @@ function BannerList() {
                 />
               )}
             </Field>
-            <Field label="Tempat">
+            <Field label="Tempat" error={errors.of("placement")}>
               {(id) => (
                 <Select
                   id={id}
@@ -269,7 +272,7 @@ function BannerList() {
                 </Select>
               )}
             </Field>
-            <Field label={ta.position}>
+            <Field label={ta.position} error={errors.of("position")}>
               {(id) => (
                 <Input
                   id={id}
@@ -279,7 +282,7 @@ function BannerList() {
                 />
               )}
             </Field>
-            <Field label="Mulai tayang (WIB)">
+            <Field label="Mulai tayang (WIB)" error={errors.of("starts_at")}>
               {(id) => (
                 <Input
                   id={id}
@@ -289,7 +292,7 @@ function BannerList() {
                 />
               )}
             </Field>
-            <Field label="Berhenti tayang (WIB)">
+            <Field label="Berhenti tayang (WIB)" error={errors.of("ends_at")}>
               {(id) => (
                 <Input
                   id={id}
@@ -307,12 +310,16 @@ function BannerList() {
               />
             </div>
             <div className="sm:col-span-2">
-              <p className="mb-2 text-sm font-medium">Gambar (wajib)</p>
+              <p className="mb-2 text-sm font-medium">
+                Gambar
+                <RequiredMark />
+              </p>
               <ImageManager
                 items={editing.f.image}
                 onChange={(v) => set("image", v)}
                 purpose="banner"
                 max={1}
+                error={errors.of("image_id")}
               />
             </div>
             <div className="mt-4 sm:col-span-2">
