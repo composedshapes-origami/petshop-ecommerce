@@ -5,6 +5,10 @@ import { index, layout, prefix, route, type RouteConfig } from "@react-router/de
 export default [
   layout("routes/shop-layout.tsx", [
     index("routes/home.tsx"),
+    route("shop", "routes/shop.tsx", { id: "shop" }),
+    route("anjing", "routes/shop.tsx", { id: "shop-dog" }),
+    route("kucing", "routes/shop.tsx", { id: "shop-cat" }),
+    route("produk/:slug", "routes/product.tsx"),
     route("keranjang", "routes/cart.tsx"),
     route("masuk", "routes/login.tsx"),
     route("akun", "routes/account.tsx"),

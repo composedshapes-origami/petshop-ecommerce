@@ -49,3 +49,37 @@
   background: linear-gradient(120deg, var(--color-aqua-100), var(--color-aqua-300));
   clip-path: ellipse(140% 100% at 40% 0%);
 }
+
+/* Admin-written rich text (sanitised by the backend, D30): product and article bodies. */
+@utility prose-petshop {
+  & > * + * {
+    margin-top: 0.75rem;
+  }
+  & h2,
+  & h3 {
+    font-family: var(--font-display);
+    color: var(--color-navy-900);
+    font-size: 1.25rem;
+  }
+  & ul {
+    list-style: disc;
+    padding-left: 1.25rem;
+  }
+  & ol {
+    list-style: decimal;
+    padding-left: 1.25rem;
+  }
+  & a {
+    text-decoration: underline;
+    color: var(--color-navy-700);
+  }
+  & blockquote {
+    border-left: 4px solid var(--color-sun-400);
+    padding-left: 1rem;
+  }
+  & img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 0.75rem;
+  }
+}

@@ -1,6 +1,8 @@
 import { Link, NavLink } from "react-router";
 
+import { SearchOverlay } from "~/components/layout/SearchOverlay";
 import { t } from "~/i18n/id";
+import { useGuestWishlist } from "~/stores/guestWishlist";
 import { selectGuestCartCount, useGuestCart } from "~/stores/guestCart";
 import { useSession } from "~/stores/session";
 
@@ -8,14 +10,17 @@ import { useSession } from "~/stores/session";
 // server-side with usednd-menu's buildTree() (D19).
 const NAV = [
   { to: "/", label: t.nav.home },
+  { to: "/shop", label: t.nav.shop },
   { to: "/anjing", label: t.nav.dog },
   { to: "/kucing", label: t.nav.cat },
+  { to: "/tentang-kami", label: t.nav.about },
   { to: "/blog", label: t.nav.blog },
   { to: "/kontak", label: t.nav.contact },
 ] as const;
 
 export function SiteHeader({ storeName }: { storeName: string }) {
   const count = useGuestCart(selectGuestCartCount);
+  const saved = useGuestWishlist((s) => s.ids.length);
   const loggedIn = useSession((s) => s.status === "authenticated");
   return (
     <header className="sticky top-0 z-40 border-b border-navy-900/10 bg-white/95 backdrop-blur">
@@ -40,9 +45,25 @@ export function SiteHeader({ storeName }: { storeName: string }) {
             ))}
           </ul>
         </nav>
+        <div className="ml-auto">
+          <SearchOverlay />
+        </div>
+        <Link
+          to="/wishlist"
+          className="relative inline-flex size-11 items-center justify-center rounded-full hover:bg-card"
+          aria-label={`${t.wishlist.title} (${saved})`}
+        >
+          <svg
+            aria-hidden
+            viewBox="0 0 24 24"
+            className="size-6 fill-none stroke-navy-900 stroke-2"
+          >
+            <path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" />
+          </svg>
+        </Link>
         <Link
           to={loggedIn ? "/akun" : "/masuk"}
-          className="ml-auto inline-flex size-11 items-center justify-center rounded-full hover:bg-card"
+          className="inline-flex size-11 items-center justify-center rounded-full hover:bg-card"
           aria-label={loggedIn ? t.nav.account : t.nav.login}
           data-testid="account-link"
         >

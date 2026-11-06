@@ -18,6 +18,7 @@ import { fetchPublishedBrand } from "./api/queries/brand";
 import { brandFontFiles, normalizeBrand } from "./lib/brand";
 import { usePublishedBrand } from "./lib/useBrand";
 import { useGuestCart } from "./stores/guestCart";
+import { useGuestWishlist } from "./stores/guestWishlist";
 import "./styles/theme.css";
 
 export const links: LinksFunction = () => [{ rel: "manifest", href: "/manifest.webmanifest" }];
@@ -72,6 +73,7 @@ export default function App() {
   // "unknown" → "authenticated" or "anonymous".
   useEffect(() => {
     void useGuestCart.persist.rehydrate();
+    void useGuestWishlist.persist.rehydrate();
     void refreshSession();
   }, []);
 

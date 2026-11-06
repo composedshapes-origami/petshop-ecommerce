@@ -96,6 +96,10 @@ Only the items that are started, done or at risk go here. Everything else is "No
 - **Product data.** If the client has no clean spreadsheet, entering the content will eat the timeline. Product entry isn't in the quote.
 
 ## Session log
+- **2026-11-06 (storefront, part 1 of P2–P16, P19), branch `feat/storefront-catalog`:**
+  - **Built:** public catalog API (`/catalog/products|{slug}|related|categories|facets`; live items only, no cost price) with 8 tests (suite 182 green); P2 `/shop`, P4 `/anjing`, P5 `/kucing` (filters, sort, grid/list, URL-driven paging); P3 `/produk/:slug` (gallery, variants, stock, sticky mobile bar, JSON-LD, related); P19 search overlay; P16 guest wishlist store + hearts + header icon; Vitest +7.
+  - **Checked:** SSR returns 200/404 with right titles against a seeded local DB; lint, types, build clean. **Not checked in a browser** (no browser tool installed), so layout and mobile are unseen.
+  - **Not built yet:** P3 reviews tab (needs `reviews` table, R6), `/wishlist` page and server wishlist, P6 server cart + merge, P7 checkout, P8 payment, P9 profile/addresses, P10 orders (these four need Midtrans/RajaOngkir sandbox accounts, still blocked), P11–P15 pages.
 - **2026-11-05 (N9 form validation):** every form now follows N9, on `feat/n9-form-validation`.
   - **Built:** `lib/validation.ts` (N9's email regex and field checks), `lib/apiFieldErrors.ts` (422s and conflict codes onto their fields), `lib/useFormErrors.ts`, `lib/admin/formRules.ts` (one set of rules per admin form, D35), and `required` on the kit's `Field`. Save buttons no longer go disabled on bad input, because a disabled button can't show an error.
   - **Browser-checked against the real API (3100/8012, local Postgres, Mailpit):** login, product, variant, category, stock, voucher, ship and refund dialogs, staff, roles, banners, blog, pages, FAQ, settings and branding. Real 422 and 409 responses land on their fields without a toast. All test submits were invalid or refused, so no data changed apart from activity-log rows.
