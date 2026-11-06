@@ -208,7 +208,8 @@ class Payment(IdMixin, TimestampMixin, table=True):
         default=None, sa_column=Column(String(64), unique=True, nullable=True)
     )
     method: str | None = Field(default=None, max_length=30)
-    """qris | credit_card | bca_va | bni_va | bri_va | mandiri_bill | permata_va"""
+    """qris | credit_card | gopay | shopeepay | bca_va | bni_va | bri_va | mandiri_bill | permata_va
+    """
     status: str = Field(default="pending", max_length=20)
     """Midtrans transaction_status (pending, settlement, capture, deny, expire, …)."""
     fraud_status: str | None = Field(default=None, max_length=20)

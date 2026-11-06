@@ -67,9 +67,9 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
   - The merge is one well-tested endpoint.
 - **Rejected:** a server cart keyed by an anonymous cookie. It's more moving parts, and its one benefit (abandoned-cart emails for guests) isn't needed because guests have no email address.
 
-### D8 · Midtrans Snap with three methods — Accepted, 2026-11-04
-- **Decision:** use **Snap**, not the Core API, with `enabled_payments` limited to credit card, QRIS and the VAs (BCA, BNI, BRI, Mandiri bill/echannel, Permata).
-  - Check the exact Snap method codes against the current Midtrans docs when building. QRIS is `other_qris` in Snap at the time of writing.
+### D8 · Midtrans Snap with four method groups — Accepted, 2026-11-04; e-wallet added 2026-11-06
+- **Decision:** use **Snap**, not the Core API, with `enabled_payments` limited to credit card, QRIS, the VAs (BCA, BNI, BRI, Mandiri bill/echannel, Permata) and the e-wallets (GoPay, ShopeePay).
+  - Check the exact Snap method codes against the current Midtrans docs when building. At the time of writing, QRIS is `other_qris` and the e-wallets are `gopay` and `shopeepay`.
   - Credit card always uses 3DS.
 - **Why:** Snap handles 3DS, card data (PCI scope stays with Midtrans) and the VA instruction screens. Building that with the Core API would take weeks and add risk.
 - **Rules:**

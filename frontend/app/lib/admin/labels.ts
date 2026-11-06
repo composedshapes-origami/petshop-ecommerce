@@ -32,6 +32,8 @@ export const PAYMENT_METHOD: Record<string, string> = {
   bri_va: "VA BRI",
   mandiri_bill: "Mandiri Bill",
   permata_va: "VA Permata",
+  gopay: "GoPay",
+  shopeepay: "ShopeePay",
 };
 
 export const SHIPPING_TIER: Record<string, string> = {

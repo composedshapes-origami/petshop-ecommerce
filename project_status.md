@@ -91,11 +91,12 @@ Only the items that are started, done or at risk go here. Everything else is "No
 
 - **RajaOngkir tiers.** Same-day and next-day availability depends on the courier, route and plan. Confirm the client's plan before promising four tiers (D10).
 - **No pickup booking** in RajaOngkir. The client needs to know the resi is entered by hand (D10).
-- **Midtrans method codes** (QRIS in Snap). Check them against the current docs in M4 (D8).
+- **Midtrans method codes** (QRIS, GoPay, ShopeePay in Snap). Check them against the current docs in M4, along with whether Snap can apply a different `expiry` per method, and that the client's Midtrans account has the e-wallets enabled (R15, D8).
 - **Re-pack usednd-menu before vendoring.** The React peer fix (`^19.0.0`, its D37) is committed and pushed as `903e5ec` on `main`. Re-pack from that commit or later when vendoring it in M5.
 - **Product data.** If the client has no clean spreadsheet, entering the content will eat the timeline. Product entry isn't in the quote.
 
 ## Session log
+- **2026-11-06 (e-wallet payment method), branch `feat/storefront-catalog`:** added GoPay and ShopeePay to R15 and D8 with a 15-minute window, and to the admin method labels. Checkout and the webhook are still M4, so no payment runs with them yet.
 - **2026-11-06 (storefront, part 1 of P2–P16, P19), branch `feat/storefront-catalog`:**
   - **Built:** public catalog API (`/catalog/products|{slug}|related|categories|facets`; live items only, no cost price) with 8 tests (suite 182 green); P2 `/shop`, P4 `/anjing`, P5 `/kucing` (filters, sort, grid/list, URL-driven paging); P3 `/produk/:slug` (gallery, variants, stock, sticky mobile bar, JSON-LD, related); P19 search overlay; P16 guest wishlist store + hearts + header icon; Vitest +7.
   - **Checked:** SSR returns 200/404 with right titles against a seeded local DB; lint, types, build clean. **Not checked in a browser** (no browser tool installed), so layout and mobile are unseen.

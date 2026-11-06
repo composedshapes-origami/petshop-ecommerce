@@ -75,8 +75,8 @@ Language: Bahasa Indonesia by default. Currency: IDR shown as `Rp 125.000`, with
   4. Summary: subtotal, discount, shipping, total.
   5. "Bayar Sekarang" creates the order and opens payment.
 - **R14 Vouchers and discounts.** Types: percentage (with a max cap), fixed amount, and free shipping (with a max cap). Rules: minimum spend, start and end date, total usage limit, per-customer limit, limit to categories or products, first-order-only. One voucher per order. Product-level sale prices come from compare-at price (R2) and stack with a voucher.
-- **R15 Payment (Midtrans).** Methods are **QRIS**, **credit card** (3DS) and **virtual account** (BCA, BNI, BRI, Mandiri, Permata). Use Snap and limit `enabled_payments` to those methods.
-  - Payment window: 24 hours for VA, 15 minutes for QRIS. Then the order expires and stock is released.
+- **R15 Payment (Midtrans).** Methods are **QRIS**, **credit card** (3DS), **virtual account** (BCA, BNI, BRI, Mandiri, Permata) and **e-wallet** (GoPay, ShopeePay). Use Snap and limit `enabled_payments` to those methods.
+  - Payment window: 24 hours for VA, 15 minutes for QRIS and e-wallet. Then the order expires and stock is released.
   - Order status is driven **only by the Midtrans HTTP notification webhook**. It's verified by `signature_key` and re-checked with the Midtrans Status API. The redirect back from Snap is never trusted.
   - The webhook is idempotent: the same notification twice changes nothing.
 - **R16 Shipping (RajaOngkir).** Live shipping cost from the store's origin to the customer's district, by total cart weight. Options are grouped into four tiers that the customer picks from:
