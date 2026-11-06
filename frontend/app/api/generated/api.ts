@@ -1494,6 +1494,18 @@ export interface PageProductListItem {
   page_size: number;
 }
 
+/** Page[ShopProductCard] */
+export interface PageShopProductCard {
+  /** Items */
+  items: ShopProductCard[];
+  /** Total */
+  total: number;
+  /** Page */
+  page: number;
+  /** Page Size */
+  page_size: number;
+}
+
 /** Page[StockMovementRead] */
 export interface PageStockMovementRead {
   /** Items */
@@ -1972,6 +1984,154 @@ export interface ShipBody {
    * @default ""
    */
   note?: string;
+}
+
+/** ShopCategory */
+export interface ShopCategory {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Name */
+  name: string;
+  /** Slug */
+  slug: string;
+  /** Parent Id */
+  parent_id: string | null;
+  /** Pet Type */
+  pet_type: "dog" | "cat" | "both" | null;
+  /** Description */
+  description: string;
+  /** Seo Title */
+  seo_title: string | null;
+  /** Meta Description */
+  meta_description: string | null;
+  /** Product Count */
+  product_count: number;
+}
+
+/**
+ * ShopFacets
+ * What the filter sidebar offers, for the current pet type.
+ */
+export interface ShopFacets {
+  /** Categories */
+  categories: ShopCategory[];
+  /** Brands */
+  brands: string[];
+  /** Min Price */
+  min_price: number | null;
+  /** Max Price */
+  max_price: number | null;
+}
+
+/** ShopProduct */
+export interface ShopProduct {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Name */
+  name: string;
+  /** Slug */
+  slug: string;
+  /** Brand */
+  brand: string | null;
+  /** Category Name */
+  category_name: string | null;
+  /** Pet Type */
+  pet_type: "dog" | "cat" | "both";
+  /** Short Description */
+  short_description: string;
+  cover: ProductImageRead | null;
+  /** Min Price */
+  min_price: number;
+  /** Max Price */
+  max_price: number;
+  /** Compare At Price */
+  compare_at_price: number | null;
+  /** Discount Percent */
+  discount_percent: number | null;
+  /** On Sale */
+  on_sale: boolean;
+  /** In Stock */
+  in_stock: boolean;
+  /** Description */
+  description: string;
+  /** Tags */
+  tags: string[];
+  /** Category Slug */
+  category_slug: string | null;
+  /** Seo Title */
+  seo_title: string | null;
+  /** Meta Description */
+  meta_description: string | null;
+  /** Variants */
+  variants: ShopVariant[];
+  /** Images */
+  images: ProductImageRead[];
+}
+
+/** ShopProductCard */
+export interface ShopProductCard {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Name */
+  name: string;
+  /** Slug */
+  slug: string;
+  /** Brand */
+  brand: string | null;
+  /** Category Name */
+  category_name: string | null;
+  /** Pet Type */
+  pet_type: "dog" | "cat" | "both";
+  /** Short Description */
+  short_description: string;
+  cover: ProductImageRead | null;
+  /** Min Price */
+  min_price: number;
+  /** Max Price */
+  max_price: number;
+  /** Compare At Price */
+  compare_at_price: number | null;
+  /** Discount Percent */
+  discount_percent: number | null;
+  /** On Sale */
+  on_sale: boolean;
+  /** In Stock */
+  in_stock: boolean;
+}
+
+/** ShopVariant */
+export interface ShopVariant {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Sku */
+  sku: string;
+  /** Name */
+  name: string;
+  /** Price */
+  price: number;
+  /** Compare At Price */
+  compare_at_price: number | null;
+  /** Discount Percent */
+  discount_percent: number | null;
+  /** Weight Grams */
+  weight_grams: number;
+  /** Stock */
+  stock: number;
+  /** In Stock */
+  in_stock: boolean;
+  image?: ProductImageRead | null;
 }
 
 /** SocialLinks */
@@ -2675,6 +2835,64 @@ export interface ContentGetPostParams {
 export interface ContentGetPageParams {
   /** Slug */
   slug: string;
+}
+
+export interface CatalogListProductsParams {
+  /**
+   * Page
+   * @min 1
+   * @default 1
+   */
+  page?: number;
+  /**
+   * Page Size
+   * @min 1
+   * @max 100
+   * @default 20
+   */
+  page_size?: number;
+  /** Q */
+  q?: string | null;
+  /** Category */
+  category?: string | null;
+  /** Pet Type */
+  pet_type?: "dog" | "cat" | null;
+  /** Brand */
+  brand?: string | null;
+  /** Min Price */
+  min_price?: number | null;
+  /** Max Price */
+  max_price?: number | null;
+  /**
+   * In Stock
+   * @default false
+   */
+  in_stock?: boolean;
+  /**
+   * On Sale
+   * @default false
+   */
+  on_sale?: boolean;
+  /**
+   * Sort
+   * @default "newest"
+   */
+  sort?: "newest" | "price_asc" | "price_desc" | "best_selling";
+}
+
+export interface CatalogGetProductParams {
+  /** Slug */
+  slug: string;
+}
+
+export interface CatalogListRelatedParams {
+  /** Slug */
+  slug: string;
+}
+
+export interface CatalogGetFacetsParams {
+  /** Pet Type */
+  pet_type?: string | null;
 }
 
 export interface AdminExportsProductsParams {
@@ -4208,6 +4426,101 @@ export class Api<
       this.request<PublicStoreSettings, any>({
         path: `/api/v1/content/settings`,
         method: "GET",
+        format: "json",
+        ...params,
+      }),
+  };
+  catalog = {
+    /**
+     * No description
+     *
+     * @tags catalog
+     * @name CatalogListProducts
+     * @summary Browse and search products
+     * @request GET:/api/v1/catalog/products
+     */
+    catalogListProducts: (
+      query: CatalogListProductsParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<PageShopProductCard, HTTPValidationError>({
+        path: `/api/v1/catalog/products`,
+        method: "GET",
+        query: query,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags catalog
+     * @name CatalogGetProduct
+     * @summary One product with its variants
+     * @request GET:/api/v1/catalog/products/{slug}
+     */
+    catalogGetProduct: (
+      { slug }: CatalogGetProductParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<ShopProduct, HTTPValidationError>({
+        path: `/api/v1/catalog/products/${slug}`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags catalog
+     * @name CatalogListRelated
+     * @summary Related products
+     * @request GET:/api/v1/catalog/products/{slug}/related
+     */
+    catalogListRelated: (
+      { slug }: CatalogListRelatedParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<ShopProductCard[], HTTPValidationError>({
+        path: `/api/v1/catalog/products/${slug}/related`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags catalog
+     * @name CatalogListCategories
+     * @summary Active categories with product counts
+     * @request GET:/api/v1/catalog/categories
+     */
+    catalogListCategories: (params: RequestParams = {}) =>
+      this.request<ShopCategory[], any>({
+        path: `/api/v1/catalog/categories`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags catalog
+     * @name CatalogGetFacets
+     * @summary Filter options for the shop sidebar
+     * @request GET:/api/v1/catalog/facets
+     */
+    catalogGetFacets: (
+      query: CatalogGetFacetsParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<ShopFacets, HTTPValidationError>({
+        path: `/api/v1/catalog/facets`,
+        method: "GET",
+        query: query,
         format: "json",
         ...params,
       }),
