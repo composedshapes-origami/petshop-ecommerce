@@ -30,7 +30,7 @@ Read these before writing code:
 | Backend | **FastAPI** + **Pydantic 2** + **SQLModel** + **SQLAlchemy 2 (async, asyncpg)** + **Alembic** | Python 3.14, uv (D15) |
 | Database | **TimescaleDB** (Postgres 17) | Plain tables for transactions, hypertables for time series (D5) |
 | Primary keys | **UUIDv7** via `app.core.ids.new_id()` | Never `uuid4`. Orders also get a human number `PS-YYMMDD-XXXX` (D6) |
-| Payments | **Midtrans Snap**: QRIS, credit card, virtual account | Only the webhook changes order status (D8) |
+| Payments | **Midtrans Snap**: QRIS, credit card, virtual account, e-wallet | Only the webhook changes order status (D8) |
 | Shipping | **RajaOngkir** behind `ShippingProvider` | Tiers: `sameday`, `nextday`, `regular`, `cargo` (R16, D10) |
 | Runtime | **Docker Compose**: db, backend, worker, frontend, mailpit, s3 (SeaweedFS) (dev); + caddy, backup (prod) | `docker compose up` boots everything (D14) |
 | Package managers | uv (backend), Bun (frontend) | Node 24 LTS runs the SSR server |
