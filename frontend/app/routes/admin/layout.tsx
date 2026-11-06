@@ -91,7 +91,7 @@ export default function AdminLayout() {
         </div>
       </header>
       <div className="mx-auto flex max-w-[96rem] flex-col gap-6 px-4 py-6 lg:flex-row">
-        <nav className="admin-sidebar lg:w-60 lg:shrink-0">
+        <nav className="admin-sidebar lg:max-w-60 lg:shrink-0">
           <adminSidebar.Menu {...menu.props} aria-label={ta.admin} />
         </nav>
         <main className="min-w-0 flex-1">
