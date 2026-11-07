@@ -1,5 +1,6 @@
 .env
 *.dump
+*.sql
 node_modules/
 .venv/
 __pycache__/
