@@ -135,7 +135,7 @@ Whatever staff add or change in the admin appears in the Petshop shop. The admin
 
 ## Store branding (A17, D31)
 
-**Built (2026-11-04):** backend (`brand_versions`, `/api/v1/brand`, `/api/v1/admin/branding/*`), storefront theming (`root.tsx` loader → `<BrandStyle>`, self-hosted fonts in `app/lib/brandFonts.ts`, `/manifest.webmanifest`), and the `/admin/branding` page. **Not yet:** logo, footer logo, favicon and share image (they need the D18 image pipeline, M2), emails (M3/M4), and activity logging (D27, M5). Admin access is superadmin-only until the D26 tables land.
+**Built (2026-11-04):** backend (`brand_versions`, `/api/v1/brand`, `/api/v1/admin/branding/*`), storefront theming (`root.tsx` loader → `<BrandStyle>`, self-hosted fonts in `app/lib/brandFonts.ts`, `/manifest.webmanifest`), and the `/admin/branding` page. **Not yet:** logo and footer logo (see "Brand logo upload"), favicon and share image, emails (M3/M4), and activity logging (D27, M5). Admin access is superadmin-only until the D26 tables land.
 
 The Petshop brand is **data, not code**. It's edited in `/admin/branding` and stored in the database, and the storefront reads it on every SSR request. `theme.css` keeps the defaults only, so the site still renders if the API is down. Not to be confused with **product brands** (R1, for example "Royal Canin"), which are a catalog field.
 
@@ -152,6 +152,18 @@ The Petshop brand is **data, not code**. It's edited in `/admin/branding` and st
 - **`brand_versions`**: `id, status (draft | published | archived), data JSONB, created_by, created_at, published_by, published_at`. `data` is validated by one Pydantic model, `BrandData`, on every write. At most one `draft` and exactly one `published` row exist at a time.
 - **Seeded by migration** with today's `theme.css` values and the placeholder name, so the site looks the same until the client changes it. "Reset to default" creates a new draft from those seed values.
 - Logos are `media` rows (D18) referenced by ID, never raw URLs.
+
+### Brand logo upload
+**Not built yet.** Staff upload `logo` and `logo_inverse` in `/admin/branding`, and the shop shows them in the header and footer. The upload endpoint already accepts `purpose=brand`, but nothing links it to the brand yet. Favicon and share image come later, because they need their own sizes.
+
+- **Admin:** each logo has an upload button, a thumbnail, Replace and Remove. Uploading calls `POST /api/v1/admin/media` with `purpose=brand`, which needs `update` on `branding`, then puts the returned ID in the draft. The shop doesn't change until publish, and the preview panel and `?brand_preview=1` show the draft logos.
+- **`BrandData`:** add `logo` and `logo_inverse` as optional media IDs, defaulting to `null` so existing `brand_versions` rows stay valid. Check them on save with `media.require_media(..., "brand")`.
+- **Public API:** `GET /api/v1/brand` returns each logo's URLs and dimensions, not just its ID. The storefront never builds S3 URLs itself.
+- **Storefront:** the header renders `logo` and the footer renders `logo_inverse`, both server-rendered, with `alt` set to `store_name`, `srcset` from the stored sizes, and `width` and `height` to prevent layout shift. With no logo set, show `store_name` as text. Never put `logo` on the dark footer as a fallback.
+- **Image rules:** same pipeline as other uploads: PNG, JPEG or WebP, no SVG (D30), re-encoded to WebP with transparency kept. `MIN_SIDE` (100 px on the shortest side) would refuse a wide, short logo, so for `purpose=brand` apply the minimum to the width only.
+- **Deleting:** `media.usage()` must also count `brand_versions`, including archived ones, because "Pulihkan" can bring them back. Otherwise a logo in use could be deleted.
+- **Logging and cache:** upload, publish and restore go through `AuditDep` (D27, D32). A new logo appears on the next page load (R22).
+- **Needs S3:** uploads fail with `503 STORAGE_UNAVAILABLE` until the `S3_*` settings are set. The Render demo doesn't have them yet.
 
 ### Flow in `/admin/branding`
 1. **Edit the draft.** The form shows a live preview panel (header, product card, button, footer) using the same CSS variables. Saving needs `update` on `branding` (D26).
