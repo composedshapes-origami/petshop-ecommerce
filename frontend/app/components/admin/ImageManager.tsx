@@ -14,7 +14,7 @@ import { Button, FieldError, Input, cx } from "./ui";
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_BYTES = 10 * 1024 * 1024;
 
-function fileError(file: File): string | null {
+export function fileError(file: File): string | null {
   if (!ACCEPTED_TYPES.includes(file.type)) return ta.rules.fileType(file.name);
   return file.size > MAX_BYTES ? ta.rules.fileTooBig(file.name) : null;
 }

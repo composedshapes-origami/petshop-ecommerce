@@ -6,7 +6,7 @@
  * `font-display`, `rounded-card`) follows it with no component changes.
  * Values are re-validated here before they reach a <style> tag (D30).
  */
-import type { BrandColors, BrandData } from "~/api/generated/api";
+import type { BrandColors, BrandData, MediaRead } from "~/api/generated/api";
 
 import {
   BODY_WEIGHTS,
@@ -29,6 +29,19 @@ export interface Brand {
   font_display: FontKey;
   font_body: FontKey;
   radius: Radius;
+  /** Media IDs. Their URLs are in `BrandLogos`. */
+  logo: string | null;
+  logo_inverse: string | null;
+}
+
+export interface BrandLogos {
+  logo: MediaRead | null;
+  logo_inverse: MediaRead | null;
+}
+
+/** The logo images of a brand API response, if it has any. */
+export function logosOf(source: Partial<BrandLogos> | null | undefined): BrandLogos {
+  return { logo: source?.logo ?? null, logo_inverse: source?.logo_inverse ?? null };
 }
 
 /** Same as BrandData() in the backend. Used when the API is unreachable. */
@@ -53,6 +66,8 @@ export const DEFAULT_BRAND: Brand = {
   font_display: "fredoka",
   font_body: "jost",
   radius: "medium",
+  logo: null,
+  logo_inverse: null,
 };
 
 export const COLOR_KEYS = Object.keys(DEFAULT_BRAND.colors) as ColorKey[];
@@ -79,6 +94,8 @@ export function normalizeBrand(data: BrandData | null | undefined): Brand {
     font_display: isFont(data?.font_display) ? data.font_display : DEFAULT_BRAND.font_display,
     font_body: isFont(data?.font_body) ? data.font_body : DEFAULT_BRAND.font_body,
     radius: isRadius(data?.radius) ? data.radius : DEFAULT_BRAND.radius,
+    logo: data?.logo ?? null,
+    logo_inverse: data?.logo_inverse ?? null,
   };
 }
 

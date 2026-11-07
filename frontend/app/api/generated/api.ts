@@ -474,6 +474,10 @@ export interface BrandData {
    * @default "medium"
    */
   radius?: "small" | "medium" | "large";
+  /** Logo */
+  logo?: string | null;
+  /** Logo Inverse */
+  logo_inverse?: string | null;
 }
 
 /**
@@ -488,6 +492,8 @@ export interface BrandPublicRead {
   version: string;
   /** The editable brand. Defaults match theme.css and seed the first version. */
   data: BrandData;
+  logo?: MediaRead | null;
+  logo_inverse?: MediaRead | null;
 }
 
 /** BrandVersionRead */
@@ -501,6 +507,8 @@ export interface BrandVersionRead {
   status: "draft" | "published" | "archived";
   /** The editable brand. Defaults match theme.css and seed the first version. */
   data: BrandData;
+  logo?: MediaRead | null;
+  logo_inverse?: MediaRead | null;
   /** Contrast */
   contrast: ContrastCheck[];
   /**

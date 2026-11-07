@@ -1,8 +1,11 @@
 """Public store branding for the storefront (A17, R22, D31)."""
 
-from fastapi import APIRouter, Header, Response, status
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Header, Response, status
 
 from app.core.db import SessionDep
+from app.integrations.storage import ObjectStorage, get_storage
 from app.schemas.brand import BrandData, BrandPublicRead
 from app.services import brand as brand_service
 
@@ -22,6 +25,7 @@ CACHE_CONTROL = "public, max-age=0, s-maxage=60, stale-while-revalidate=300"
 async def get(
     session: SessionDep,
     response: Response,
+    storage: Annotated[ObjectStorage, Depends(get_storage)],
     if_none_match: str | None = Header(default=None),
 ) -> BrandPublicRead | Response:
     version = await brand_service.get_published(session)
@@ -30,4 +34,6 @@ async def get(
     if if_none_match == etag:
         return Response(status_code=status.HTTP_304_NOT_MODIFIED, headers=headers)
     response.headers.update(headers)
-    return BrandPublicRead(version=version.id, data=BrandData.model_validate(version.data))
+    data = BrandData.model_validate(version.data)
+    logo, logo_inverse = await brand_service.logos(session, storage, data)
+    return BrandPublicRead(version=version.id, data=data, logo=logo, logo_inverse=logo_inverse)

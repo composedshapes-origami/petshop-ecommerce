@@ -11832,6 +11832,30 @@
             ],
             "title": "Radius",
             "default": "medium"
+          },
+          "logo": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo"
+          },
+          "logo_inverse": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Inverse"
           }
         },
         "additionalProperties": false,
@@ -11848,6 +11872,26 @@
           },
           "data": {
             "$ref": "#/components/schemas/BrandData"
+          },
+          "logo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "logo_inverse": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -11876,6 +11920,26 @@
           },
           "data": {
             "$ref": "#/components/schemas/BrandData"
+          },
+          "logo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "logo_inverse": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "contrast": {
             "items": {

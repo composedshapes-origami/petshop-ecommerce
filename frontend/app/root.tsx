@@ -15,7 +15,7 @@ import { NotFound } from "./components/layout/NotFound";
 import { BrandStyle } from "./components/brand/BrandStyle";
 import { refreshSession } from "./api/client";
 import { fetchPublishedBrand } from "./api/queries/brand";
-import { brandFontFiles, normalizeBrand } from "./lib/brand";
+import { brandFontFiles, logosOf, normalizeBrand } from "./lib/brand";
 import { usePublishedBrand } from "./lib/useBrand";
 import { useGuestCart } from "./stores/guestCart";
 import { useGuestWishlist } from "./stores/guestWishlist";
@@ -31,6 +31,7 @@ export async function loader() {
   const published = await fetchPublishedBrand();
   return {
     brand: normalizeBrand(published?.data),
+    logos: logosOf(published),
     brandVersion: published?.version ?? null,
   };
 }

@@ -1,5 +1,13 @@
 import type { ProductImageRead } from "~/api/generated/api";
 
+/** `{"400": url}` → `url 400w`, smallest first. */
+export function srcSetOf(urls: Record<string, string>): string {
+  return Object.entries(urls)
+    .sort(([a], [b]) => Number(a) - Number(b))
+    .map(([w, url]) => `${url} ${w}w`)
+    .join(", ");
+}
+
 /** The one image component for products (coding_style.md): srcset, sizes, lazy, required alt. */
 export function ProductImage({
   image,
@@ -31,14 +39,10 @@ export function ProductImage({
       </div>
     );
   }
-  const srcSet = Object.entries(image.urls)
-    .sort(([a], [b]) => Number(a) - Number(b))
-    .map(([w, url]) => `${url} ${w}w`)
-    .join(", ");
   return (
     <img
       src={image.src}
-      srcSet={srcSet || undefined}
+      srcSet={srcSetOf(image.urls) || undefined}
       sizes={sizes}
       alt={image.alt || alt}
       width={800}

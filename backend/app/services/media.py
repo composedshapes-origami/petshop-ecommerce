@@ -19,6 +19,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from app.core.errors import AppError
 from app.integrations.storage import ObjectStorage
 from app.models.base import utcnow
+from app.models.brand import BrandVersion
 from app.models.catalog import ProductVariant
 from app.models.content import Banner, BlogPost, Media, ProductImage
 from app.schemas.common import PageParams
@@ -26,7 +27,7 @@ from app.schemas.content import MediaRead
 
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
 WIDTHS = (400, 800, 1600)
-MIN_SIDE = 100
+MIN_SIDE = 100  # brand logos: width only, since a wordmark can be wide and short
 MAX_PIXELS = 40_000_000  # ~ 8000 x 5000; larger is refused (decompression bombs)
 WEBP_QUALITY = 82
 
@@ -39,7 +40,7 @@ class Processed:
     variants: list[tuple[int, bytes]]
 
 
-def process_image(data: bytes) -> Processed:
+def process_image(data: bytes, purpose: str = "product") -> Processed:
     Image.MAX_IMAGE_PIXELS = MAX_PIXELS
     try:
         with Image.open(io.BytesIO(data)) as probe:
@@ -56,7 +57,7 @@ def process_image(data: bytes) -> Processed:
         raise AppError(
             "UNSUPPORTED_IMAGE", "File ini bukan gambar yang bisa dipakai.", 422
         ) from exc
-    if min(img.size) < MIN_SIDE:
+    if (img.width if purpose == "brand" else min(img.size)) < MIN_SIDE:
         raise AppError("IMAGE_TOO_SMALL", f"Gambar minimal {MIN_SIDE} px.", 422)
     has_alpha = img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info)
     img = img.convert("RGBA" if has_alpha else "RGB")
@@ -96,7 +97,7 @@ async def upload(
     alt: str,
     user_id: uuid.UUID,
 ) -> Media:
-    processed = await anyio.to_thread.run_sync(process_image, data)
+    processed = await anyio.to_thread.run_sync(process_image, data, purpose)
     media_id = uuid.uuid7()
     sizes: list[dict[str, object]] = []
     for w, blob in processed.variants:
@@ -149,6 +150,13 @@ async def usage(session: AsyncSession, media_id: uuid.UUID) -> int:
         .select_from(Banner)
         .where((col(Banner.image_id) == media_id) | (col(Banner.mobile_image_id) == media_id)),
         select(func.count()).select_from(BlogPost).where(BlogPost.cover_id == media_id),
+        # Archived versions count too: "Pulihkan" can bring them back (D31).
+        select(func.count())
+        .select_from(BrandVersion)
+        .where(
+            (col(BrandVersion.data)["logo"].astext == str(media_id))
+            | (col(BrandVersion.data)["logo_inverse"].astext == str(media_id))
+        ),
     ]
     return sum([(await session.exec(c)).one() for c in checks])
 

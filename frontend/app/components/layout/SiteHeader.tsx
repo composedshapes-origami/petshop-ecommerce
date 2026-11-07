@@ -1,5 +1,7 @@
 import { Link, NavLink } from "react-router";
 
+import type { MediaRead } from "~/api/generated/api";
+import { BrandLogo } from "~/components/brand/BrandLogo";
 import { SearchOverlay } from "~/components/layout/SearchOverlay";
 import { t } from "~/i18n/id";
 import { useGuestWishlist } from "~/stores/guestWishlist";
@@ -18,15 +20,20 @@ const NAV = [
   { to: "/kontak", label: t.nav.contact },
 ] as const;
 
-export function SiteHeader({ storeName }: { storeName: string }) {
+export function SiteHeader({ storeName, logo }: { storeName: string; logo: MediaRead | null }) {
   const count = useGuestCart(selectGuestCartCount);
   const saved = useGuestWishlist((s) => s.ids.length);
   const loggedIn = useSession((s) => s.status === "authenticated");
   return (
     <header className="sticky top-0 z-40 border-b border-navy-900/10 bg-white/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4">
-        <Link to="/" className="font-display text-2xl font-bold text-navy-900">
-          {storeName}
+        <Link to="/" className="shrink-0 font-display text-2xl font-bold text-navy-900">
+          <BrandLogo
+            image={logo}
+            name={storeName}
+            sizes="192px"
+            className="h-10 w-auto max-w-48 object-contain"
+          />
         </Link>
         <nav aria-label="Utama" className="hidden flex-1 md:block">
           <ul className="flex gap-6">

@@ -11,7 +11,9 @@ import {
   useRestoreBrandVersion,
   useSaveBrandDraft,
 } from "~/api/queries/brand";
-import type { BrandVersionRead } from "~/api/generated/api";
+import type { BrandVersionRead, MediaRead } from "~/api/generated/api";
+import { BrandLogoField } from "~/components/admin/BrandLogoField";
+import { BrandLogo } from "~/components/brand/BrandLogo";
 import { BrandFontFaces } from "~/components/brand/BrandStyle";
 import { RequiredMark } from "~/components/ui/RequiredMark";
 import { t } from "~/i18n/id";
@@ -20,9 +22,11 @@ import {
   brandVars,
   COLOR_KEYS,
   isHex,
+  logosOf,
   normalizeBrand,
   RADII,
   type Brand,
+  type BrandLogos,
   type ColorKey,
 } from "~/lib/brand";
 import { BRAND_FONTS, FONT_KEYS, type FontKey } from "~/lib/brandFonts";
@@ -85,6 +89,7 @@ function BrandingEditor({
   const sourceBrand = useMemo(() => normalizeBrand(source.data), [source]);
 
   const [form, setForm] = useState<Brand>(sourceBrand);
+  const [logos, setLogos] = useState<BrandLogos>(() => logosOf(source));
   const [colorText, setColorText] = useState<Partial<Record<ColorKey, string>>>({});
 
   const contrast = useMemo(() => checkContrast(form.colors), [form]);
@@ -97,6 +102,11 @@ function BrandingEditor({
 
   const set = <K extends keyof Brand>(key: K, value: Brand[K]) =>
     setForm({ ...form, [key]: value });
+  // Functional updates: an upload finishes later, and the form may have changed by then.
+  const setLogo = (key: keyof BrandLogos, image: MediaRead | null) => {
+    setLogos((current) => ({ ...current, [key]: image }));
+    setForm((current) => ({ ...current, [key]: image?.id ?? null }));
+  };
   const setColor = (key: ColorKey, raw: string) => {
     const value = raw.trim().toLowerCase();
     setColorText({ ...colorText, [key]: raw });
@@ -200,6 +210,30 @@ function BrandingEditor({
             </Field>
           </Panel>
 
+          <Panel title={s.logos}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <BrandLogoField
+                id="brand-logo"
+                label={s.logo}
+                hint={s.logoHint}
+                background="#ffffff"
+                image={logos.logo}
+                onChange={(image) => setLogo("logo", image)}
+                disabled={busy}
+              />
+              <BrandLogoField
+                id="brand-logo-inverse"
+                label={s.logoInverse}
+                hint={s.logoInverseHint}
+                background={form.colors.navy_900}
+                image={logos.logo_inverse}
+                onChange={(image) => setLogo("logo_inverse", image)}
+                disabled={busy}
+              />
+            </div>
+            <p className="mt-3 text-xs text-zinc-500">{s.logoRules}</p>
+          </Panel>
+
           <Panel title={s.colors}>
             <div className="grid gap-4 sm:grid-cols-2">
               {COLOR_KEYS.map((key) => {
@@ -279,7 +313,7 @@ function BrandingEditor({
 
         <div className="space-y-6 xl:sticky xl:top-6 xl:self-start">
           <Panel title={s.preview}>
-            <BrandPreview brand={form} />
+            <BrandPreview brand={form} logos={logos} />
           </Panel>
           <Panel title={s.contrast}>
             <ul className="space-y-2" data-testid="contrast">
@@ -408,7 +442,7 @@ function VersionHistory({
  * are set on this element only, so the Tailwind tokens inside follow the draft
  * while the admin around it stays neutral.
  */
-function BrandPreview({ brand }: { brand: Brand }) {
+function BrandPreview({ brand, logos }: { brand: Brand; logos: BrandLogos }) {
   const style = brandVars(brand) as CSSProperties;
   return (
     <div
@@ -417,7 +451,14 @@ function BrandPreview({ brand }: { brand: Brand }) {
       className="overflow-hidden rounded-lg border border-zinc-200 font-sans text-ink"
     >
       <div className="flex items-center justify-between bg-white px-4 py-3">
-        <span className="font-display text-lg font-bold text-navy-900">{brand.store_name}</span>
+        <span className="font-display text-lg font-bold text-navy-900">
+          <BrandLogo
+            image={logos.logo}
+            name={brand.store_name}
+            sizes="128px"
+            className="h-7 w-auto max-w-32 object-contain"
+          />
+        </span>
         <span className="rounded-full bg-sun-400 px-2 text-xs font-semibold text-navy-950">2</span>
       </div>
       <div className="hero-wave px-4 pt-6 pb-10">
@@ -445,7 +486,14 @@ function BrandPreview({ brand }: { brand: Brand }) {
         </div>
       </div>
       <div className="bg-navy-900 px-4 py-4 text-white">
-        <p className="font-display font-bold">{brand.store_name}</p>
+        <p className="font-display font-bold">
+          <BrandLogo
+            image={logos.logo_inverse}
+            name={brand.store_name}
+            sizes="128px"
+            className="h-7 w-auto max-w-32 object-contain"
+          />
+        </p>
         <p className="text-xs text-white/80">{brand.tagline}</p>
       </div>
     </div>

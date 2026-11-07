@@ -17,10 +17,14 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.errors import AppError
 from app.core.ids import new_id
+from app.integrations.storage import ObjectStorage
 from app.models.auth import User
 from app.models.brand import BrandVersion
+from app.models.content import Media
 from app.schemas.brand import BrandData, BrandVersionRead
+from app.schemas.content import MediaRead
 from app.services.contrast import check_contrast
+from app.services.media import media_read, require_media
 
 
 def utcnow() -> datetime:
@@ -39,7 +43,7 @@ async def get_published(session: AsyncSession) -> BrandVersion:
         .values(
             id=new_id(),
             status="published",
-            data=BrandData().model_dump(),
+            data=BrandData().model_dump(mode="json"),
             published_at=utcnow(),
         )
         .on_conflict_do_nothing(
@@ -63,12 +67,14 @@ async def get_draft(session: AsyncSession, *, lock: bool = False) -> BrandVersio
 
 
 async def save_draft(session: AsyncSession, data: BrandData, user: User) -> BrandVersion:
+    await require_media(session, [i for i in (data.logo, data.logo_inverse) if i], "brand")
+    stored = data.model_dump(mode="json")  # JSONB can't hold UUID objects
     draft = await get_draft(session, lock=True)
     if draft is None:
-        draft = BrandVersion(status="draft", data=data.model_dump(), created_by=user.id)
+        draft = BrandVersion(status="draft", data=stored, created_by=user.id)
         session.add(draft)
     else:
-        draft.data = data.model_dump()
+        draft.data = stored
         draft.created_by = user.id
         draft.updated_at = utcnow()
     await session.flush()
@@ -136,13 +142,33 @@ async def reset_to_defaults(session: AsyncSession, user: User) -> BrandVersion:
     return await save_draft(session, BrandData(), user)
 
 
-async def to_read(session: AsyncSession, version: BrandVersion) -> BrandVersionRead:
+async def logos(
+    session: AsyncSession, storage: ObjectStorage, data: BrandData
+) -> tuple[MediaRead | None, MediaRead | None]:
+    """The logo and footer logo with their URLs, so clients never build S3 URLs."""
+    ids = [i for i in (data.logo, data.logo_inverse) if i]
+    if not ids:
+        return None, None
+    rows = (await session.exec(select(Media).where(col(Media.id).in_(ids)))).all()
+    found = {m.id: media_read(m, storage) for m in rows}
+    return (
+        found.get(data.logo) if data.logo else None,
+        found.get(data.logo_inverse) if data.logo_inverse else None,
+    )
+
+
+async def to_read(
+    session: AsyncSession, storage: ObjectStorage, version: BrandVersion
+) -> BrandVersionRead:
     data = BrandData.model_validate(version.data)
     emails = await _emails(session, {version.created_by, version.published_by})
+    logo, logo_inverse = await logos(session, storage, data)
     return BrandVersionRead(
         id=version.id,
         status=version.status,  # pyright: ignore[reportArgumentType]
         data=data,
+        logo=logo,
+        logo_inverse=logo_inverse,
         contrast=check_contrast(data.colors),
         created_at=version.created_at,
         created_by_email=emails.get(version.created_by),

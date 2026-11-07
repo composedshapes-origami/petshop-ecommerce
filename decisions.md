@@ -293,6 +293,7 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
   - Fonts from an allow-list of self-hosted files keep the CSP strict (D30) and page speed predictable (N1). Free-text fonts or uploads would need third-party CSS or arbitrary files.
   - Strict hex validation and server-side WCAG checks stop CSS injection (D30) and unreadable colour choices (N3).
 - **Trade-off:** logos can't be SVG (D30), so the client must supply a high-resolution PNG. Sanitised SVG could be added later if it's really needed.
+- **Logo size (2026-11-07):** brand images check the 100 px minimum on the width only, because a wordmark can be wide and short. Other images still check the shortest side (D18).
 - **Not covered:** product brands (R1) are a catalog field, not this.
 
 ### D32 · `AuditDep` is the unit of work for admin requests — Accepted, 2026-11-04

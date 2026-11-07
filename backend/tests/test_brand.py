@@ -1,7 +1,10 @@
 """Store branding (A17, D31): public read, draft → publish, history, guards."""
 
+import io
+
 import httpx
 import pytest
+from PIL import Image
 from pydantic import ValidationError
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
@@ -9,6 +12,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from app.core.bootstrap import ensure_superadmin
 from app.core.config import Settings
 from app.core.security import create_access_token
+from app.integrations.storage import MemoryStorage
 from app.models.auth import User
 from app.models.brand import BrandVersion
 from app.schemas.brand import BrandColors, BrandData
@@ -238,3 +242,143 @@ async def test_only_one_draft_ever(client: httpx.AsyncClient, session: AsyncSess
     ).all()
     assert len(drafts) == 1
     assert drafts[0].data["store_name"] == "C3"
+
+
+# --- logos -------------------------------------------------------------------
+
+
+def png(size: tuple[int, int] = (1000, 300), mode: str = "RGBA") -> bytes:
+    buf = io.BytesIO()
+    Image.new(mode, size).save(buf, "PNG")
+    return buf.getvalue()
+
+
+async def upload(
+    client: httpx.AsyncClient,
+    h: dict[str, str],
+    data: bytes | None = None,
+    purpose: str = "brand",
+) -> httpx.Response:
+    return await client.post(
+        "/api/v1/admin/media",
+        headers=h,
+        files={"file": ("logo.png", data or png(), "image/png")},
+        data={"purpose": purpose},
+    )
+
+
+@pytest.mark.db
+async def test_logo_reaches_the_shop_only_after_publish(
+    client: httpx.AsyncClient, session: AsyncSession
+) -> None:
+    h = await superadmin_headers(session)
+    logo = (await upload(client, h)).json()["id"]
+    inverse = (await upload(client, h)).json()["id"]
+
+    saved = await client.put(
+        "/api/v1/admin/branding/draft", json={"logo": logo, "logo_inverse": inverse}, headers=h
+    )
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["logo"]["id"] == logo
+    assert saved.json()["logo_inverse"]["id"] == inverse
+
+    public = (await client.get("/api/v1/brand")).json()
+    assert public["data"]["logo"] is None and public["logo"] is None
+
+    assert (await client.post("/api/v1/admin/branding/publish", headers=h)).status_code == 200
+    public = (await client.get("/api/v1/brand")).json()
+    assert public["data"]["logo"] == logo
+    assert public["logo"]["urls"]["400"].startswith("https://img.test/media/")
+    assert public["logo"]["width"] == 1000
+    assert public["logo_inverse"]["id"] == inverse
+
+
+@pytest.mark.db
+async def test_logo_must_be_a_brand_image(client: httpx.AsyncClient, session: AsyncSession) -> None:
+    h = await superadmin_headers(session)
+    product = (await upload(client, h, purpose="product")).json()["id"]
+    wrong = await client.put("/api/v1/admin/branding/draft", json={"logo": product}, headers=h)
+    assert wrong.status_code == 422
+    assert wrong.json()["error"]["code"] == "WRONG_MEDIA_PURPOSE"
+    missing = await client.put(
+        "/api/v1/admin/branding/draft",
+        json={"logo": "0190a0b0-0000-7000-8000-000000000000"},
+        headers=h,
+    )
+    assert missing.status_code == 404
+
+
+@pytest.mark.db
+async def test_logo_in_any_version_cant_be_deleted(
+    client: httpx.AsyncClient, session: AsyncSession, storage: MemoryStorage
+) -> None:
+    h = await superadmin_headers(session)
+    old = (await upload(client, h)).json()["id"]
+    new = (await upload(client, h)).json()["id"]
+    await client.put("/api/v1/admin/branding/draft", json={"logo": old}, headers=h)
+    # In use by a draft.
+    r = await client.delete(f"/api/v1/admin/media/{old}", headers=h)
+    assert r.json()["error"]["code"] == "MEDIA_IN_USE"
+
+    await client.post("/api/v1/admin/branding/publish", headers=h)
+    await client.put("/api/v1/admin/branding/draft", json={"logo_inverse": new}, headers=h)
+    await client.post("/api/v1/admin/branding/publish", headers=h)
+    # `old` is only in an archived version now, which "Pulihkan" can bring back.
+    r = await client.delete(f"/api/v1/admin/media/{old}", headers=h)
+    assert r.json()["error"]["code"] == "MEDIA_IN_USE"
+    # The footer logo is guarded as well.
+    r = await client.delete(f"/api/v1/admin/media/{new}", headers=h)
+    assert r.json()["error"]["code"] == "MEDIA_IN_USE"
+
+    loose = (await upload(client, h)).json()["id"]
+    assert (await client.delete(f"/api/v1/admin/media/{loose}", headers=h)).status_code == 204
+
+
+@pytest.mark.db
+async def test_restore_brings_the_logo_back_and_reset_clears_it(
+    client: httpx.AsyncClient, session: AsyncSession
+) -> None:
+    h = await superadmin_headers(session)
+    logo = (await upload(client, h)).json()["id"]
+    await client.put("/api/v1/admin/branding/draft", json={"logo": logo}, headers=h)
+    version = (await client.post("/api/v1/admin/branding/publish", headers=h)).json()["id"]
+    await client.put("/api/v1/admin/branding/draft", json={"store_name": "Tanpa"}, headers=h)
+    await client.post("/api/v1/admin/branding/publish", headers=h)
+    assert (await client.get("/api/v1/brand")).json()["logo"] is None
+
+    restored = await client.post(f"/api/v1/admin/branding/versions/{version}/restore", headers=h)
+    assert restored.json()["logo"]["id"] == logo
+    reset = await client.post("/api/v1/admin/branding/reset", headers=h)
+    assert reset.json()["logo"] is None and reset.json()["data"]["logo"] is None
+
+
+@pytest.mark.db
+async def test_uploading_a_logo_needs_branding_update(
+    client: httpx.AsyncClient, session: AsyncSession
+) -> None:
+    await superadmin_headers(session)
+    r = await upload(client, await customer_headers(session))
+    assert r.status_code == 404  # customers don't learn /admin exists (D25)
+
+
+@pytest.mark.db
+async def test_wide_short_logo_is_fine_only_for_the_brand(
+    client: httpx.AsyncClient, session: AsyncSession, storage: MemoryStorage
+) -> None:
+    h = await superadmin_headers(session)
+    wide = png((1000, 80))
+    assert (await upload(client, h, wide)).status_code == 201
+    too_small = await upload(client, h, wide, purpose="product")
+    assert too_small.json()["error"]["code"] == "IMAGE_TOO_SMALL"
+    narrow = await upload(client, h, png((80, 300)))
+    assert narrow.json()["error"]["code"] == "IMAGE_TOO_SMALL"
+
+
+@pytest.mark.db
+async def test_logo_keeps_its_transparency(
+    client: httpx.AsyncClient, session: AsyncSession, storage: MemoryStorage
+) -> None:
+    h = await superadmin_headers(session)
+    assert (await upload(client, h, png((600, 200)))).status_code == 201
+    for data, _ in storage.objects.values():
+        assert Image.open(io.BytesIO(data)).mode == "RGBA"

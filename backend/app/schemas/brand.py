@@ -10,6 +10,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from app.schemas.content import MediaRead
+
 # Colours end up inside a <style> tag, so only #rrggbb is accepted (D30, D31).
 HexColor = Annotated[
     str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$", to_lower=True, strip_whitespace=True)
@@ -58,7 +60,11 @@ class BrandData(BaseModel):
     font_display: FontKey = "fredoka"
     font_body: FontKey = "jost"
     radius: Radius = "medium"
-    # Logos, favicon and share image arrive with the image pipeline (D18, M2).
+    logo: uuid.UUID | None = None
+    """Media ID (purpose `brand`) for light backgrounds: the header."""
+    logo_inverse: uuid.UUID | None = None
+    """Media ID (purpose `brand`) for the dark footer."""
+    # Favicon and share image come later: they need their own sizes.
 
 
 class ContrastCheck(BaseModel):
@@ -77,6 +83,8 @@ class BrandVersionRead(BaseModel):
     id: uuid.UUID
     status: BrandStatus
     data: BrandData
+    logo: MediaRead | None = None
+    logo_inverse: MediaRead | None = None
     contrast: list[ContrastCheck]
     created_at: datetime
     created_by_email: str | None = None
@@ -89,6 +97,8 @@ class BrandPublicRead(BaseModel):
 
     version: uuid.UUID
     data: BrandData
+    logo: MediaRead | None = None
+    logo_inverse: MediaRead | None = None
 
 
 class BrandAdminRead(BaseModel):

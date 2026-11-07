@@ -60,7 +60,7 @@ Read these before writing code:
 
 ## Admin Dashboard (`/admin`, A1–A17)
 
-**Status (2026-11-05):** A1–A17 are built, API and pages: `backend/app/api/v1/admin/` and `frontend/app/routes/admin/`. Every router uses `admin_router()`; every page is wrapped in `<Can>`, uses the kit in `app/components/admin/ui.tsx`, keeps filters in the URL with `useUrlFilters`, and has its strings in `app/i18n/admin.ts`. Not built yet: brand logo uploads in A17, and checkout, so orders exist only through `python -m app.dev_seed`.
+**Status (2026-11-05):** A1–A17 are built, API and pages: `backend/app/api/v1/admin/` and `frontend/app/routes/admin/`. Every router uses `admin_router()`; every page is wrapped in `<Can>`, uses the kit in `app/components/admin/ui.tsx`, keeps filters in the URL with `useUrlFilters`, and has its strings in `app/i18n/admin.ts`. Not built yet: checkout, so orders exist only through `python -m app.dev_seed`.
 
 One client-rendered route tree (D2) under `app/routes/admin/`, with its own layout: the usednd-menu sidebar, a top bar and the page. A customer who opens `/admin` gets a 404, not a login prompt (only `/admin/masuk` is public). Each section has a **permission key**. The sidebar node's `url` is `/admin/<key>`, the backend router is `api/v1/admin/<key>.py`, and every route in it depends on `require_permission("<key>", "<action>")` (D20, D26).
 
@@ -135,7 +135,7 @@ Whatever staff add or change in the admin appears in the Petshop shop. The admin
 
 ## Store branding (A17, D31)
 
-**Built (2026-11-04):** backend (`brand_versions`, `/api/v1/brand`, `/api/v1/admin/branding/*`), storefront theming (`root.tsx` loader → `<BrandStyle>`, self-hosted fonts in `app/lib/brandFonts.ts`, `/manifest.webmanifest`), and the `/admin/branding` page. **Not yet:** logo and footer logo (see "Brand logo upload"), favicon and share image, emails (M3/M4), and activity logging (D27, M5). Admin access is superadmin-only until the D26 tables land.
+**Built (2026-11-04):** backend (`brand_versions`, `/api/v1/brand`, `/api/v1/admin/branding/*`), storefront theming (`root.tsx` loader → `<BrandStyle>`, self-hosted fonts in `app/lib/brandFonts.ts`, `/manifest.webmanifest`), the `/admin/branding` page, and the logo and footer logo (2026-11-07, see "Brand logo upload"). **Not yet:** favicon and share image, emails (M3/M4), and activity logging (D27, M5). Admin access is superadmin-only until the D26 tables land.
 
 The Petshop brand is **data, not code**. It's edited in `/admin/branding` and stored in the database, and the storefront reads it on every SSR request. `theme.css` keeps the defaults only, so the site still renders if the API is down. Not to be confused with **product brands** (R1, for example "Royal Canin"), which are a catalog field.
 
@@ -154,14 +154,14 @@ The Petshop brand is **data, not code**. It's edited in `/admin/branding` and st
 - Logos are `media` rows (D18) referenced by ID, never raw URLs.
 
 ### Brand logo upload
-**Not built yet.** Staff upload `logo` and `logo_inverse` in `/admin/branding`, and the shop shows them in the header and footer. The upload endpoint already accepts `purpose=brand`, but nothing links it to the brand yet. Favicon and share image come later, because they need their own sizes.
+Staff upload `logo` and `logo_inverse` in `/admin/branding` (`components/admin/BrandLogoField.tsx`), and the shop shows them in the header and footer (`components/brand/BrandLogo.tsx`). Favicon and share image come later, because they need their own sizes.
 
 - **Admin:** each logo has an upload button, a thumbnail, Replace and Remove. Uploading calls `POST /api/v1/admin/media` with `purpose=brand`, which needs `update` on `branding`, then puts the returned ID in the draft. The shop doesn't change until publish, and the preview panel and `?brand_preview=1` show the draft logos.
-- **`BrandData`:** add `logo` and `logo_inverse` as optional media IDs, defaulting to `null` so existing `brand_versions` rows stay valid. Check them on save with `media.require_media(..., "brand")`.
-- **Public API:** `GET /api/v1/brand` returns each logo's URLs and dimensions, not just its ID. The storefront never builds S3 URLs itself.
+- **`BrandData`:** `logo` and `logo_inverse` are optional media IDs, defaulting to `null` so older `brand_versions` rows stay valid. `save_draft` checks them with `media.require_media(..., "brand")`.
+- **APIs:** `GET /api/v1/brand` and the admin brand responses return each logo as a full `MediaRead` beside `data`, with URLs and dimensions. The storefront never builds S3 URLs itself.
 - **Storefront:** the header renders `logo` and the footer renders `logo_inverse`, both server-rendered, with `alt` set to `store_name`, `srcset` from the stored sizes, and `width` and `height` to prevent layout shift. With no logo set, show `store_name` as text. Never put `logo` on the dark footer as a fallback.
-- **Image rules:** same pipeline as other uploads: PNG, JPEG or WebP, no SVG (D30), re-encoded to WebP with transparency kept. `MIN_SIDE` (100 px on the shortest side) would refuse a wide, short logo, so for `purpose=brand` apply the minimum to the width only.
-- **Deleting:** `media.usage()` must also count `brand_versions`, including archived ones, because "Pulihkan" can bring them back. Otherwise a logo in use could be deleted.
+- **Image rules:** same pipeline as other uploads: PNG, JPEG or WebP, no SVG (D30), re-encoded to WebP with transparency kept. `MIN_SIDE` (100 px) applies to the shortest side, but for `purpose=brand` only to the width, so a wide, short logo is accepted.
+- **Deleting:** `media.usage()` counts `brand_versions` of every status, including archived ones, because "Pulihkan" can bring them back. A logo in any version answers `409 MEDIA_IN_USE`.
 - **Logging and cache:** upload, publish and restore go through `AuditDep` (D27, D32). A new logo appears on the next page load (R22).
 - **Needs S3:** uploads fail with `503 STORAGE_UNAVAILABLE` until the `S3_*` settings are set. The Render demo doesn't have them yet.
 

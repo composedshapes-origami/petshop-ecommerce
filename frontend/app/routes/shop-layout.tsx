@@ -8,7 +8,7 @@ import { useActiveBrand } from "~/lib/useBrand";
 
 /** Storefront chrome: header, footer, and the staff-only brand preview (D31). */
 export default function ShopLayout() {
-  const { brand, previewing } = useActiveBrand();
+  const { brand, logos, previewing } = useActiveBrand();
   return (
     <div className="flex min-h-dvh flex-col">
       {previewing ? (
@@ -25,11 +25,11 @@ export default function ShopLayout() {
           </div>
         </>
       ) : null}
-      <SiteHeader storeName={brand.store_name} />
+      <SiteHeader storeName={brand.store_name} logo={logos.logo} />
       <main className="flex-1">
         <Outlet />
       </main>
-      <SiteFooter brand={brand} />
+      <SiteFooter brand={brand} logo={logos.logo_inverse} />
     </div>
   );
 }
