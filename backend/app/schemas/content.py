@@ -193,7 +193,7 @@ class PageRead(BaseModel):
 
 
 class OriginAddress(BaseModel):
-    """Where parcels ship from (R16). `district_id` is RajaOngkir's id."""
+    """Where parcels ship from (R16). `district_id` is KiriminAja's area id (D10)."""
 
     model_config = ConfigDict(extra="forbid")
 

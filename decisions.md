@@ -98,7 +98,8 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
 - **Still to check when building (M4):**
   - Same-day and instant couriers: the docs mention instant shipments, but which services and routes are covered needs confirming against the client's account before promising the `sameday` tier.
   - How the callback is authenticated, and the production base URL.
-  - Whether checkout books the pickup automatically after payment, or the admin books it from A4. Until the client decides, R17 stays as written (the admin enters the resi).
+  - Whether checkout books the pickup automatically after payment, or the admin books it from A4. Until the client decides, R17 stays as written (the admin enters the resi). See open question 9.
+  - Whether the tracking API works for a resi from a parcel not booked through KiriminAja. If not, a hand-entered resi can't be tracked, which is another reason to book through it.
 - **Rejected:** RajaOngkir (the original choice). No pickup booking and no status webhooks.
 
 ### D11 · Email marketing provider — Pending (client), 2026-11-04

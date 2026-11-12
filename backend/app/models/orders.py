@@ -59,7 +59,7 @@ def _money(nullable: bool = False) -> Any:
 
 
 class Address(IdMixin, TimestampMixin, table=True):
-    """A customer's saved address (R13). RajaOngkir ids for shipping cost lookups."""
+    """A customer's saved address (R13). KiriminAja area ids for shipping cost lookups (D10)."""
 
     __tablename__ = "addresses"  # pyright: ignore[reportAssignmentType]
     __table_args__ = (Index("ix_addresses_user_id", "user_id"),)

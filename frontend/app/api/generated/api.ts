@@ -1267,7 +1267,7 @@ export interface OrderRead {
 
 /**
  * OriginAddress
- * Where parcels ship from (R16). `district_id` is RajaOngkir's id.
+ * Where parcels ship from (R16). `district_id` is KiriminAja's area id (D10).
  */
 export interface OriginAddress {
   /**
@@ -2359,7 +2359,7 @@ export interface StoreSettingsData {
    * @default ""
    */
   business_hours?: string;
-  /** Where parcels ship from (R16). `district_id` is RajaOngkir's id. */
+  /** Where parcels ship from (R16). `district_id` is KiriminAja's area id (D10). */
   origin?: OriginAddress;
   social?: SocialLinks;
   /**

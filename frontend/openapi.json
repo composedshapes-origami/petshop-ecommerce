@@ -13972,7 +13972,7 @@
         "additionalProperties": false,
         "type": "object",
         "title": "OriginAddress",
-        "description": "Where parcels ship from (R16). `district_id` is RajaOngkir's id."
+        "description": "Where parcels ship from (R16). `district_id` is KiriminAja's area id (D10)."
       },
       "PackingSlip": {
         "properties": {

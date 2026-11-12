@@ -13,7 +13,7 @@
 | D11: transactional email provider (Brevo or Mailchimp) | Client | **M3 login** (D21: no email, no login), R19, M8 |
 | SUPERADMIN email (open question 9) | Client | Production start (D22) |
 | Open questions 1–8 in `requirements.md` §12 | Client | Shipping origin, product import, design |
-| Midtrans and RajaOngkir sandbox accounts (in the client's name) | Client | M4 |
+| Midtrans and KiriminAja sandbox accounts (in the client's name) | Client | M4 |
 | Render demo: an S3 bucket (`S3_*`) (D34) | Iwan | Image uploads on Render. The site is live at https://petshop-frontend-ei1r.onrender.com (backend https://petshop-backend-0qpm.onrender.com), and admin login by emailed code works. The free database expires 30 days after 2026-11-05 |
 | Laptop disk is full (4 GB free of 461 GB), which made SeaweedFS refuse uploads | Iwan: free disk space, then recreate `s3` (compose now reserves only 256 MiB) | Real uploads in Docker dev. `STORAGE_BACKEND=local` works meanwhile |
 
@@ -25,7 +25,7 @@
 | M1 | Design in Figma: tokens, mobile + desktop for P1–P19, admin shell. Client approval = payment milestone 2 | 1–2 | V1–V7 | Not started |
 | M2 | Catalog backend: products, variants, categories, stock movements, image upload, search and filters | 3–4 | R1–R5, D5, D18 | Not started |
 | M3 | Auth + storefront: email-code login (R20, D21), SUPERADMIN bootstrap (R21, D22), Mailpit in dev, header/footer, home, shop, dog/cat, product detail, blog, static pages, wishlist | 4–6 | P1–P5, P9, P11–P19, R7, R20, R21, D17, D21, D22 | Not started |
-| M4 | Cart → checkout → pay → ship: guest cart + merge, addresses, RajaOngkir tiers, vouchers, Midtrans Snap + webhook, stock reservation, order statuses, tracking, emails | 6–8 | R8, R12–R19, D7–D10 | Not started |
+| M4 | Cart → checkout → pay → ship: guest cart + merge, addresses, KiriminAja tiers, vouchers, Midtrans Snap + webhook, stock reservation, order statuses, tracking, emails | 6–8 | R8, R12–R19, D7–D10 | Not started |
 | M5 | Admin dashboard: products, categories, inventory, orders, payments, customers, vouchers, content, reports + best sellers (continuous aggregates), Excel export, Menu Builder + Roles & Permissions with usednd-menu, SUPERADMIN adds/suspends staff by email, Roles/Permissions/RBAC per action, API permission checks, admin activity log (hypertable, SUPERADMIN-only, 18 months), D3 charts, admin data live on the storefront, store branding (versioned, CSS variables) | 8–10 | A1–A17, R22, D19, D20, D24–D29, D31 | Not started |
 | M6 | Marketing + SEO: meta, JSON-LD, sitemap, GA4 + Pixel events, Search Console, WhatsApp, Instagram, newsletter | 9–10 | M1–M8 | Not started |
 | M7 | Hardening + launch: Lighthouse ≥ 90, security pass (ZAP scan, CSP enforced, headers, CORS refusals), backups + restore drill, prod compose + Caddy + SSL, user manual, runbook, training | 11–12 | N1–N8, D30 | Not started |
@@ -89,13 +89,14 @@ Only the items that are started, done or at risk go here. Everything else is "No
 
 ## Risks to watch
 
-- **RajaOngkir tiers.** Same-day and next-day availability depends on the courier, route and plan. Confirm the client's plan before promising four tiers (D10).
-- **No pickup booking** in RajaOngkir. The client needs to know the resi is entered by hand (D10).
+- **KiriminAja tiers.** Same-day and next-day availability depends on the courier, route and account. Confirm the client's account before promising four tiers (D10).
+- **Pickup booking and tracking** (D10, open question 9). KiriminAja can book pickups, but the client hasn't chosen whether to use it. It may only track parcels booked through it, so a hand-entered resi might not be trackable. Check in the sandbox in M4.
 - **Midtrans method codes** (QRIS, GoPay, ShopeePay in Snap). Check them against the current docs in M4, along with whether Snap can apply a different `expiry` per method, and that the client's Midtrans account has the e-wallets enabled (R15, D8).
 - **Re-pack usednd-menu before vendoring.** The React peer fix (`^19.0.0`, its D37) is committed and pushed as `903e5ec` on `main`. Re-pack from that commit or later when vendoring it in M5.
 - **Product data.** If the client has no clean spreadsheet, entering the content will eat the timeline. Product entry isn't in the quote.
 
 ## Session log
+- **2026-11-12 (shipping provider), branch `docs/kiriminaja-shipping`:** KiriminAja replaces RajaOngkir (D10) across the docs, `.env.example` and the admin store settings label. Added open question 9 (pickup booking and tracking). No shipping code existed yet, so nothing else changed.
 - **2026-11-07 (brand logo upload), branch `feat/brand-logo-upload`:** staff can upload, replace and remove the header and footer logos in A17, and the shop shows them after publish, with the store name as text when none is set. Staff preview shows draft logos. Logos in any brand version can't be deleted, and brand images check the 100 px minimum on width only.
   - **Checks:** backend tests (7 new), ruff, pyright, frontend tests (5 new), typecheck, lint and build pass. Tried end to end in a browser against local storage: upload, save, preview, publish, SSR HTML, refused files, and phone width.
   - **Not done:** real S3 and the Render demo weren't tested, because Render has no `S3_*` settings yet. Logos aren't in emails or the admin top bar yet. Favicon and share image are still to do.
@@ -103,7 +104,7 @@ Only the items that are started, done or at risk go here. Everything else is "No
 - **2026-11-06 (storefront, part 1 of P2–P16, P19), branch `feat/storefront-catalog`:**
   - **Built:** public catalog API (`/catalog/products|{slug}|related|categories|facets`; live items only, no cost price) with 8 tests (suite 182 green); P2 `/shop`, P4 `/anjing`, P5 `/kucing` (filters, sort, grid/list, URL-driven paging); P3 `/produk/:slug` (gallery, variants, stock, sticky mobile bar, JSON-LD, related); P19 search overlay; P16 guest wishlist store + hearts + header icon; Vitest +7.
   - **Checked:** SSR returns 200/404 with right titles against a seeded local DB; lint, types, build clean. **Not checked in a browser** (no browser tool installed), so layout and mobile are unseen.
-  - **Not built yet:** P3 reviews tab (needs `reviews` table, R6), `/wishlist` page and server wishlist, P6 server cart + merge, P7 checkout, P8 payment, P9 profile/addresses, P10 orders (these four need Midtrans/RajaOngkir sandbox accounts, still blocked), P11–P15 pages.
+  - **Not built yet:** P3 reviews tab (needs `reviews` table, R6), `/wishlist` page and server wishlist, P6 server cart + merge, P7 checkout, P8 payment, P9 profile/addresses, P10 orders (these four need Midtrans/KiriminAja sandbox accounts, still blocked), P11–P15 pages.
 - **2026-11-05 (N9 form validation):** every form now follows N9, on `feat/n9-form-validation`.
   - **Built:** `lib/validation.ts` (N9's email regex and field checks), `lib/apiFieldErrors.ts` (422s and conflict codes onto their fields), `lib/useFormErrors.ts`, `lib/admin/formRules.ts` (one set of rules per admin form, D35), and `required` on the kit's `Field`. Save buttons no longer go disabled on bad input, because a disabled button can't show an error.
   - **Browser-checked against the real API (3100/8012, local Postgres, Mailpit):** login, product, variant, category, stock, voucher, ship and refund dialogs, staff, roles, banners, blog, pages, FAQ, settings and branding. Real 422 and 409 responses land on their fields without a toast. All test submits were invalid or refused, so no data changed apart from activity-log rows.

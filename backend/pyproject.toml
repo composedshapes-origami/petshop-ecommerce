@@ -60,5 +60,5 @@ asyncio_default_test_loop_scope = "session"
 testpaths = ["tests"]
 markers = [
   "db: needs a running TimescaleDB (DATABASE_URL)",
-  "sandbox: calls real Midtrans/RajaOngkir sandboxes",
+  "sandbox: calls real Midtrans/KiriminAja sandboxes",
 ]

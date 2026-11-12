@@ -69,7 +69,7 @@ Language: Bahasa Indonesia by default. Currency: IDR shown as `Rp 125.000`, with
 - **R8 Cart.** Add, change quantity and remove. Price and stock are re-checked against the server on every cart view and at checkout. Show a message if a price changed or an item ran out.
 - **R12 Guest cart → login → checkout.** Guests can fill a cart without an account. Pressing "Checkout" while logged out sends them to `/masuk?next=/checkout`. After the code is verified, the guest cart **merges** into the server cart (quantities add up, capped at stock) and they land back on checkout with nothing lost. Details are in D7.
 - **R13 Checkout.** Steps on one page:
-  1. Shipping address: saved address or a new one. Fields: recipient, phone (+62), province → city → district picked from RajaOngkir, postal code, street, notes. "Save to my addresses" checkbox.
+  1. Shipping address: saved address or a new one. Fields: recipient, phone (+62), province → city → district picked from KiriminAja's coverage areas, postal code, street, notes. "Save to my addresses" checkbox.
   2. Shipping option (R16).
   3. Voucher code (R14).
   4. Summary: subtotal, discount, shipping, total.
@@ -79,9 +79,9 @@ Language: Bahasa Indonesia by default. Currency: IDR shown as `Rp 125.000`, with
   - Payment window: 24 hours for VA, 15 minutes for QRIS and e-wallet. Then the order expires and stock is released.
   - Order status is driven **only by the Midtrans HTTP notification webhook**. It's verified by `signature_key` and re-checked with the Midtrans Status API. The redirect back from Snap is never trusted.
   - The webhook is idempotent: the same notification twice changes nothing.
-- **R16 Shipping (RajaOngkir).** Live shipping cost from the store's origin to the customer's district, by total cart weight. Options are grouped into four tiers that the customer picks from:
+- **R16 Shipping (KiriminAja, D10).** Live shipping cost from the store's origin to the customer's district, by total cart weight. Options are grouped into four tiers that the customer picks from:
 
-  | Tier | Label | Example courier services *(map in config, confirm with RajaOngkir's live list)* |
+  | Tier | Label | Example courier services *(map in config, confirm with KiriminAja's live list)* |
   |---|---|---|
   | `sameday` | Sampai hari ini | Courier same-day services where the origin/destination supports it |
   | `nextday` | Besok sampai | JNE YES, SiCepat BEST, J&T Next Day class |
@@ -91,7 +91,7 @@ Language: Bahasa Indonesia by default. Currency: IDR shown as `Rp 125.000`, with
   - Each tier shows its available courier services with price and ETA. Hide a tier when nothing is available for that route.
   - Show `cargo` only when the cart is ≥ 10 kg (configurable).
   - Cache rate lookups for 6 hours per origin, destination, weight bucket and courier.
-- **R17 Order tracking.** The admin enters the waybill (resi) number when shipping. The customer's order page shows status plus courier tracking from the RajaOngkir waybill API, refreshed when opened and cached for 1 hour.
+- **R17 Order tracking.** The admin enters the waybill (resi) number when shipping. The customer's order page shows status plus courier tracking from the KiriminAja tracking API, refreshed when opened and cached for 1 hour. Whether KiriminAja can track a resi for a parcel not booked through it is unconfirmed (open question 9).
 - **R18 Order statuses:** `pending_payment` → `paid` → `processing` → `shipped` → `delivered` → `completed`, plus `cancelled`, `expired` and `refunded`. Every change is logged with who made it and when.
 - **R19 Order notifications.**
   - Email to the customer on order created, paid, shipped (with resi) and delivered.
@@ -206,7 +206,7 @@ The screenshots are the **Petly** HTML template. Use them for layout, spacing, c
 - **N5 Scalability:** stateless API (any number of replicas), images in S3-compatible storage, not local disk. Indexes on every filter/sort column.
 - **N6 Observability:** structured JSON logs, a request ID on every request, a `/health` endpoint, error tracking (Sentry, free tier).
 - **N7 Time.** Store everything in UTC and show it in `Asia/Jakarta` (WIB).
-- **N8 Handover.** Source code in a Git repo owned by the client, database access, domain/hosting/Midtrans/RajaOngkir accounts in the client's name, `README` that boots everything with `docker compose up`, an admin user manual (Bahasa Indonesia, with screenshots), a maintenance runbook (deploy, backup, restore, rotate keys), and a 1–2 hour training session.
+- **N8 Handover.** Source code in a Git repo owned by the client, database access, domain/hosting/Midtrans/KiriminAja accounts in the client's name, `README` that boots everything with `docker compose up`, an admin user manual (Bahasa Indonesia, with screenshots), a maintenance runbook (deploy, backup, restore, rotate keys), and a 1–2 hour training session.
 - **N9 Form validation.** Applies to every form, on the storefront and in the Admin Dashboard.
   - **Required fields** show a `*` right beside the label text.
   - **Errors** appear directly under the input they belong to, in Bahasa Indonesia, and say exactly what is missing or wrong. For example, "Nama produk wajib diisi" rather than "Input tidak valid".
@@ -229,6 +229,7 @@ Live website · admin dashboard · source code · database access · domain and 
 4. Brevo or Mailchimp for email marketing?
 5. Instagram Business account available for the Graph API?
 6. Do they have a brand guide (logo, colors, fonts), or does the design start from the template mood? Either way they can change it later in A17. We need the logo as a PNG (transparent, ≥ 1000 px wide) since SVG uploads are blocked (D30).
-7. Which couriers should be enabled in RajaOngkir? This depends on their RajaOngkir plan.
+7. Which couriers should be enabled in KiriminAja? Does their account cover same-day or instant couriers from the store's area (the `sameday` tier)?
 8. Do they accept returns for opened food or treats? This sets the Shipping & Return policy text and the refund flow.
+9. Should pickups be booked through KiriminAja (automatically after payment, or by the admin from A4), or will they keep shipping their own way and type in the resi? KiriminAja may only track parcels booked through it, so this also decides how R17 tracking works.
 9. Which email should be the SUPERADMIN (R21)? It has to be an inbox they actually check, since every login goes through it.

@@ -31,7 +31,7 @@ Read these before writing code:
 | Database | **TimescaleDB** (Postgres 17) | Plain tables for transactions, hypertables for time series (D5) |
 | Primary keys | **UUIDv7** via `app.core.ids.new_id()` | Never `uuid4`. Orders also get a human number `PS-YYMMDD-XXXX` (D6) |
 | Payments | **Midtrans Snap**: QRIS, credit card, virtual account, e-wallet | Only the webhook changes order status (D8) |
-| Shipping | **RajaOngkir** behind `ShippingProvider` | Tiers: `sameday`, `nextday`, `regular`, `cargo` (R16, D10) |
+| Shipping | **KiriminAja** behind `ShippingProvider`: rates, pickup booking, tracking | Tiers: `sameday`, `nextday`, `regular`, `cargo` (R16, D10) |
 | Runtime | **Docker Compose**: db, backend, worker, frontend, mailpit, s3 (SeaweedFS) (dev); + caddy, backup (prod) | `docker compose up` boots everything (D14) |
 | Package managers | uv (backend), Bun (frontend) | Node 24 LTS runs the SSR server |
 
@@ -50,7 +50,7 @@ Read these before writing code:
 6. **No template copying.** Petly is a mood board. Build our own components, use the client's brand, and don't bring in its assets or text (D12).
 7. **Scope is dogs and cats, products only.** No grooming, vet, adoption, events or app-download sections, even though the template has them (V6).
 8. **SEO is a requirement, not a nice-to-have.** Every public route has `meta`, canonical and OG tags; product and article routes have JSON-LD; the sitemap is generated (M1).
-9. **Secrets only in `.env`** (gitignored). Keep `.env.example` complete and up to date. Midtrans and RajaOngkir run in sandbox mode unless `APP_ENV=production`.
+9. **Secrets only in `.env`** (gitignored). Keep `.env.example` complete and up to date. Midtrans and KiriminAja run in sandbox mode unless `APP_ENV=production`.
 10. **The UI is in Bahasa Indonesia** and the strings live in `app/i18n/id.ts`. Code, comments and commits are in English.
 11. **No passwords anywhere.** Everyone logs in by email + 6-digit code (see below). There is no register page for anyone: customers sign up by their first code login, and staff are added by the SUPERADMIN (D25). Never add a password field or a "forgot password" flow (D21).
 12. **The first user is the SUPERADMIN from `.env`.** It's the first account with Admin Dashboard access, and the only one that can add, suspend or remove other admin users. Never hard-code an admin email or seed an admin in a migration (D22, D25).
@@ -298,7 +298,7 @@ There is **no password**, and **customers have no register page**. The same code
 - **HSTS:** `Strict-Transport-Security: max-age=31536000; includeSubDomains`. Add `preload` only after the client confirms every subdomain is HTTPS.
 - **The backend knows it's behind HTTPS:** uvicorn runs with `--proxy-headers --forwarded-allow-ips=<proxy network>`, never `*`. Then `request.url` is `https://…` and redirects, OpenAPI URLs and email links all use HTTPS.
 - **Cookies:** the refresh cookie is `Secure; HttpOnly; SameSite=Lax; Path=/api/v1/auth` in every non-dev environment. Production refuses to start if `APP_URL` isn't `https://`.
-- **Third parties:** the Midtrans notification URL, RajaOngkir, SMTP (STARTTLS or TLS) and S3 are all called over HTTPS/TLS. `httpx` keeps certificate verification on, and `verify=False` is never allowed.
+- **Third parties:** the Midtrans notification URL, KiriminAja, SMTP (STARTTLS or TLS) and S3 are all called over HTTPS/TLS. `httpx` keeps certificate verification on, and `verify=False` is never allowed.
 - **Dev:** plain `http://localhost` is fine by default. `docker compose --profile https up` adds Caddy with `tls internal` at `https://petshop.localhost:8443` for testing Secure cookies, CSP and Midtrans redirects like production.
 
 ### CORS: only our frontend can call the backend
@@ -354,7 +354,7 @@ Versions are pinned where it matters:
 
 ## Working with Iwan
 
-- Iwan is strongest in React and FastAPI. Explain anything TimescaleDB-specific, or anything about Midtrans or RajaOngkir, in plain words when you add it.
+- Iwan is strongest in React and FastAPI. Explain anything TimescaleDB-specific, or anything about Midtrans or KiriminAja, in plain words when you add it.
 - Commit after each working step, using Conventional Commits with `Refs: R12, D7` in the body.
 - Don't email, message or deploy anything to the client without Iwan's yes.
 - When a requirement is unclear, check "Open questions" in `requirements.md`. If it's not there, add it and ask. Don't guess on money, shipping or payment behaviour.

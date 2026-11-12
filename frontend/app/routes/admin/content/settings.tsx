@@ -136,7 +136,7 @@ function Form({ read }: { read: StoreSettingsRead }) {
           ))}
           <div className="grid gap-x-4 sm:grid-cols-2">
             <Field
-              label="ID kecamatan RajaOngkir"
+              label="ID kecamatan KiriminAja"
               hint="Dipakai untuk hitung ongkir (R16)"
               error={errors.of("origin.district_id")}
             >

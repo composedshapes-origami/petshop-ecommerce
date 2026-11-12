@@ -128,7 +128,7 @@ export const ta = {
     province: "Provinsi",
     city: "Kota/Kabupaten",
     district: "Kecamatan",
-    districtId: "ID kecamatan RajaOngkir",
+    districtId: "ID kecamatan KiriminAja",
     postalCode: "Kode pos",
     street: "Alamat",
     cargoMinWeight: "Berat minimal kargo",

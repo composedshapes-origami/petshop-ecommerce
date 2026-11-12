@@ -19,7 +19,7 @@ petshop-ecommerce/
 │   │   ├── schemas/          # Pydantic request/response models (…Create, …Update, …Read)
 │   │   ├── api/v1/           # routers: thin, one file per resource; admin/ subfolder
 │   │   ├── services/         # business logic: cart, checkout, orders, stock, vouchers, reports
-│   │   ├── integrations/     # midtrans/, shipping/ (rajaongkir), email/, storage/
+│   │   ├── integrations/     # midtrans/, shipping/ (kiriminaja), email/, storage/
 │   │   └── worker/           # scheduled jobs + outbox sender
 │   └── tests/
 ├── frontend/
@@ -79,7 +79,7 @@ petshop-ecommerce/
 ### Tests
 - pytest + `pytest-asyncio`, with `httpx.AsyncClient` against the app.
 - Tests run against a real TimescaleDB started by testcontainers (same image tag as compose), with a transaction rolled back after each test. Don't use SQLite.
-- Midtrans and RajaOngkir are replaced by fakes behind their interfaces. One opt-in test suite (`-m sandbox`) hits the real sandboxes.
+- Midtrans and KiriminAja are replaced by fakes behind their interfaces. One opt-in test suite (`-m sandbox`) hits the real sandboxes.
 - These must have tests before they're called done: cart merge, stock reservation and release, voucher rules, Midtrans webhook (signature, idempotency, each status), order status transitions, and shipping tier mapping.
 
 ## Frontend (TypeScript + React)
