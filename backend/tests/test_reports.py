@@ -82,21 +82,8 @@ async def test_sales_report_by_wib_day_with_refunds(
     assert days["2026-11-04"]["discount"] == 6_000
     assert days["2026-11-05"]["orders"] == 0  # gaps are filled with zeros
 
-    # A refund is booked on the day it happens (today, WIB) as negative rows.
-    today = report_service.today_wib()
-    span = f"date_from=2026-11-01&date_to={max(today, dt.date(2026, 11, 30))}&granularity=month"
-    before = (await client.get(f"{API}/reports/sales?{span}", headers=h)).json()["totals"]
-    o3 = orders[2]
-    refund = await client.post(
-        f"{API}/orders/{o3.id}/refund",  # type: ignore[attr-defined]
-        json={"note": "Barang rusak"},
-        headers=h,
-    )
-    assert refund.status_code == 200
-    after = (await client.get(f"{API}/reports/sales?{span}", headers=h)).json()["totals"]
-    assert after["orders"] == before["orders"] - 1
-    assert after["revenue"] == before["revenue"] - 100_000
-
+    # Week and month buckets are checked before the refund below: it's booked on
+    # the real current day, which would land inside these ranges on some dates.
     month = (
         await client.get(
             f"{API}/reports/sales?date_from=2026-11-01&date_to=2026-11-30&granularity=month",
@@ -112,6 +99,21 @@ async def test_sales_report_by_wib_day_with_refunds(
     ).json()
     assert [p["period"] for p in week["points"]] == ["2026-11-02", "2026-11-09"]
     assert week["points"][1]["orders"] == 1
+
+    # A refund is booked on the day it happens (today, WIB) as negative rows.
+    today = report_service.today_wib()
+    span = f"date_from=2026-11-01&date_to={max(today, dt.date(2026, 11, 30))}&granularity=month"
+    before = (await client.get(f"{API}/reports/sales?{span}", headers=h)).json()["totals"]
+    o3 = orders[2]
+    refund = await client.post(
+        f"{API}/orders/{o3.id}/refund",  # type: ignore[attr-defined]
+        json={"note": "Barang rusak"},
+        headers=h,
+    )
+    assert refund.status_code == 200
+    after = (await client.get(f"{API}/reports/sales?{span}", headers=h)).json()["totals"]
+    assert after["orders"] == before["orders"] - 1
+    assert after["revenue"] == before["revenue"] - 100_000
 
     bad = await client.get(
         f"{API}/reports/sales?date_from=2026-11-05&date_to=2026-11-01", headers=h
