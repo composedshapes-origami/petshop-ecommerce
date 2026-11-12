@@ -84,14 +84,22 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
   - A worker job expires unpaid orders past their window as a backstop for missed webhooks.
 - **Why:** two people buying the last pack of treats must not both succeed. Reserving at payment time instead would let a paid order fail for lack of stock.
 
-### D10 · RajaOngkir behind a `ShippingProvider` interface — Accepted, 2026-11-04
+### D10 · KiriminAja behind a `ShippingProvider` interface — Accepted, 2026-11-04; KiriminAja replaced RajaOngkir 2026-11-12
 - **Decision:**
-  - All shipping calls go through `app.integrations.shipping.ShippingProvider` (`destinations()`, `rates()`, `track()`). `RajaOngkirProvider` is the only implementation for now.
+  - All shipping calls go through `app.integrations.shipping.ShippingProvider` (`destinations()`, `rates()`, `book_pickup()`, `track()`). `KiriminAjaProvider` is the only implementation for now.
+  - KiriminAja API ([developer.kiriminaja.com](https://developer.kiriminaja.com)): coverage areas (province → city → district), shipping prices, pickup requests, AWB tracking, and a callback webhook. Auth is `Authorization: Bearer <key>`. The sandbox is `https://tdev.kiriminaja.com`; the key lives in `.env` as `KIRIMINAJA_API_KEY`.
+  - Area IDs (customer addresses, the store's origin district) are **KiriminAja's** IDs.
   - The courier service → tier mapping (`sameday`, `nextday`, `regular`, `cargo`) is config, not code.
+  - Webhook updates are handled like Midtrans (D8): idempotent, and never trusted on their own. Each one is re-checked with the tracking API before it changes an order.
 - **Why:**
-  - RajaOngkir moved to the Komerce platform in 2025 with a new API and keys. The interface keeps any future change contained, and makes Biteship a drop-in if the client switches.
-  - The service codes that fall in each tier change by courier and plan.
-- **Limitation (tell the client):** RajaOngkir quotes rates and tracks waybills. It does **not** book courier pickups. The client ships as they do today and the admin enters the resi (R17). Automatic pickup booking needs Biteship or Komship (P2).
+  - One account covers rates, pickup booking, tracking and status webhooks. RajaOngkir only quoted rates and tracked waybills, so the admin had to arrange every pickup by hand.
+  - There's an official Python SDK on PyPI (`kiriminaja`). Use it only if it's maintained and typed well enough; otherwise call the API with `httpx`.
+  - The interface keeps a future provider change (Biteship, back to RajaOngkir) contained.
+- **Still to check when building (M4):**
+  - Same-day and instant couriers: the docs mention instant shipments, but which services and routes are covered needs confirming against the client's account before promising the `sameday` tier.
+  - How the callback is authenticated, and the production base URL.
+  - Whether checkout books the pickup automatically after payment, or the admin books it from A4. Until the client decides, R17 stays as written (the admin enters the resi).
+- **Rejected:** RajaOngkir (the original choice). No pickup booking and no status webhooks.
 
 ### D11 · Email marketing provider — Pending (client), 2026-11-04
 - **Options:** Brevo (free for 300 emails a day, also handles transactional email) or Mailchimp.
