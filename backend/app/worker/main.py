@@ -2,7 +2,7 @@
 
 Same image as the API, started with `python -m app.worker.main`.
 Jobs are added as milestones land:
-- M4: expire unpaid orders + release stock (D9), send outbox emails every 30 s
+- M4: expire unpaid orders + release stock (D9), every minute. Emails come later.
 - M5: refresh sales continuous aggregates (D5)
 """
 
@@ -19,9 +19,24 @@ async def heartbeat() -> None:
     log.info("worker alive")
 
 
+async def expire_unpaid_orders() -> None:
+    """D9 backstop for missed Midtrans notifications (see services/payment_status.py)."""
+    from app.core.db import SessionFactory
+    from app.integrations.midtrans import get_payment_gateway
+    from app.services.payment_status import expire_due
+
+    async with SessionFactory() as session:
+        result = await expire_due(session, get_payment_gateway(), limit=100)
+    if result.checked:
+        log.info("expire unpaid orders: %s", result.model_dump())
+
+
 def build_scheduler() -> AsyncIOScheduler:
     scheduler = AsyncIOScheduler(timezone="UTC")
     scheduler.add_job(heartbeat, "interval", minutes=5, id="heartbeat")  # pyright: ignore[reportUnknownMemberType]
+    scheduler.add_job(  # pyright: ignore[reportUnknownMemberType]
+        expire_unpaid_orders, "interval", minutes=1, id="expire_unpaid_orders", max_instances=1
+    )
     return scheduler
 
 

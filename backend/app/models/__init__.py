@@ -4,6 +4,7 @@ from app.models.activity import AdminActivity
 from app.models.auth import LoginCode, RefreshToken, Role, User, UserRole
 from app.models.base import IdMixin, TimestampMixin
 from app.models.brand import BrandVersion
+from app.models.cart import Cart, CartItem, RateEvent
 from app.models.catalog import Category, Product, ProductVariant, StockMovement
 from app.models.content import (
     Banner,
@@ -24,7 +25,7 @@ from app.models.orders import (
     SalesEvent,
 )
 from app.models.rbac import MenuNode, Permission, RolePermission
-from app.models.shipping import ShippingNotification
+from app.models.shipping import ShippingCache, ShippingNotification
 from app.models.vouchers import Voucher, VoucherCategory, VoucherProduct, VoucherRedemption
 
 __all__ = [
@@ -33,6 +34,8 @@ __all__ = [
     "Banner",
     "BlogPost",
     "BrandVersion",
+    "Cart",
+    "CartItem",
     "Category",
     "Faq",
     "IdMixin",
@@ -49,10 +52,12 @@ __all__ = [
     "Product",
     "ProductImage",
     "ProductVariant",
+    "RateEvent",
     "RefreshToken",
     "Role",
     "RolePermission",
     "SalesEvent",
+    "ShippingCache",
     "ShippingNotification",
     "StockMovement",
     "StoreSettings",

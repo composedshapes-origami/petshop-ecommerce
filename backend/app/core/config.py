@@ -70,10 +70,56 @@ class Settings(BaseSettings):
 
     # Shipping (D10). The same key signs KiriminAja's webhooks to us.
     kiriminaja_api_key: str | None = None
+    kiriminaja_sandbox: bool | None = None
+    """None = sandbox unless APP_ENV=production. The Render demo runs production mode on sandbox."""
+    shipping_provider: Literal["kiriminaja", "fake"] = "kiriminaja"
+    """`fake` serves a few made-up areas and rates for local runs; production refuses it."""
+    shipping_rate_cache_hours: int = 6
+    """R16: rate lookups are cached per origin, destination and weight bucket."""
+    shipping_weight_bucket_grams: int = Field(default=100, ge=1)
+    """Cart weight is rounded up to this step for quoting and caching."""
+    shipping_tier_groups: dict[str, str] = Field(
+        default_factory=lambda: {
+            "same_day": "sameday",
+            "one_day": "nextday",
+            "next_day": "nextday",
+            "regular": "regular",
+            "economy": "regular",
+            "cargo": "cargo",
+        }
+    )
+    """KiriminAja service `group` → our tier (R16). Unknown groups are hidden."""
+    shipping_tier_overrides: dict[str, str] = Field(default_factory=lambda: {})
+    """`courier:SERVICE` (e.g. `jne:JTR23`) → tier, or `hidden`. Wins over the group."""
+
+    # Payments (R15, D8). Midtrans Snap.
+    midtrans_server_key: str | None = None
+    midtrans_client_key: str | None = None
+    midtrans_sandbox: bool | None = None
+    """None = sandbox unless APP_ENV=production."""
+    payment_gateway: Literal["midtrans", "fake"] = "midtrans"
+    """`fake` lets a local run pay with a button instead of Snap; production refuses it."""
+    payment_window_hours: int = 24
+    """R15: VA (and the Snap token) stay open this long."""
+    payment_window_instant_minutes: int = 15
+    """R15: QRIS and e-wallets."""
+
+    # Jobs (D9). Lets an outside scheduler run the expiry backstop where there's no worker.
+    jobs_secret: str | None = None
 
     @property
     def is_production(self) -> bool:
         return self.app_env == "production"
+
+    @property
+    def kiriminaja_is_sandbox(self) -> bool:
+        return (
+            not self.is_production if self.kiriminaja_sandbox is None else self.kiriminaja_sandbox
+        )
+
+    @property
+    def midtrans_is_sandbox(self) -> bool:
+        return not self.is_production if self.midtrans_sandbox is None else self.midtrans_sandbox
 
     @field_validator("database_url")
     @classmethod
@@ -118,6 +164,8 @@ class Settings(BaseSettings):
         problems += _production_url_problems(self.app_url, self.cors_origins)
         if self.storage_backend != "s3":
             problems.append("STORAGE_BACKEND must be s3 in production (D18)")
+        if self.shipping_provider != "kiriminaja" or self.payment_gateway != "midtrans":
+            problems.append("SHIPPING_PROVIDER and PAYMENT_GATEWAY can't be fake in production")
         if problems:
             raise ValueError("; ".join(problems))
         return self

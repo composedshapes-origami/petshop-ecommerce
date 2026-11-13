@@ -56,6 +56,67 @@ export interface ActivityRead {
   details: Record<string, any> | null;
 }
 
+/**
+ * AddressIn
+ * A new or edited address (R13). Names are replaced with the provider's own on save.
+ */
+export interface AddressIn {
+  /**
+   * Label
+   * @maxLength 40
+   * @default ""
+   */
+  label?: string;
+  /**
+   * Recipient
+   * @minLength 2
+   * @maxLength 120
+   */
+  recipient: string;
+  /**
+   * Phone
+   * @pattern ^\+62\d{8,13}$
+   */
+  phone: string;
+  /**
+   * Province Id
+   * @pattern ^\d{1,20}$
+   */
+  province_id: string;
+  /**
+   * City Id
+   * @pattern ^\d{1,20}$
+   */
+  city_id: string;
+  /**
+   * District Id
+   * @pattern ^\d{1,20}$
+   */
+  district_id: string;
+  /**
+   * Postal Code
+   * @pattern ^\d{5}$
+   */
+  postal_code: string;
+  /**
+   * Street
+   * @minLength 5
+   * @maxLength 300
+   */
+  street: string;
+  /**
+   * Notes
+   * @maxLength 200
+   * @default ""
+   */
+  notes?: string;
+  /**
+   * Is Default
+   * @default false
+   */
+  is_default?: boolean;
+}
+
 /** AddressRead */
 export interface AddressRead {
   /**
@@ -92,6 +153,16 @@ export interface AdminNoteBody {
    * @maxLength 1000
    */
   admin_note: string;
+}
+
+/** AreaRead */
+export interface AreaRead {
+  /** Id */
+  id: string;
+  /** Name */
+  name: string;
+  /** Postal Code */
+  postal_code?: string | null;
 }
 
 /** BannerIn */
@@ -552,6 +623,102 @@ export interface CancelBody {
   reason: string;
 }
 
+/** CartAdjustment */
+export interface CartAdjustment {
+  /**
+   * Variant Id
+   * @format uuid
+   */
+  variant_id: string;
+  /** Name */
+  name: string;
+  /** Requested */
+  requested: number;
+  /** Quantity */
+  quantity: number;
+  /** Reason */
+  reason: "reduced" | "out_of_stock" | "unavailable";
+}
+
+/** CartItemIn */
+export interface CartItemIn {
+  /**
+   * Variant Id
+   * @format uuid
+   */
+  variant_id: string;
+  /**
+   * Quantity
+   * @min 1
+   * @max 99
+   */
+  quantity: number;
+}
+
+/**
+ * CartItemsIn
+ * The guest cart from the browser (D7), for preview and merge.
+ */
+export interface CartItemsIn {
+  /**
+   * Items
+   * @maxItems 100
+   */
+  items: CartItemIn[];
+}
+
+/** CartLine */
+export interface CartLine {
+  /**
+   * Variant Id
+   * @format uuid
+   */
+  variant_id: string;
+  /** Product Id */
+  product_id: string | null;
+  /** Product Name */
+  product_name: string;
+  /** Product Slug */
+  product_slug: string | null;
+  /** Variant Name */
+  variant_name: string;
+  /** Sku */
+  sku: string;
+  image: ProductImageRead | null;
+  /** Unit Price */
+  unit_price: number;
+  /** Compare At Price */
+  compare_at_price: number | null;
+  /** Price Changed From */
+  price_changed_from?: number | null;
+  /** Quantity */
+  quantity: number;
+  /** Requested Quantity */
+  requested_quantity: number;
+  /** Stock */
+  stock: number;
+  /** Line Total */
+  line_total: number;
+  /** Weight Grams */
+  weight_grams: number;
+  /** Status */
+  status: "ok" | "reduced" | "out_of_stock" | "unavailable";
+}
+
+/** CartRead */
+export interface CartRead {
+  /** Lines */
+  lines: CartLine[];
+  /** Item Count */
+  item_count: number;
+  /** Subtotal */
+  subtotal: number;
+  /** Weight Grams */
+  weight_grams: number;
+  /** Ready */
+  ready: boolean;
+}
+
 /** CategoryCreate */
 export interface CategoryCreate {
   /**
@@ -653,6 +820,38 @@ export interface CategoryUpdate {
 }
 
 /**
+ * CheckoutIn
+ * `address_id` (a saved address) or `address` (a new one), not both (R13).
+ */
+export interface CheckoutIn {
+  /** Address Id */
+  address_id?: string | null;
+  address?: AddressIn | null;
+  /**
+   * Save Address
+   * @default false
+   */
+  save_address?: boolean;
+  shipping: ShippingChoice;
+  /** Voucher Code */
+  voucher_code?: string | null;
+  /**
+   * Note
+   * @maxLength 500
+   * @default ""
+   */
+  note?: string;
+}
+
+/** CheckoutRead */
+export interface CheckoutRead {
+  /** A customer's own order (P8). Status comes only from the server, never from Snap. */
+  order: CustomerOrderRead;
+  /** What the payment page needs to open Snap (R15). */
+  payment: PaymentSession;
+}
+
+/**
  * ContrastCheck
  * One WCAG 2.2 AA text-contrast pair (N3).
  */
@@ -669,6 +868,41 @@ export interface ContrastCheck {
   minimum: number;
   /** Passes */
   passes: boolean;
+}
+
+/** CustomerAddressRead */
+export interface CustomerAddressRead {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Label */
+  label: string;
+  /** Recipient */
+  recipient: string;
+  /** Phone */
+  phone: string;
+  /** Province */
+  province: string;
+  /** Province Id */
+  province_id: string | null;
+  /** City */
+  city: string;
+  /** City Id */
+  city_id: string | null;
+  /** District */
+  district: string;
+  /** District Id */
+  district_id: string | null;
+  /** Postal Code */
+  postal_code: string;
+  /** Street */
+  street: string;
+  /** Notes */
+  notes: string;
+  /** Is Default */
+  is_default: boolean;
 }
 
 /** CustomerListItem */
@@ -697,6 +931,82 @@ export interface CustomerListItem {
    * @format date-time
    */
   created_at: string;
+}
+
+/** CustomerOrderItem */
+export interface CustomerOrderItem {
+  /** Product Name */
+  product_name: string;
+  /** Variant Name */
+  variant_name: string;
+  /** Sku */
+  sku: string;
+  /** Unit Price */
+  unit_price: number;
+  /** Quantity */
+  quantity: number;
+  /** Line Total */
+  line_total: number;
+}
+
+/**
+ * CustomerOrderRead
+ * A customer's own order (P8). Status comes only from the server, never from Snap.
+ */
+export interface CustomerOrderRead {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Number */
+  number: string;
+  /** Status */
+  status:
+    | "pending_payment"
+    | "paid"
+    | "processing"
+    | "shipped"
+    | "delivered"
+    | "completed"
+    | "cancelled"
+    | "expired"
+    | "refunded";
+  /** Subtotal */
+  subtotal: number;
+  /** Discount */
+  discount: number;
+  /** Shipping Cost */
+  shipping_cost: number;
+  /** Shipping Discount */
+  shipping_discount: number;
+  /** Total */
+  total: number;
+  /** Voucher Code */
+  voucher_code: string | null;
+  /** Shipping Tier */
+  shipping_tier: string | null;
+  /** Courier Code */
+  courier_code: string | null;
+  /** Courier Service */
+  courier_service: string | null;
+  /** Shipping Etd */
+  shipping_etd: string | null;
+  /** Shipping Address */
+  shipping_address: Record<string, string>;
+  /** Payment Method */
+  payment_method: string | null;
+  /** Items */
+  items: CustomerOrderItem[];
+  /**
+   * Created At
+   * @format date-time
+   */
+  created_at: string;
+  /** Expires At */
+  expires_at: string | null;
+  /** Paid At */
+  paid_at: string | null;
 }
 
 /** CustomerRead */
@@ -880,6 +1190,16 @@ export interface InventoryItem {
    * @format date-time
    */
   updated_at: string;
+}
+
+/** JobResult */
+export interface JobResult {
+  /** Checked */
+  checked: number;
+  /** Expired */
+  expired: number;
+  /** Paid */
+  paid: number;
 }
 
 /**
@@ -1071,6 +1391,19 @@ export interface MenuUpdate {
    * @maxItems 200
    */
   nodes: MenuNodeIn[];
+}
+
+/** MergeRead */
+export interface MergeRead {
+  cart: CartRead;
+  /** Adjustments */
+  adjustments: CartAdjustment[];
+}
+
+/** NotificationAck */
+export interface NotificationAck {
+  /** Ok */
+  ok: boolean;
 }
 
 /** NotificationRead */
@@ -1606,6 +1939,26 @@ export interface PaymentRead {
   updated_at: string;
 }
 
+/**
+ * PaymentSession
+ * What the payment page needs to open Snap (R15).
+ */
+export interface PaymentSession {
+  /**
+   * Order Id
+   * @format uuid
+   */
+  order_id: string;
+  /** Snap Token */
+  snap_token: string | null;
+  /** Snap Js Url */
+  snap_js_url: string | null;
+  /** Client Key */
+  client_key: string | null;
+  /** Redirect Url */
+  redirect_url: string | null;
+}
+
 /** PermissionRead */
 export interface PermissionRead {
   /** Code */
@@ -1853,6 +2206,43 @@ export interface PublicStoreSettings {
   google_site_verification: string;
 }
 
+/** QuantityIn */
+export interface QuantityIn {
+  /**
+   * Quantity
+   * @min 0
+   * @max 99
+   */
+  quantity: number;
+}
+
+/** QuoteIn */
+export interface QuoteIn {
+  /** District Id */
+  district_id?: string | null;
+  shipping?: ShippingChoice | null;
+  /** Voucher Code */
+  voucher_code?: string | null;
+}
+
+/** QuoteRead */
+export interface QuoteRead {
+  /** Subtotal */
+  subtotal: number;
+  /** Discount */
+  discount: number;
+  /** Shipping Cost */
+  shipping_cost: number;
+  /** Shipping Discount */
+  shipping_discount: number;
+  /** Total */
+  total: number;
+  /** Voucher Code */
+  voucher_code: string | null;
+  /** Voucher Error */
+  voucher_error: string | null;
+}
+
 /**
  * RefundBody
  * Marks a refund done in the Midtrans dashboard (A4). Optionally restocks returned goods.
@@ -2011,6 +2401,52 @@ export interface ShipBody {
   note?: string;
 }
 
+/** ShippingChoice */
+export interface ShippingChoice {
+  /** Tier */
+  tier: "sameday" | "nextday" | "regular" | "cargo";
+  /**
+   * Courier Code
+   * @maxLength 20
+   */
+  courier_code: string;
+  /**
+   * Service Code
+   * @maxLength 40
+   */
+  service_code: string;
+}
+
+/** ShippingOptionsRead */
+export interface ShippingOptionsRead {
+  /** Weight Grams */
+  weight_grams: number;
+  /** Tiers */
+  tiers: ShippingTierOption[];
+}
+
+/** ShippingService */
+export interface ShippingService {
+  /** Courier Code */
+  courier_code: string;
+  /** Service Code */
+  service_code: string;
+  /** Service Name */
+  service_name: string;
+  /** Cost */
+  cost: number;
+  /** Etd */
+  etd: string;
+}
+
+/** ShippingTierOption */
+export interface ShippingTierOption {
+  /** Tier */
+  tier: "sameday" | "nextday" | "regular" | "cargo";
+  /** Services */
+  services: ShippingService[];
+}
+
 /** ShopCategory */
 export interface ShopCategory {
   /**
@@ -2157,6 +2593,25 @@ export interface ShopVariant {
   /** In Stock */
   in_stock: boolean;
   image?: ProductImageRead | null;
+}
+
+/**
+ * SimulatePaymentIn
+ * Local runs only (PAYMENT_GATEWAY=fake).
+ */
+export interface SimulatePaymentIn {
+  /** Status */
+  status: "settlement" | "pending" | "expire" | "deny" | "cancel";
+  /**
+   * Payment Type
+   * @default "qris"
+   */
+  payment_type?:
+    | "qris"
+    | "gopay"
+    | "shopeepay"
+    | "bank_transfer"
+    | "credit_card";
 }
 
 /** SocialLinks */
@@ -2927,6 +3382,86 @@ export interface CatalogListRelatedParams {
 export interface CatalogGetFacetsParams {
   /** Pet Type */
   pet_type?: string | null;
+}
+
+export interface ShippingCitiesParams {
+  /**
+   * Province Id
+   * @pattern ^\d{1,20}$
+   */
+  provinceId: string;
+}
+
+export interface ShippingDistrictsParams {
+  /**
+   * City Id
+   * @pattern ^\d{1,20}$
+   */
+  cityId: string;
+}
+
+export interface CartSetQuantityParams {
+  /**
+   * Variant Id
+   * @format uuid
+   */
+  variantId: string;
+}
+
+export interface CartRemoveParams {
+  /**
+   * Variant Id
+   * @format uuid
+   */
+  variantId: string;
+}
+
+export interface AddressesUpdateParams {
+  /**
+   * Address Id
+   * @format uuid
+   */
+  addressId: string;
+}
+
+export interface AddressesDeleteParams {
+  /**
+   * Address Id
+   * @format uuid
+   */
+  addressId: string;
+}
+
+export interface CheckoutShippingOptionsParams {
+  /**
+   * District Id
+   * @pattern ^\d{1,20}$
+   */
+  district_id: string;
+}
+
+export interface CheckoutGetOrderParams {
+  /**
+   * Order Id
+   * @format uuid
+   */
+  orderId: string;
+}
+
+export interface CheckoutPaymentParams {
+  /**
+   * Order Id
+   * @format uuid
+   */
+  orderId: string;
+}
+
+export interface PaymentsSimulatePaymentParams {
+  /**
+   * Order Id
+   * @format uuid
+   */
+  orderId: string;
 }
 
 export interface AdminExportsProductsParams {
@@ -4564,6 +5099,60 @@ export class Api<
      * No description
      *
      * @tags shipping
+     * @name ShippingProvinces
+     * @summary Provinces (KiriminAja coverage)
+     * @request GET:/api/v1/shipping/areas/provinces
+     */
+    shippingProvinces: (params: RequestParams = {}) =>
+      this.request<AreaRead[], ErrorResponse>({
+        path: `/api/v1/shipping/areas/provinces`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags shipping
+     * @name ShippingCities
+     * @summary Cities and regencies in a province
+     * @request GET:/api/v1/shipping/areas/provinces/{province_id}/cities
+     */
+    shippingCities: (
+      { provinceId }: ShippingCitiesParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<AreaRead[], HTTPValidationError | ErrorResponse>({
+        path: `/api/v1/shipping/areas/provinces/${provinceId}/cities`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags shipping
+     * @name ShippingDistricts
+     * @summary Districts (kecamatan) in a city
+     * @request GET:/api/v1/shipping/areas/cities/{city_id}/districts
+     */
+    shippingDistricts: (
+      { cityId }: ShippingDistrictsParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<AreaRead[], HTTPValidationError | ErrorResponse>({
+        path: `/api/v1/shipping/areas/cities/${cityId}/districts`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags shipping
      * @name ShippingKiriminajaWebhookCheck
      * @summary Reachability check for the KiriminAja callback URL
      * @request GET:/api/v1/shipping/kiriminaja/webhook
@@ -4592,6 +5181,370 @@ export class Api<
         path: `/api/v1/shipping/kiriminaja/webhook`,
         method: "POST",
         body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+  };
+  cart = {
+    /**
+     * No description
+     *
+     * @tags cart
+     * @name CartPreview
+     * @summary Fresh names, prices and stock for a guest cart (nothing is stored)
+     * @request POST:/api/v1/cart/preview
+     */
+    cartPreview: (data: CartItemsIn, params: RequestParams = {}) =>
+      this.request<CartRead, HTTPValidationError>({
+        path: `/api/v1/cart/preview`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags cart
+     * @name CartGet
+     * @summary My cart
+     * @request GET:/api/v1/cart
+     * @secure
+     */
+    cartGet: (params: RequestParams = {}) =>
+      this.request<CartRead, ErrorResponse>({
+        path: `/api/v1/cart`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags cart
+     * @name CartAdd
+     * @summary Add to my cart (adds to an existing line, capped at stock)
+     * @request POST:/api/v1/cart/items
+     * @secure
+     */
+    cartAdd: (data: CartItemIn, params: RequestParams = {}) =>
+      this.request<CartRead, ErrorResponse | HTTPValidationError>({
+        path: `/api/v1/cart/items`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags cart
+     * @name CartSetQuantity
+     * @summary Set a line's quantity (0 removes it)
+     * @request PUT:/api/v1/cart/items/{variant_id}
+     * @secure
+     */
+    cartSetQuantity: (
+      { variantId }: CartSetQuantityParams,
+      data: QuantityIn,
+      params: RequestParams = {},
+    ) =>
+      this.request<CartRead, ErrorResponse | HTTPValidationError>({
+        path: `/api/v1/cart/items/${variantId}`,
+        method: "PUT",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags cart
+     * @name CartRemove
+     * @summary Remove a line
+     * @request DELETE:/api/v1/cart/items/{variant_id}
+     * @secure
+     */
+    cartRemove: ({ variantId }: CartRemoveParams, params: RequestParams = {}) =>
+      this.request<CartRead, ErrorResponse | HTTPValidationError>({
+        path: `/api/v1/cart/items/${variantId}`,
+        method: "DELETE",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags cart
+     * @name CartMerge
+     * @summary Merge the guest cart after login (D7): quantities add up, capped at stock
+     * @request POST:/api/v1/cart/merge
+     * @secure
+     */
+    cartMerge: (data: CartItemsIn, params: RequestParams = {}) =>
+      this.request<MergeRead, ErrorResponse | HTTPValidationError>({
+        path: `/api/v1/cart/merge`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+  };
+  addresses = {
+    /**
+     * No description
+     *
+     * @tags addresses
+     * @name AddressesList
+     * @summary My addresses
+     * @request GET:/api/v1/addresses
+     * @secure
+     */
+    addressesList: (params: RequestParams = {}) =>
+      this.request<CustomerAddressRead[], ErrorResponse>({
+        path: `/api/v1/addresses`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags addresses
+     * @name AddressesCreate
+     * @summary Save an address
+     * @request POST:/api/v1/addresses
+     * @secure
+     */
+    addressesCreate: (data: AddressIn, params: RequestParams = {}) =>
+      this.request<CustomerAddressRead, ErrorResponse | HTTPValidationError>({
+        path: `/api/v1/addresses`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags addresses
+     * @name AddressesUpdate
+     * @summary Edit an address
+     * @request PUT:/api/v1/addresses/{address_id}
+     * @secure
+     */
+    addressesUpdate: (
+      { addressId }: AddressesUpdateParams,
+      data: AddressIn,
+      params: RequestParams = {},
+    ) =>
+      this.request<CustomerAddressRead, ErrorResponse | HTTPValidationError>({
+        path: `/api/v1/addresses/${addressId}`,
+        method: "PUT",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags addresses
+     * @name AddressesDelete
+     * @summary Delete an address
+     * @request DELETE:/api/v1/addresses/{address_id}
+     * @secure
+     */
+    addressesDelete: (
+      { addressId }: AddressesDeleteParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<void, ErrorResponse | HTTPValidationError>({
+        path: `/api/v1/addresses/${addressId}`,
+        method: "DELETE",
+        secure: true,
+        ...params,
+      }),
+  };
+  checkout = {
+    /**
+     * No description
+     *
+     * @tags checkout
+     * @name CheckoutShippingOptions
+     * @summary Shipping tiers for my cart to a district (R16)
+     * @request GET:/api/v1/checkout/shipping-options
+     * @secure
+     */
+    checkoutShippingOptions: (
+      query: CheckoutShippingOptionsParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<ShippingOptionsRead, ErrorResponse>({
+        path: `/api/v1/checkout/shipping-options`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags checkout
+     * @name CheckoutQuote
+     * @summary Subtotal, discount, shipping and total for the current choices
+     * @request POST:/api/v1/checkout/quote
+     * @secure
+     */
+    checkoutQuote: (data: QuoteIn, params: RequestParams = {}) =>
+      this.request<QuoteRead, ErrorResponse>({
+        path: `/api/v1/checkout/quote`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags checkout
+     * @name CheckoutPlaceOrder
+     * @summary Place the order (reserves stock) and open payment
+     * @request POST:/api/v1/checkout
+     * @secure
+     */
+    checkoutPlaceOrder: (data: CheckoutIn, params: RequestParams = {}) =>
+      this.request<CheckoutRead, ErrorResponse>({
+        path: `/api/v1/checkout`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags checkout
+     * @name CheckoutGetOrder
+     * @summary One of my orders, with its status from the server
+     * @request GET:/api/v1/orders/{order_id}
+     * @secure
+     */
+    checkoutGetOrder: (
+      { orderId }: CheckoutGetOrderParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<CustomerOrderRead, ErrorResponse>({
+        path: `/api/v1/orders/${orderId}`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags checkout
+     * @name CheckoutPayment
+     * @summary The Snap token to pay a pending order (created if missing)
+     * @request POST:/api/v1/orders/{order_id}/payment
+     * @secure
+     */
+    checkoutPayment: (
+      { orderId }: CheckoutPaymentParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<PaymentSession, ErrorResponse>({
+        path: `/api/v1/orders/${orderId}/payment`,
+        method: "POST",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+  };
+  payments = {
+    /**
+     * No description
+     *
+     * @tags payments
+     * @name PaymentsMidtransNotification
+     * @summary Midtrans HTTP notification (signature-checked, re-checked with the Status API)
+     * @request POST:/api/v1/payments/midtrans/notification
+     */
+    paymentsMidtransNotification: (params: RequestParams = {}) =>
+      this.request<NotificationAck, NotificationAck>({
+        path: `/api/v1/payments/midtrans/notification`,
+        method: "POST",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags payments
+     * @name PaymentsExpireOrders
+     * @summary Expire unpaid orders past their window (D9 backstop, for an outside scheduler)
+     * @request POST:/api/v1/jobs/expire-orders
+     */
+    paymentsExpireOrders: (params: RequestParams = {}) =>
+      this.request<JobResult, ErrorResponse | HTTPValidationError>({
+        path: `/api/v1/jobs/expire-orders`,
+        method: "POST",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags payments
+     * @name PaymentsSimulatePayment
+     * @summary Local runs only: pretend Midtrans reported a payment (PAYMENT_GATEWAY=fake)
+     * @request POST:/api/v1/dev/orders/{order_id}/simulate-payment
+     * @secure
+     */
+    paymentsSimulatePayment: (
+      { orderId }: PaymentsSimulatePaymentParams,
+      data: SimulatePaymentIn,
+      params: RequestParams = {},
+    ) =>
+      this.request<CustomerOrderRead, ErrorResponse | HTTPValidationError>({
+        path: `/api/v1/dev/orders/${orderId}/simulate-payment`,
+        method: "POST",
+        body: data,
+        secure: true,
         type: ContentType.Json,
         format: "json",
         ...params,

@@ -264,3 +264,45 @@ async def pay(
     )
     await session.commit()
     return order
+
+
+# ---------------------------------------------------------------- checkout (M4)
+
+ORIGIN_DISTRICT = "2096"  # Kebayoran Baru in the fake provider
+NEW_ADDRESS = {
+    "recipient": "Budi Santoso",
+    "phone": "+6281234567890",
+    "province_id": "6",
+    "city_id": "152",
+    "district_id": "2097",
+    "postal_code": "12810",
+    "street": "Jl. Tebet Raya 10",
+    "notes": "Pagar hijau",
+}
+REGULAR = {"tier": "regular", "courier_code": "jne", "service_code": "REG23"}
+
+
+async def set_origin(session: AsyncSession, district_id: str = ORIGIN_DISTRICT) -> None:
+    from app.services.content import get_settings_row
+
+    row = await get_settings_row(session)
+    data = dict(row.data)
+    data["origin"] = {**data.get("origin", {}), "district_id": district_id}
+    row.data = data
+    session.add(row)
+    await session.commit()
+
+
+async def fill_cart(
+    client: Any, user: User, lines: list[tuple[ProductVariant, int]]
+) -> dict[str, Any]:
+    body: dict[str, Any] = {}
+    for v, q in lines:
+        res = await client.post(
+            "/api/v1/cart/items",
+            json={"variant_id": str(v.id), "quantity": q},
+            headers=bearer(user, "shop"),
+        )
+        assert res.status_code == 200, res.text
+        body = res.json()
+    return body

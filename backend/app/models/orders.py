@@ -74,6 +74,8 @@ class Address(IdMixin, TimestampMixin, table=True):
     city: str = Field(max_length=80)
     district: str = Field(max_length=80)
     district_id: str | None = Field(default=None, max_length=20)
+    province_id: str | None = Field(default=None, max_length=20)
+    city_id: str | None = Field(default=None, max_length=20)
     postal_code: str = Field(max_length=10)
     street: str = Field(max_length=300)
     notes: str = Field(default="", max_length=200)
@@ -126,6 +128,9 @@ class Order(IdMixin, TimestampMixin, table=True):
     resi: str | None = Field(default=None, max_length=60)
     payment_method: str | None = Field(default=None, max_length=30)
     customer_note: str = Field(default="", max_length=500)
+    snap_token: str | None = Field(default=None, max_length=100)
+    """Midtrans Snap token (R15). The payment page reopens Snap with it."""
+    snap_redirect_url: str | None = Field(default=None, max_length=300)
     admin_note: str = Field(default="", max_length=1000)
     expires_at: datetime | None = Field(default=None, sa_type=_tz())  # pyright: ignore[reportArgumentType]
     paid_at: datetime | None = Field(default=None, sa_type=_tz())  # pyright: ignore[reportArgumentType]

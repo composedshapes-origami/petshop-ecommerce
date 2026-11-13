@@ -28,6 +28,14 @@ async def get_session() -> AsyncIterator[AsyncSession]:
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 
+def get_session_factory() -> async_sessionmaker[AsyncSession]:
+    """For work after the response (background tasks), which needs its own session."""
+    return SessionFactory
+
+
+SessionFactoryDep = Annotated[async_sessionmaker[AsyncSession], Depends(get_session_factory)]
+
+
 async def fetch_rows(session: AsyncSession, stmt: Executable) -> Sequence[Row[Any]]:
     """Run a multi-column SQLAlchemy Core select (lists with aggregates, reports).
 

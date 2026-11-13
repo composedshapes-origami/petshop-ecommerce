@@ -144,6 +144,10 @@ async def _items(session: AsyncSession, order_id: uuid.UUID) -> list[OrderItem]:
     )
 
 
+async def order_items(session: AsyncSession, order_id: uuid.UUID) -> list[OrderItem]:
+    return await _items(session, order_id)
+
+
 async def _give_back_voucher(session: AsyncSession, order: Order) -> None:
     """A cancelled or expired order doesn't use up the voucher (R14)."""
     redemption = (
