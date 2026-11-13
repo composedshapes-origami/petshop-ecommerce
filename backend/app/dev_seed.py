@@ -29,6 +29,7 @@ from app.models.orders import (
 from app.models.vouchers import Voucher
 from app.services import orders as order_service
 from app.services import stock
+from app.services.content import get_settings_row
 from app.services.stock import StockChange
 
 CATALOG = [
@@ -59,6 +60,16 @@ CATALOG = [
         ],
     ),
 ]
+# The client's real ship-from address (requirements §12 Q1). `district_id` is the
+# fake provider's Cakung; production needs KiriminAja's id for Cakung, set in A11.
+STORE_ORIGIN = {
+    "province": "DKI Jakarta",
+    "city": "Jakarta Timur",
+    "district": "Cakung",
+    "district_id": "2110",
+    "postal_code": "13960",
+    "street": "Perum Metland Menteng Tahap 1, Jl. Menteng Kejora 6 Blok C3 No. 19, Ujung Menteng",
+}
 CUSTOMERS = [
     "budi@example.com",
     "sari@example.com",
@@ -138,6 +149,10 @@ async def main() -> None:
             s.add(u)
             users.append(u)
         await s.flush()
+        row = await get_settings_row(s)
+        if not row.data.get("origin", {}).get("district_id"):
+            row.data = {**row.data, "origin": STORE_ORIGIN}
+            s.add(row)
 
         now = datetime.now(UTC)
         for _ in range(40):
