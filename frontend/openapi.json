@@ -1011,6 +1011,84 @@
         }
       }
     },
+    "/api/v1/shipping/kiriminaja/webhook": {
+      "get": {
+        "tags": [
+          "shipping"
+        ],
+        "summary": "Reachability check for the KiriminAja callback URL",
+        "operationId": "shipping_kiriminaja_webhook_check",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookAck"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "shipping"
+        ],
+        "summary": "KiriminAja shipment event (logged; applied to orders in M4)",
+        "operationId": "shipping_kiriminaja_webhook",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KiriminAjaEvent"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookAck"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/products/export.xlsx": {
       "get": {
         "tags": [
@@ -12897,6 +12975,38 @@
         ],
         "title": "InventoryItem"
       },
+      "KiriminAjaEvent": {
+        "properties": {
+          "method": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Method"
+          },
+          "data": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Data"
+          },
+          "packages": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Packages"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "method"
+        ],
+        "title": "KiriminAjaEvent",
+        "description": "An express or instant shipment event. Unknown fields are kept as sent."
+      },
       "LoginCodeRequest": {
         "properties": {
           "email": {
@@ -17777,6 +17887,17 @@
         ],
         "title": "VoucherUpdate",
         "description": "Full replace of the rules (the form sends them all). A used code can't change."
+      },
+      "WebhookAck": {
+        "properties": {
+          "status": {
+            "type": "boolean",
+            "title": "Status",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "WebhookAck"
       }
     },
     "securitySchemes": {

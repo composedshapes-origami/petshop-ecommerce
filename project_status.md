@@ -96,6 +96,9 @@ Only the items that are started, done or at risk go here. Everything else is "No
 - **Product data.** If the client has no clean spreadsheet, entering the content will eat the timeline. Product entry isn't in the quote.
 
 ## Session log
+- **2026-11-13 (KiriminAja webhook), branch `feat/kiriminaja-webhook`:** `POST /api/v1/shipping/kiriminaja/webhook` checks the Bearer API key, is exempt from the Origin check, answers `GET` for reachability, and logs events to `shipping_notifications` (migration 0012). New setting `KIRIMINAJA_API_KEY`, also in `render.yaml`. Events aren't applied to orders yet (M4).
+  - **Checks:** 198 backend tests (9 new), ruff, pyright, migrations up, down and up, `alembic check`, frontend typecheck and lint. Through the local shop proxy: `GET` 200, a KiriminAja-style `POST` passes the Origin check, and a normal `POST` without Origin still gets 403.
+  - **Not checked:** a real KiriminAja event, and the Render deploy.
 - **2026-11-12 (shipping provider), branch `docs/kiriminaja-shipping`:** KiriminAja replaces RajaOngkir (D10) across the docs, `.env.example` and the admin store settings label. Added open question 9 (pickup booking and tracking). No shipping code existed yet, so nothing else changed.
 - **2026-11-07 (brand logo upload), branch `feat/brand-logo-upload`:** staff can upload, replace and remove the header and footer logos in A17, and the shop shows them after publish, with the store name as text when none is set. Staff preview shows draft logos. Logos in any brand version can't be deleted, and brand images check the 100 px minimum on width only.
   - **Checks:** backend tests (7 new), ruff, pyright, frontend tests (5 new), typecheck, lint and build pass. Tried end to end in a browser against local storage: upload, save, preview, publish, SSR HTML, refused files, and phone width.

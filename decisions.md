@@ -91,13 +91,15 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
   - Area IDs (customer addresses, the store's origin district) are **KiriminAja's** IDs.
   - The courier service → tier mapping (`sameday`, `nextday`, `regular`, `cargo`) is config, not code.
   - Webhook updates are handled like Midtrans (D8): idempotent, and never trusted on their own. Each one is re-checked with the tracking API before it changes an order.
+  - **Webhook (built 2026-11-13):** `POST /api/v1/shipping/kiriminaja/webhook`, registered through the shop's own domain, so the frontend's `/api` proxy wakes a sleeping backend on Render. KiriminAja signs each event with `Authorization: Bearer <our API key>` and `User-Agent: KiriminAja-Push-Services`. The endpoint checks the key in constant time, is exempt from the Origin check (D30), answers `GET` for reachability checks, and logs each event to `shipping_notifications`. Only one callback URL is allowed per account.
+  - **Order ID prefix:** KiriminAja order IDs are "a unique order ID with a string prefix", max 20 chars. Ours are the D6 order numbers, so the prefix is `PS` (`PS-YYMMDD-XXXX`).
+  - **Environments:** sandbox `https://tdev.kiriminaja.com`, production `https://client.kiriminaja.com`. Sandbox allows 10 requests a minute.
 - **Why:**
   - One account covers rates, pickup booking, tracking and status webhooks. RajaOngkir only quoted rates and tracked waybills, so the admin had to arrange every pickup by hand.
   - There's an official Python SDK on PyPI (`kiriminaja`). Use it only if it's maintained and typed well enough; otherwise call the API with `httpx`.
   - The interface keeps a future provider change (Biteship, back to RajaOngkir) contained.
 - **Still to check when building (M4):**
   - Same-day and instant couriers: the docs mention instant shipments, but which services and routes are covered needs confirming against the client's account before promising the `sameday` tier.
-  - How the callback is authenticated, and the production base URL.
   - Whether checkout books the pickup automatically after payment, or the admin books it from A4. Until the client decides, R17 stays as written (the admin enters the resi). See open question 9.
   - Whether the tracking API works for a resi from a parcel not booked through KiriminAja. If not, a hand-entered resi can't be tracked, which is another reason to book through it.
 - **Rejected:** RajaOngkir (the original choice). No pickup booking and no status webhooks.

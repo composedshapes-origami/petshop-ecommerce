@@ -24,6 +24,7 @@ from app.models.orders import (
     SalesEvent,
 )
 from app.models.rbac import MenuNode, Permission, RolePermission
+from app.models.shipping import ShippingNotification
 from app.models.vouchers import Voucher, VoucherCategory, VoucherProduct, VoucherRedemption
 
 __all__ = [
@@ -52,6 +53,7 @@ __all__ = [
     "Role",
     "RolePermission",
     "SalesEvent",
+    "ShippingNotification",
     "StockMovement",
     "StoreSettings",
     "TimestampMixin",

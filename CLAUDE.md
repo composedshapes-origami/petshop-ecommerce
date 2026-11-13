@@ -308,6 +308,7 @@ There is **no password**, and **customers have no register page**. The same code
 - **CORS only stops browsers**, not `curl`, so it isn't the access control. Auth and `require_permission` are. On top of CORS:
   - **Origin check (CSRF):** every cookie-authenticated request (`/auth/refresh`, `/auth/logout`) and every state-changing request must carry an `Origin` header that's in `CORS_ORIGINS`, or it gets `403 BAD_ORIGIN`.
   - **Midtrans webhooks** are server-to-server, so CORS doesn't apply. They're trusted only through the `signature_key` check and a Status API re-check (D8).
+  - **KiriminAja webhooks** (`POST /api/v1/shipping/kiriminaja/webhook`) are exempt from the Origin check too (`ORIGIN_EXEMPT_PATHS` in `main.py`). They must carry `Authorization: Bearer <KIRIMINAJA_API_KEY>`, compared with `hmac.compare_digest` (D10).
 - Storefront and API share one origin in production (`/api` behind Caddy), so normal traffic never needs a CORS preflight. The allow-list is there to refuse every other site.
 
 ### SQL injection

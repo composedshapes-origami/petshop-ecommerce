@@ -67,6 +67,9 @@ services:
         sync: false
       - key: S3_PUBLIC_URL
         sync: false
+      # Shipping (D10). KiriminAja also sends it back on webhooks.
+      - key: KIRIMINAJA_API_KEY
+        sync: false
 
   - type: web
     name: petshop-frontend

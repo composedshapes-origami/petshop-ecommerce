@@ -63,6 +63,9 @@ class Settings(BaseSettings):
     """Base URL the browser loads images from (CDN or bucket URL), no trailing slash."""
     upload_max_bytes: int = 10 * 1024 * 1024
 
+    # Shipping (D10). The same key signs KiriminAja's webhooks to us.
+    kiriminaja_api_key: str | None = None
+
     @property
     def is_production(self) -> bool:
         return self.app_env == "production"

@@ -882,6 +882,23 @@ export interface InventoryItem {
   updated_at: string;
 }
 
+/**
+ * KiriminAjaEvent
+ * An express or instant shipment event. Unknown fields are kept as sent.
+ */
+export interface KiriminAjaEvent {
+  /**
+   * Method
+   * @maxLength 40
+   */
+  method: string;
+  /** Data */
+  data?: Record<string, any>[];
+  /** Packages */
+  packages?: Record<string, any>[];
+  [key: string]: any;
+}
+
 /** LoginCodeRequest */
 export interface LoginCodeRequest {
   /**
@@ -2812,6 +2829,15 @@ export interface VoucherUpdate {
   code: string;
 }
 
+/** WebhookAck */
+export interface WebhookAck {
+  /**
+   * Status
+   * @default true
+   */
+  status?: boolean;
+}
+
 export interface MenusGetParams {
   /** Menu Key */
   menuKey: "header" | "footer";
@@ -4529,6 +4555,44 @@ export class Api<
         path: `/api/v1/catalog/facets`,
         method: "GET",
         query: query,
+        format: "json",
+        ...params,
+      }),
+  };
+  shipping = {
+    /**
+     * No description
+     *
+     * @tags shipping
+     * @name ShippingKiriminajaWebhookCheck
+     * @summary Reachability check for the KiriminAja callback URL
+     * @request GET:/api/v1/shipping/kiriminaja/webhook
+     */
+    shippingKiriminajaWebhookCheck: (params: RequestParams = {}) =>
+      this.request<WebhookAck, any>({
+        path: `/api/v1/shipping/kiriminaja/webhook`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags shipping
+     * @name ShippingKiriminajaWebhook
+     * @summary KiriminAja shipment event (logged; applied to orders in M4)
+     * @request POST:/api/v1/shipping/kiriminaja/webhook
+     */
+    shippingKiriminajaWebhook: (
+      data: KiriminAjaEvent,
+      params: RequestParams = {},
+    ) =>
+      this.request<WebhookAck, HTTPValidationError>({
+        path: `/api/v1/shipping/kiriminaja/webhook`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
         format: "json",
         ...params,
       }),
