@@ -5,7 +5,19 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.v1 import auth, brand, catalog, content, menus, shipping, system
+from app.api.v1 import (
+    addresses,
+    auth,
+    brand,
+    cart,
+    catalog,
+    checkout,
+    content,
+    menus,
+    payments,
+    shipping,
+    system,
+)
 from app.api.v1.admin import activity as admin_activity
 from app.api.v1.admin import branding as admin_branding
 from app.api.v1.admin import categories as admin_categories
@@ -31,10 +43,11 @@ from app.core.origin import OriginCheckMiddleware
 
 API_PREFIX = "/api/v1"
 
-# Server-to-server endpoints that can't send our Origin; they authenticate by signature (D8, D30).
-# Server-to-server webhooks: they authenticate another way (D30).
+# Server-to-server calls can't send our Origin; they authenticate another way (D30).
 ORIGIN_EXEMPT_PATHS: tuple[str, ...] = (
     f"/api/v1/shipping{shipping.KIRIMINAJA_WEBHOOK}",  # Bearer API key (D10)
+    f"/api/v1{payments.MIDTRANS_NOTIFICATION}",  # signature_key + Status API (D8)
+    f"/api/v1{payments.EXPIRE_JOB}",  # Bearer JOBS_SECRET (D9)
 )
 
 
@@ -88,6 +101,10 @@ def create_app() -> FastAPI:
     app.include_router(content.router, prefix=API_PREFIX)
     app.include_router(catalog.router, prefix=API_PREFIX)
     app.include_router(shipping.router, prefix=API_PREFIX)
+    app.include_router(cart.router, prefix=API_PREFIX)
+    app.include_router(addresses.router, prefix=API_PREFIX)
+    app.include_router(checkout.router, prefix=API_PREFIX)
+    app.include_router(payments.router, prefix=API_PREFIX)
     for admin in (
         admin_exports,  # first: …/export.xlsx must not reach a /{id} route
         admin_branding,

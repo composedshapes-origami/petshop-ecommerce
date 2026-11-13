@@ -3,9 +3,9 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Column, DateTime, Index
+from sqlalchemy import Column, DateTime, Index, String
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlmodel import Field
+from sqlmodel import Field, SQLModel
 
 from app.models.base import IdMixin, utcnow
 
@@ -35,5 +35,23 @@ class ShippingNotification(IdMixin, table=True):
     )
     received_at: datetime = Field(
         default_factory=utcnow,
+        sa_type=DateTime(timezone=True),  # pyright: ignore[reportArgumentType]
+    )
+
+
+class ShippingCache(SQLModel, table=True):
+    """Cached provider answers: coverage areas and rates (R16: rates for 6 hours).
+
+    In the database rather than in memory, so every API replica and the
+    Render demo (which sleeps and loses memory) share it.
+    """
+
+    __tablename__ = "shipping_cache"  # pyright: ignore[reportAssignmentType]
+    __table_args__ = (Index("ix_shipping_cache_expires_at", "expires_at"),)
+
+    key: str = Field(sa_column=Column(String(200), primary_key=True))
+    """e.g. `rates:kiriminaja:<origin>:<destination>:<grams>` or `areas:kiriminaja:city:31`."""
+    data: Any = Field(default=None, sa_column=Column(JSONB, nullable=False))
+    expires_at: datetime = Field(
         sa_type=DateTime(timezone=True),  # pyright: ignore[reportArgumentType]
     )

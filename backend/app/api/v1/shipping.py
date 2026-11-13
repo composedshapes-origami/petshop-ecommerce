@@ -1,4 +1,8 @@
-"""KiriminAja webhook receiver (D10).
+"""Shipping: coverage areas for the address form (R13) and the KiriminAja webhook (D10).
+
+Areas are public and cached (they're the same for everyone).
+
+Webhook:
 
 KiriminAja POSTs shipment events here with `Authorization: Bearer <our API key>`.
 The URL is registered once per account (set_callback). It can't send our
@@ -11,19 +15,75 @@ import hmac
 import logging
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Header, status
+from fastapi import APIRouter, Depends, Header, Path, Response, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.core.config import get_settings
 from app.core.db import SessionDep
-from app.core.errors import AppError
+from app.core.errors import AppError, ErrorResponse
+from app.integrations.shipping import ShippingProvider, get_shipping_provider
 from app.models.shipping import ShippingNotification
+from app.schemas.cart import AreaRead
+from app.services import shipping as shipping_service
 
 log = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/shipping", tags=["shipping"])
 
 KIRIMINAJA_WEBHOOK = "/kiriminaja/webhook"
+
+ProviderDep = Annotated[ShippingProvider, Depends(get_shipping_provider)]
+AREA_CACHE = "public, max-age=3600, s-maxage=86400"
+_area_errors: dict[int | str, dict[str, Any]] = {503: {"model": ErrorResponse}}
+
+
+@router.get(
+    "/areas/provinces",
+    response_model=list[AreaRead],
+    summary="Provinces (KiriminAja coverage)",
+    responses=_area_errors,
+)
+async def provinces(
+    session: SessionDep, provider: ProviderDep, response: Response
+) -> list[AreaRead]:
+    response.headers["Cache-Control"] = AREA_CACHE
+    return [AreaRead(**vars(a)) for a in await shipping_service.provinces(session, provider)]
+
+
+@router.get(
+    "/areas/provinces/{province_id}/cities",
+    response_model=list[AreaRead],
+    summary="Cities and regencies in a province",
+    responses=_area_errors,
+)
+async def cities(
+    province_id: Annotated[str, Path(pattern=r"^\d{1,20}$")],
+    session: SessionDep,
+    provider: ProviderDep,
+    response: Response,
+) -> list[AreaRead]:
+    response.headers["Cache-Control"] = AREA_CACHE
+    return [
+        AreaRead(**vars(a)) for a in await shipping_service.cities(session, provider, province_id)
+    ]
+
+
+@router.get(
+    "/areas/cities/{city_id}/districts",
+    response_model=list[AreaRead],
+    summary="Districts (kecamatan) in a city",
+    responses=_area_errors,
+)
+async def districts(
+    city_id: Annotated[str, Path(pattern=r"^\d{1,20}$")],
+    session: SessionDep,
+    provider: ProviderDep,
+    response: Response,
+) -> list[AreaRead]:
+    response.headers["Cache-Control"] = AREA_CACHE
+    return [
+        AreaRead(**vars(a)) for a in await shipping_service.districts(session, provider, city_id)
+    ]
 
 
 class KiriminAjaEvent(BaseModel):

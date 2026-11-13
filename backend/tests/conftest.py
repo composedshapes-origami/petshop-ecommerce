@@ -20,8 +20,12 @@ from sqlmodel import SQLModel
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 import app.models  # noqa: F401  # pyright: ignore[reportUnusedImport]  (registers tables)
-from app.core.db import get_session
+from app.core.db import get_session, get_session_factory
 from app.integrations.email import RecordingEmailSender, get_email_sender
+from app.integrations.midtrans import get_payment_gateway
+from app.integrations.midtrans.fake import FakePaymentGateway
+from app.integrations.shipping import get_shipping_provider
+from app.integrations.shipping.fake import FakeShippingProvider
 from app.integrations.storage import MemoryStorage, get_storage
 from app.main import create_app
 
@@ -86,10 +90,22 @@ def storage() -> MemoryStorage:
 
 
 @pytest.fixture
+def shipping() -> FakeShippingProvider:
+    return FakeShippingProvider()
+
+
+@pytest.fixture
+def gateway() -> FakePaymentGateway:
+    return FakePaymentGateway()
+
+
+@pytest.fixture
 async def client(
     session_factory: async_sessionmaker[AsyncSession],
     mailbox: RecordingEmailSender,
     storage: MemoryStorage,
+    shipping: FakeShippingProvider,
+    gateway: FakePaymentGateway,
 ) -> AsyncIterator[httpx.AsyncClient]:
     app = create_app()
 
@@ -100,6 +116,9 @@ async def client(
     app.dependency_overrides[get_session] = _session
     app.dependency_overrides[get_email_sender] = lambda: mailbox
     app.dependency_overrides[get_storage] = lambda: storage
+    app.dependency_overrides[get_shipping_provider] = lambda: shipping
+    app.dependency_overrides[get_payment_gateway] = lambda: gateway
+    app.dependency_overrides[get_session_factory] = lambda: session_factory
     transport = httpx.ASGITransport(app=app)
     # Browsers send Origin on every write; the Origin check (D30) requires it.
     async with httpx.AsyncClient(

@@ -1,0 +1,246 @@
+"""Midtrans notification: signature, Status API re-check, idempotency, each status (D8)."""
+
+import hashlib
+from datetime import timedelta
+from typing import Any
+
+import httpx
+import pytest
+from sqlmodel import col, select
+from sqlmodel.ext.asyncio.session import AsyncSession
+
+from app.integrations.midtrans import signature, signature_ok
+from app.integrations.midtrans.fake import FakePaymentGateway
+from app.models.base import utcnow
+from app.models.catalog import ProductVariant
+from app.models.orders import Order, Payment, PaymentNotification, SalesEvent
+from app.models.vouchers import Voucher, VoucherRedemption
+from app.services.payment_status import method_of
+from tests.factories import bearer, customer, place_order, product
+
+URL = "/api/v1/payments/midtrans/notification"
+
+
+def test_signature_is_sha512_of_the_four_fields() -> None:
+    expected = hashlib.sha512(b"PSH-261113-AB12" + b"200" + b"125000.00" + b"kunci").hexdigest()
+    assert signature("PSH-261113-AB12", "200", "125000.00", "kunci") == expected
+    note = {
+        "order_id": "PSH-261113-AB12",
+        "status_code": "200",
+        "gross_amount": "125000.00",
+        "signature_key": expected,
+    }
+    assert signature_ok(note, "kunci")
+    assert not signature_ok({**note, "gross_amount": "1.00"}, "kunci")
+    assert not signature_ok({**note, "signature_key": None}, "kunci")
+    assert not signature_ok(note, "kunci-lain")
+
+
+def test_method_names() -> None:
+    assert method_of({"payment_type": "qris"}) == "qris"
+    assert method_of({"payment_type": "bank_transfer", "va_numbers": [{"bank": "bni"}]}) == "bni_va"
+    assert method_of({"payment_type": "bank_transfer", "permata_va_number": "8778"}) == "permata_va"
+    assert method_of({"payment_type": "echannel"}) == "mandiri_bill"
+
+
+pytestmark_db = pytest.mark.db
+
+
+async def setup_order(session: AsyncSession, **kw: Any) -> tuple[Order, ProductVariant]:
+    user = await customer(session)
+    _, [v] = await product(session, variants=[("MT-1", 40_000, 5)])
+    order = await place_order(session, user, [(v, 2)], **kw)
+    return order, v
+
+
+async def notify(client: httpx.AsyncClient, body: dict[str, Any]) -> httpx.Response:
+    # Midtrans sends no Origin: the path is exempt from the Origin check (D30).
+    return await client.post(URL, json=body, headers={"Origin": ""})
+
+
+async def logs(session: AsyncSession) -> list[PaymentNotification]:
+    return list(
+        (
+            await session.exec(
+                select(PaymentNotification).order_by(col(PaymentNotification.received_at))
+            )
+        ).all()
+    )
+
+
+@pytestmark_db
+async def test_settlement_marks_paid_once(
+    client: httpx.AsyncClient, session: AsyncSession, gateway: FakePaymentGateway
+) -> None:
+    order, _ = await setup_order(session)
+    note = gateway.set(order.number, f"{order.total}.00", "settlement", "qris")
+    res = await notify(client, note)
+    assert res.status_code == 200, res.text
+    await session.refresh(order)
+    assert order.status == "paid" and order.payment_method == "qris" and order.paid_at
+    events = (await session.exec(select(SalesEvent))).all()
+    assert len(events) == 1
+
+    # The same notification again (Midtrans retries) changes nothing.
+    assert (await notify(client, note)).status_code == 200
+    assert len((await session.exec(select(SalesEvent))).all()) == 1
+    assert len((await session.exec(select(Payment))).all()) == 1
+    assert [n.result for n in await logs(session)] == ["applied", "duplicate"]
+    assert all(n.signature_valid and n.status_api_checked for n in await logs(session))
+
+
+@pytestmark_db
+async def test_bad_signature_is_refused_and_logged(
+    client: httpx.AsyncClient, session: AsyncSession, gateway: FakePaymentGateway
+) -> None:
+    order, _ = await setup_order(session)
+    note = gateway.set(order.number, f"{order.total}.00", "settlement")
+    res = await notify(client, {**note, "signature_key": "0" * 128})
+    assert res.status_code == 401
+    await session.refresh(order)
+    assert order.status == "pending_payment"
+    [log] = await logs(session)
+    assert log.result == "invalid_signature" and not log.signature_valid
+
+
+@pytestmark_db
+async def test_the_status_api_wins_over_the_notification(
+    client: httpx.AsyncClient, session: AsyncSession, gateway: FakePaymentGateway
+) -> None:
+    """A signed 'settlement' while Midtrans itself still says pending: never trust the body."""
+    order, _ = await setup_order(session)
+    settled = gateway.set(order.number, f"{order.total}.00", "settlement")
+    gateway.set(order.number, f"{order.total}.00", "pending", "bank_transfer")
+    assert (await notify(client, settled)).status_code == 200
+    await session.refresh(order)
+    assert order.status == "pending_payment" and order.payment_method == "bca_va"
+    payment = (await session.exec(select(Payment))).one()
+    assert payment.va_number == "12345678901"
+
+
+@pytestmark_db
+async def test_amount_mismatch_is_not_paid(
+    client: httpx.AsyncClient, session: AsyncSession, gateway: FakePaymentGateway
+) -> None:
+    order, _ = await setup_order(session)
+    note = gateway.set(order.number, "1000.00", "settlement")
+    await notify(client, note)
+    await session.refresh(order)
+    assert order.status == "pending_payment"
+    assert (await logs(session))[0].result == "amount_mismatch"
+
+
+@pytestmark_db
+async def test_instant_methods_get_15_minutes(
+    client: httpx.AsyncClient, session: AsyncSession, gateway: FakePaymentGateway
+) -> None:
+    order, _ = await setup_order(session)
+    order.expires_at = utcnow() + timedelta(hours=24)
+    session.add(order)
+    await session.commit()
+    note = gateway.set(order.number, f"{order.total}.00", "pending", "gopay")
+    await notify(client, note)
+    await session.refresh(order)
+    assert order.expires_at is not None
+    left = order.expires_at - utcnow()
+    assert timedelta(minutes=13) < left <= timedelta(minutes=15)
+    assert order.status == "pending_payment" and order.payment_method == "gopay"
+
+
+@pytestmark_db
+@pytest.mark.parametrize(
+    ("status", "final", "reason"),
+    [
+        ("expire", "expired", "release"),
+        ("cancel", "cancelled", "cancel"),
+        ("deny", "cancelled", "cancel"),
+    ],
+)
+async def test_closed_payments_release_stock_and_voucher(
+    client: httpx.AsyncClient,
+    session: AsyncSession,
+    gateway: FakePaymentGateway,
+    status: str,
+    final: str,
+    reason: str,
+) -> None:
+    v = Voucher(code="RILIS", name="Rilis", type="fixed", value=5_000)
+    session.add(v)
+    await session.commit()
+    order, variant = await setup_order(session, voucher=v, discount=5_000)
+    note = gateway.set(order.number, f"{order.total}.00", status, "credit_card")
+    assert (await notify(client, note)).status_code == 200
+    await session.refresh(order)
+    await session.refresh(variant)
+    await session.refresh(v)
+    assert order.status == final
+    assert variant.stock == 5 and v.used_count == 0
+    assert (await session.exec(select(VoucherRedemption))).one().revoked_at is not None
+    # Again: nothing more is released.
+    await notify(client, note)
+    await session.refresh(variant)
+    assert variant.stock == 5
+
+
+@pytestmark_db
+async def test_card_capture_needs_an_accepted_fraud_check(
+    client: httpx.AsyncClient, session: AsyncSession, gateway: FakePaymentGateway
+) -> None:
+    order, _ = await setup_order(session)
+    challenge = gateway.set(
+        order.number, f"{order.total}.00", "capture", "credit_card", fraud_status="challenge"
+    )
+    await notify(client, challenge)
+    await session.refresh(order)
+    assert order.status == "pending_payment"
+    accept = gateway.set(
+        order.number, f"{order.total}.00", "capture", "credit_card", fraud_status="accept"
+    )
+    await notify(client, accept)
+    await session.refresh(order)
+    assert order.status == "paid" and order.payment_method == "credit_card"
+
+
+@pytestmark_db
+async def test_paid_after_expiry_is_flagged(
+    client: httpx.AsyncClient, session: AsyncSession, gateway: FakePaymentGateway
+) -> None:
+    order, _ = await setup_order(session)
+    await notify(client, gateway.set(order.number, f"{order.total}.00", "expire"))
+    await notify(client, gateway.set(order.number, f"{order.total}.00", "settlement"))
+    await session.refresh(order)
+    assert order.status == "expired"
+    assert [n.result for n in await logs(session)] == ["applied", "paid_after_close"]
+
+
+@pytestmark_db
+async def test_unknown_order_and_gateway_down(
+    client: httpx.AsyncClient, session: AsyncSession, gateway: FakePaymentGateway
+) -> None:
+    stray = gateway.set("PSH-000000-ZZZZ", "1000.00", "settlement")
+    assert (await notify(client, stray)).status_code == 200
+    order, _ = await setup_order(session)
+    note = gateway.set(order.number, f"{order.total}.00", "settlement")
+    gateway.down = True
+    assert (await notify(client, note)).status_code == 503  # Midtrans will retry
+    gateway.down = False
+    assert (await notify(client, note)).status_code == 200
+    await session.refresh(order)
+    assert order.status == "paid"
+    assert [n.result for n in await logs(session)] == ["unknown_order", "error", "applied"]
+
+
+@pytestmark_db
+async def test_local_runs_can_simulate_a_payment(
+    client: httpx.AsyncClient, session: AsyncSession
+) -> None:
+    order, _ = await setup_order(session)
+    user = await session.get(type(await customer(session, "x@example.com")), order.user_id)
+    assert user is not None
+    res = await client.post(
+        f"/api/v1/dev/orders/{order.id}/simulate-payment",
+        json={"status": "settlement", "payment_type": "shopeepay"},
+        headers=bearer(user, "shop"),
+    )
+    assert res.status_code == 200, res.text
+    assert res.json()["status"] == "paid" and res.json()["payment_method"] == "shopeepay"

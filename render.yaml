@@ -70,6 +70,19 @@ services:
       # Shipping (D10). KiriminAja also sends it back on webhooks.
       - key: KIRIMINAJA_API_KEY
         sync: false
+      # The demo runs APP_ENV=production, but on sandbox accounts.
+      - key: KIRIMINAJA_SANDBOX
+        value: "true"
+      # Payments (R15, D8). Sandbox keys from the Midtrans dashboard.
+      - key: MIDTRANS_SERVER_KEY
+        sync: false
+      - key: MIDTRANS_CLIENT_KEY
+        sync: false
+      - key: MIDTRANS_SANDBOX
+        value: "true"
+      # Expiry backstop (D9): no worker on the free plan.
+      - key: JOBS_SECRET
+        generateValue: true
 
   - type: web
     name: petshop-frontend
