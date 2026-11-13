@@ -224,6 +224,7 @@ Live website · admin dashboard · source code · database access · domain and 
 ## 12. Open questions for the client
 
 1. Store origin address (district) for shipping cost. One warehouse or several?
+   - **Answered 2026-11-13 (address):** Perum Metland Menteng Tahap 1, Jl. Menteng Kejora 6 Blok C3 No. 19, Ujung Menteng, Cakung, Jakarta Timur 13960. Still open: whether there's more than one warehouse (we build for one).
 2. How many products and variants at launch? Who uploads them, and is there a spreadsheet to import?
 3. Will they keep selling on Shopee/Tokopedia? If yes, do they need stock synced (P2)?
 4. Brevo or Mailchimp for email marketing?

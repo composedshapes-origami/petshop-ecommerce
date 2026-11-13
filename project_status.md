@@ -12,7 +12,7 @@
 | Add Iwan's user to the `docker` group | Iwan | Claude running and debugging the stack itself. For now Iwan starts it with `sudo` |
 | D11: transactional email provider (Brevo or Mailchimp) | Client | **M3 login** (D21: no email, no login), R19, M8 |
 | SUPERADMIN email (open question 9) | Client | Production start (D22) |
-| Open questions 1–8 in `requirements.md` §12 | Client | Shipping origin, product import, design |
+| Open questions 1–8 in `requirements.md` §12 | Client | Product import, design; Q1 origin answered (Cakung, Jakarta Timur), warehouse count still open |
 | Midtrans and KiriminAja sandbox accounts (in the client's name) | Client | M4 |
 | Render demo: an S3 bucket (`S3_*`) (D34) | Iwan | Image uploads on Render. The site is live at https://petshop-frontend-ei1r.onrender.com (backend https://petshop-backend-0qpm.onrender.com), and admin login by emailed code works. The free database expires 30 days after 2026-11-05 |
 | Laptop disk is full (4 GB free of 461 GB), which made SeaweedFS refuse uploads | Iwan: free disk space, then recreate `s3` (compose now reserves only 256 MiB) | Real uploads in Docker dev. `STORAGE_BACKEND=local` works meanwhile |
@@ -95,7 +95,7 @@ Only the items that are started, done or at risk go here. Everything else is "No
 - **KiriminAja tiers.** Same-day and next-day availability depends on the courier, route and account. Confirm the client's account before promising four tiers (D10).
 - **Pickup booking and tracking** (D10, open question 9). KiriminAja can book pickups, but the client hasn't chosen whether to use it. It may only track parcels booked through it, so a hand-entered resi might not be trackable. Check in the sandbox in M4.
 - **Midtrans method codes** (QRIS = `other_qris`, GoPay, ShopeePay, Mandiri = `echannel`) are used as D8 says, but not yet confirmed in a sandbox run. The 15-minute window for QRIS and e-wallets is enforced on our side (D36), because Snap has one expiry per token. Also check that the client's Midtrans account has the e-wallets enabled (R15, D8).
-- **Render demo checkout needs setup before it works:** `MIDTRANS_SERVER_KEY`/`MIDTRANS_CLIENT_KEY` (sandbox), the notification URL `https://petshop-frontend-ei1r.onrender.com/api/v1/payments/midtrans/notification` in the Midtrans dashboard, the store origin district in A11 (a KiriminAja district ID, typed by hand for now), and ideally a free scheduler POSTing `/api/v1/jobs/expire-orders` with `JOBS_SECRET`. Without the origin, shipping options answer `503 SHIPPING_ORIGIN_MISSING`.
+- **Render demo checkout needs setup before it works:** `MIDTRANS_SERVER_KEY`/`MIDTRANS_CLIENT_KEY` (sandbox), the notification URL `https://petshop-frontend-ei1r.onrender.com/api/v1/payments/midtrans/notification` in the Midtrans dashboard, the store origin in A11 (Cakung, Jakarta Timur 13960; street in `requirements.md` §12 Q1) with KiriminAja's district ID for Cakung, typed by hand for now and looked up through `/api/v1/shipping/areas` once the KiriminAja key is set, and ideally a free scheduler POSTing `/api/v1/jobs/expire-orders` with `JOBS_SECRET`. Without the origin, shipping options answer `503 SHIPPING_ORIGIN_MISSING`.
 - **Re-pack usednd-menu before vendoring.** The React peer fix (`^19.0.0`, its D37) is committed and pushed as `903e5ec` on `main`. Re-pack from that commit or later when vendoring it in M5.
 - **Product data.** If the client has no clean spreadsheet, entering the content will eat the timeline. Product entry isn't in the quote.
 
