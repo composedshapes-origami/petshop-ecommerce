@@ -15,7 +15,8 @@ import { JsonLd } from "~/components/ui/JsonLd";
 import { t } from "~/i18n/id";
 import { formatRupiah } from "~/lib/formatRupiah";
 import { storeNameFrom } from "~/lib/meta";
-import { MAX_QTY_PER_LINE, useGuestCart } from "~/stores/guestCart";
+import { useCartActions } from "~/api/queries/cart";
+import { MAX_QTY_PER_LINE } from "~/stores/guestCart";
 
 export async function loader({ params, request }: Route.LoaderArgs) {
   const queryClient = new QueryClient();
@@ -55,7 +56,7 @@ export default function Product(props: Route.ComponentProps) {
 function ProductView({ loaderData, params }: Route.ComponentProps) {
   const { data: p } = useQuery(productQuery(params.slug));
   const related = useRelated(params.slug).data;
-  const add = useGuestCart((s) => s.add);
+  const { add } = useCartActions();
   const [variantId, setVariantId] = useState<string | null>(null);
   const [qty, setQty] = useState(1);
   const [imageIdx, setImageIdx] = useState(0);
@@ -76,8 +77,10 @@ function ProductView({ loaderData, params }: Route.ComponentProps) {
 
   const addToCart = () => {
     if (!variant || !canBuy) return;
-    add(variant.id, Math.min(qty, max));
-    setJustAdded(true);
+    add.mutate(
+      { variantId: variant.id, qty: Math.min(qty, max) },
+      { onSuccess: () => setJustAdded(true) },
+    );
   };
 
   return (
@@ -218,6 +221,10 @@ function ProductView({ loaderData, params }: Route.ComponentProps) {
                 <Link to="/keranjang" className="font-semibold underline">
                   {t.product.viewCart}
                 </Link>
+              </span>
+            ) : add.isError ? (
+              <span role="alert" className="text-red-700">
+                {t.cart.updateError}
               </span>
             ) : null}
           </div>

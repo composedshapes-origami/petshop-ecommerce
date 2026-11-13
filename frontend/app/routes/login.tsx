@@ -1,11 +1,14 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
 import type { Route } from "./+types/login";
+import { cartKeys, mergeGuestCart } from "~/api/queries/cart";
 import { CodeStep, EmailStep, shopLoginUi } from "~/components/auth/LoginSteps";
 import { t } from "~/i18n/id";
 import { storeNameFrom } from "~/lib/meta";
 import { safeNext } from "~/lib/safeNext";
+import { useCartNotice } from "~/stores/cartNotice";
 import { useSession } from "~/stores/session";
 
 export function meta({ matches }: Route.MetaArgs) {
@@ -23,11 +26,25 @@ export default function Login() {
   const status = useSession((s) => s.status);
   const [step, setStep] = useState<Step>({ kind: "email" });
   const [resendAt, setResendAt] = useState(0);
+  const [merging, setMerging] = useState(false);
+  const queryClient = useQueryClient();
+  const setNotice = useCartNotice((s) => s.set);
+
+  // R12, D7: the guest cart goes into the account before we move on, so nothing is lost.
+  async function finish() {
+    setMerging(true);
+    const res = await mergeGuestCart();
+    setNotice(res.adjustments, !res.ok);
+    await queryClient.invalidateQueries({ queryKey: cartKeys.all });
+    void navigate(next, { replace: true });
+  }
 
   // Already logged in (e.g. back button after login): go on.
   useEffect(() => {
-    if (status === "authenticated") void navigate(next, { replace: true });
-  }, [status, next, navigate]);
+    if (status === "authenticated" && !merging && step.kind === "email") {
+      void navigate(next, { replace: true });
+    }
+  }, [status, next, navigate, merging, step.kind]);
 
   return (
     <>
@@ -52,8 +69,7 @@ export default function Login() {
               resendAt={resendAt}
               onResent={(wait) => setResendAt(Date.now() + wait * 1000)}
               onChangeEmail={() => setStep({ kind: "email" })}
-              // TODO(M4, R12): POST /cart/merge with the guest cart before navigating.
-              onVerified={() => void navigate(next, { replace: true })}
+              onVerified={() => void finish()}
             />
           )}
         </div>

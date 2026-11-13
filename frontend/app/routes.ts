@@ -10,6 +10,8 @@ export default [
     route("kucing", "routes/shop.tsx", { id: "shop-cat" }),
     route("produk/:slug", "routes/product.tsx"),
     route("keranjang", "routes/cart.tsx"),
+    route("checkout", "routes/checkout.tsx"),
+    route("checkout/bayar/:orderId", "routes/payment.tsx"),
     route("masuk", "routes/login.tsx"),
     route("akun", "routes/account.tsx"),
     route("*", "routes/not-found.tsx"),

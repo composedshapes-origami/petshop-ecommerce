@@ -5,7 +5,7 @@ import { BrandLogo } from "~/components/brand/BrandLogo";
 import { SearchOverlay } from "~/components/layout/SearchOverlay";
 import { t } from "~/i18n/id";
 import { useGuestWishlist } from "~/stores/guestWishlist";
-import { selectGuestCartCount, useGuestCart } from "~/stores/guestCart";
+import { useCartCount } from "~/api/queries/cart";
 import { useSession } from "~/stores/session";
 
 // M0 placeholder for V3. In M3 the items come from the `header` menu (A13), rendered
@@ -21,7 +21,7 @@ const NAV = [
 ] as const;
 
 export function SiteHeader({ storeName, logo }: { storeName: string; logo: MediaRead | null }) {
-  const count = useGuestCart(selectGuestCartCount);
+  const count = useCartCount();
   const saved = useGuestWishlist((s) => s.ids.length);
   const loggedIn = useSession((s) => s.status === "authenticated");
   return (
