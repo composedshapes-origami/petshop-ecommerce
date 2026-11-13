@@ -46,6 +46,7 @@ Read these before writing code:
 4. **The Midtrans webhook is the only thing that marks an order paid.**
    - It verifies `signature_key`, re-checks the Status API, and is idempotent.
    - Never trust the Snap redirect (R15, D8).
+   - The one other path is the expiry backstop for missed webhooks, which also acts only on the Status API (`services/payment_status.py`, D36).
 5. **Hypertables and continuous aggregates are created in migrations by hand** (`op.execute`). Autogenerate won't see them (D5).
 6. **No template copying.** Petly is a mood board. Build our own components, use the client's brand, and don't bring in its assets or text (D12).
 7. **Scope is dogs and cats, products only.** No grooming, vet, adoption, events or app-download sections, even though the template has them (V6).
@@ -60,7 +61,7 @@ Read these before writing code:
 
 ## Admin Dashboard (`/admin`, A1–A17)
 
-**Status (2026-11-05):** A1–A17 are built, API and pages: `backend/app/api/v1/admin/` and `frontend/app/routes/admin/`. Every router uses `admin_router()`; every page is wrapped in `<Can>`, uses the kit in `app/components/admin/ui.tsx`, keeps filters in the URL with `useUrlFilters`, and has its strings in `app/i18n/admin.ts`. Not built yet: checkout, so orders exist only through `python -m app.dev_seed`.
+**Status (2026-11-05):** A1–A17 are built, API and pages: `backend/app/api/v1/admin/` and `frontend/app/routes/admin/`. Every router uses `admin_router()`; every page is wrapped in `<Can>`, uses the kit in `app/components/admin/ui.tsx`, keeps filters in the URL with `useUrlFilters`, and has its strings in `app/i18n/admin.ts`. Checkout (P6–P8) is built since 2026-11-13, so real orders come from the shop; `python -m app.dev_seed` still fills a local database with demo orders.
 
 One client-rendered route tree (D2) under `app/routes/admin/`, with its own layout: the usednd-menu sidebar, a top bar and the page. A customer who opens `/admin` gets a 404, not a login prompt (only `/admin/masuk` is public). Each section has a **permission key**. The sidebar node's `url` is `/admin/<key>`, the backend router is `api/v1/admin/<key>.py`, and every route in it depends on `require_permission("<key>", "<action>")` (D20, D26).
 
@@ -309,6 +310,7 @@ There is **no password**, and **customers have no register page**. The same code
   - **Origin check (CSRF):** every cookie-authenticated request (`/auth/refresh`, `/auth/logout`) and every state-changing request must carry an `Origin` header that's in `CORS_ORIGINS`, or it gets `403 BAD_ORIGIN`.
   - **Midtrans webhooks** are server-to-server, so CORS doesn't apply. They're trusted only through the `signature_key` check and a Status API re-check (D8).
   - **KiriminAja webhooks** (`POST /api/v1/shipping/kiriminaja/webhook`) are exempt from the Origin check too (`ORIGIN_EXEMPT_PATHS` in `main.py`). They must carry `Authorization: Bearer <KIRIMINAJA_API_KEY>`, compared with `hmac.compare_digest` (D10).
+  - The Midtrans notification (`POST /api/v1/payments/midtrans/notification`) and the expiry job (`POST /api/v1/jobs/expire-orders`, `Authorization: Bearer <JOBS_SECRET>`) are in `ORIGIN_EXEMPT_PATHS` as well (D8, D36).
 - Storefront and API share one origin in production (`/api` behind Caddy), so normal traffic never needs a CORS preflight. The allow-list is there to refuse every other site.
 
 ### SQL injection
@@ -327,6 +329,7 @@ There is **no password**, and **customers have no register page**. The same code
 - **Content-Security-Policy**, set by the SSR server with a per-request nonce (`entry.server.tsx` passes it to `<Scripts nonce>`):
   `default-src 'self'; script-src 'self' 'nonce-…' https://www.googletagmanager.com https://connect.facebook.net https://app.midtrans.com https://app.sandbox.midtrans.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://<S3 public host> https://www.google-analytics.com https://www.facebook.com; connect-src 'self' https://*.google-analytics.com https://*.midtrans.com; frame-src https://app.midtrans.com https://app.sandbox.midtrans.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`.
   Ship it as `Content-Security-Policy-Report-Only` in staging first, then enforce it. Add any new third party to the CSP deliberately.
+  Checkout (P8) injects Midtrans `snap.js` at runtime (`lib/snap.ts`, only from `app.midtrans.com` or `app.sandbox.midtrans.com`), so the CSP nonce can't cover it: keep those two hosts in `script-src`, `https://*.midtrans.com` in `connect-src` and both in `frame-src`. Snap renders inside its own iframe, so its images don't need `img-src`.
 - **Other headers** (Caddy): `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, `Cross-Origin-Opener-Policy: same-origin`.
 - **Tokens never live in `localStorage`.** The access token is in memory (Zustand session store) and the refresh token is an httpOnly cookie, so an XSS bug can't read a long-lived credential.
 - **Uploads:** images are re-encoded with Pillow to WebP/AVIF and JPEG. SVG, HTML and anything else is rejected, and the original file is never served. S3 objects get a fixed `Content-Type` and `Content-Disposition: inline`.

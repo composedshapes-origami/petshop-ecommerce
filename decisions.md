@@ -340,3 +340,28 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
 - **Toasts:** a mutation flagged `fieldErrors` doesn't toast validation or conflict errors, because the form shows them under the field. If an error has no field to land on, such as a rule across several fields, the form still toasts it, so it's never lost.
 - **Limit:** the API error handler drops Pydantic's `ctx`, so a backend-only length error says "terlalu pendek" without the number. The client rules give the exact limit first, so this only shows if the two drift apart.
 
+
+### D36 · Unpaid orders expire three ways, and QRIS/e-wallets get 15 minutes from their first charge — Accepted, 2026-11-13 (needs Iwan's review)
+- **Decision:**
+  - The Snap token and the order window are 24 hours (`PAYMENT_WINDOW_HOURS`). When Midtrans reports a *pending* QRIS, GoPay or ShopeePay charge, the order's `expires_at` shrinks to 15 minutes after that charge (`PAYMENT_WINDOW_INSTANT_MINUTES`).
+  - The backstop (`services/payment_status.expire_due`) asks the Status API about each overdue order. Still pending: close it at Midtrans (`POST /v2/{order_id}/expire`), then expire it here and release stock and the voucher. No transaction at all: expire it. Settled: mark it paid, because the Status API is the same source the webhook trusts.
+  - It runs three ways: the worker every minute (compose); `POST /api/v1/jobs/expire-orders` with `Authorization: Bearer <JOBS_SECRET>` for an outside scheduler; and lazily on shop requests (at most once a minute per process, plus the order page settling its own overdue order and checkout running it before refusing for stock).
+  - A payment that settles after we closed the order is logged as `paid_after_close` and the order stays closed. Staff refund it in the Midtrans dashboard (A5 shows it).
+- **Why:**
+  - Snap has one `expiry` per token, and we don't know the method when the token is made, so the per-method window from R15 is enforced on our side.
+  - The Render free plan has no worker (D34). Lazy sweeps keep stock honest whenever anyone uses the shop, and a free scheduler (cron-job.org, GitHub Actions) on the jobs endpoint covers quiet hours and wakes the backend through the shop's `/api` proxy.
+- **Changes D8 slightly:** D8 says only the webhook changes order status. The backstop can also mark an order paid or expired, and it only acts on what the Status API says.
+- **Still to check in the sandbox:** whether Midtrans already expires QRIS/GoPay/ShopeePay charges at 15 minutes by itself, and the exact answer of the expire endpoint for a settled order.
+
+### D37 · Provider lookups are cached in Postgres, and both providers have fakes for local runs — Accepted, 2026-11-13
+- **Decision:**
+  - `shipping_cache` (key, JSONB, `expires_at`) holds KiriminAja coverage areas for 7 days and rate quotes for 6 hours (R16). Rates are keyed by origin, destination and cart weight rounded up to `SHIPPING_WEIGHT_BUCKET_GRAMS` (100 g), and one lookup covers every courier.
+  - Tier mapping is config: `SHIPPING_TIER_GROUPS` maps KiriminAja's service groups (`same_day`, `one_day`, `next_day`, `regular`, `economy`, `cargo`) to our tiers, and `SHIPPING_TIER_OVERRIDES` maps `courier:SERVICE` to a tier or `hidden`.
+  - `SHIPPING_PROVIDER=fake` and `PAYMENT_GATEWAY=fake` swap in made-up areas and prices and an in-memory Midtrans that signs its own notifications, so the whole flow runs locally through the real webhook code. Production refuses both.
+  - `KIRIMINAJA_SANDBOX` and `MIDTRANS_SANDBOX` override the "sandbox unless production" rule, because the Render demo runs `APP_ENV=production` on sandbox accounts.
+- **Why:** no Redis in the stack, Render's free services sleep and lose memory, and KiriminAja's sandbox allows 10 requests a minute. The fakes let the browser flow be tested without accounts in the client's name, which are still blocked.
+- **Rejected:** an in-process cache (lost on every Render sleep and not shared by replicas).
+
+### D38 · The server cart remembers the price a line was added at — Accepted, 2026-11-13
+- **Decision:** `cart_items.price_seen` stores the price when the customer last added or changed a line. The cart shows "Harga berubah dari Rp …" while the current price differs (R8). Guests get fresh prices on every view but no change note, because the guest cart never stores prices (D7).
+- **Why:** R8 asks for a message when a price changed, and the only honest baseline is what the customer saw when they chose the item.

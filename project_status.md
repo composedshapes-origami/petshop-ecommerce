@@ -1,8 +1,8 @@
 # Petshop E-commerce: status
 
-**As of:** 2026-11-04.
+**As of:** 2026-11-13.
 
-**In one line:** M0, the email-code login, store branding (A17) and the **whole Admin Dashboard (A1–A17)** and **all its pages** are built and tested. Checkout and the public catalog aren't built yet. CI passes on GitHub (private repo `composedshapes-origami/petshop-ecommerce`). The bid still hasn't been sent (proposal: `Work & Projects/Proposals/2026-11-04 - Petshop E-commerce Website.md`).
+**In one line:** M0, the email-code login, store branding (A17), the **whole Admin Dashboard (A1–A17)**, the storefront catalog and now **cart → checkout → payment (P6–P8)** are built and tested against fakes. The real Midtrans and KiriminAja sandboxes haven't been tried yet (no keys locally). CI passes on GitHub (private repo `composedshapes-origami/petshop-ecommerce`). The bid still hasn't been sent (proposal: `Work & Projects/Proposals/2026-11-04 - Petshop E-commerce Website.md`).
 
 ## Blockers
 
@@ -25,7 +25,7 @@
 | M1 | Design in Figma: tokens, mobile + desktop for P1–P19, admin shell. Client approval = payment milestone 2 | 1–2 | V1–V7 | Not started |
 | M2 | Catalog backend: products, variants, categories, stock movements, image upload, search and filters | 3–4 | R1–R5, D5, D18 | Not started |
 | M3 | Auth + storefront: email-code login (R20, D21), SUPERADMIN bootstrap (R21, D22), Mailpit in dev, header/footer, home, shop, dog/cat, product detail, blog, static pages, wishlist | 4–6 | P1–P5, P9, P11–P19, R7, R20, R21, D17, D21, D22 | Not started |
-| M4 | Cart → checkout → pay → ship: guest cart + merge, addresses, KiriminAja tiers, vouchers, Midtrans Snap + webhook, stock reservation, order statuses, tracking, emails | 6–8 | R8, R12–R19, D7–D10 | Not started |
+| M4 | Cart → checkout → pay → ship: guest cart + merge, addresses, KiriminAja tiers, vouchers, Midtrans Snap + webhook, stock reservation, order statuses, tracking, emails | 6–8 | R8, R12–R19, D7–D10 | **In progress.** Cart, merge, addresses, tiers, vouchers, checkout, Snap, webhook and expiry built (branch `feat/checkout`). Left: sandbox runs, pickup booking (open question 9), tracking (R17), emails (R19), order history (P10) |
 | M5 | Admin dashboard: products, categories, inventory, orders, payments, customers, vouchers, content, reports + best sellers (continuous aggregates), Excel export, Menu Builder + Roles & Permissions with usednd-menu, SUPERADMIN adds/suspends staff by email, Roles/Permissions/RBAC per action, API permission checks, admin activity log (hypertable, SUPERADMIN-only, 18 months), D3 charts, admin data live on the storefront, store branding (versioned, CSS variables) | 8–10 | A1–A17, R22, D19, D20, D24–D29, D31 | Not started |
 | M6 | Marketing + SEO: meta, JSON-LD, sitemap, GA4 + Pixel events, Search Console, WhatsApp, Instagram, newsletter | 9–10 | M1–M8 | Not started |
 | M7 | Hardening + launch: Lighthouse ≥ 90, security pass (ZAP scan, CSP enforced, headers, CORS refusals), backups + restore drill, prod compose + Caddy + SSL, user manual, runbook, training | 11–12 | N1–N8, D30 | Not started |
@@ -36,7 +36,10 @@ Only the items that are started, done or at risk go here. Everything else is "No
 
 | ID | Status | Note |
 |---|---|---|
-| R20 | Done (backend + `/masuk`) | Guest-cart merge after login waits for M4 cart tables (TODO in `login.tsx`) |
+| R20 | Done (backend + `/masuk`) | Guest cart is merged after the code is verified (R12) |
+| P6 Cart / R8 / R12 | Done (fakes) | Guest preview, server cart, merge with adjustments, price-change note (D38) |
+| P7 Checkout / R13 / R14 / R16 | Done (fakes) | Saved or new address with KiriminAja area pickers, tiers from config, cached 6 h (D37), voucher with locked usage count and a rate limit, server-priced summary |
+| P8 Payment / R15 | Done (fake gateway) | Snap token after commit, webhook with signature + Status API + idempotency, 24 h / 15 min windows and the expiry backstop (D36). Real Snap.js not tried yet |
 | R21 | Done | Bootstrap runs in the FastAPI lifespan |
 | P17 | Done | Single page, email → code |
 | P9 | Shell | Shows email and roles, plus logout. Profile and addresses come later |
@@ -83,7 +86,7 @@ Only the items that are started, done or at risk go here. Everything else is "No
 | CI (GitHub Actions) | First run green in 1m12s.
   - Backend: ruff, pyright, migrations up/down/up on TimescaleDB, `alembic check`, pytest.
   - Frontend: API-client drift check, typecheck, lint, prettier, tests, build. |
-| E2E (guest → login → merge → pay) | — |
+| E2E (guest → login → merge → pay) | Tried by hand in the browser on 2026-11-13 against a local stack with the fake providers (see the session log). No Playwright suite yet |
 | Lighthouse mobile (Home, Shop, Product) | — |
 | Restore-from-backup drill | — |
 
@@ -91,11 +94,20 @@ Only the items that are started, done or at risk go here. Everything else is "No
 
 - **KiriminAja tiers.** Same-day and next-day availability depends on the courier, route and account. Confirm the client's account before promising four tiers (D10).
 - **Pickup booking and tracking** (D10, open question 9). KiriminAja can book pickups, but the client hasn't chosen whether to use it. It may only track parcels booked through it, so a hand-entered resi might not be trackable. Check in the sandbox in M4.
-- **Midtrans method codes** (QRIS, GoPay, ShopeePay in Snap). Check them against the current docs in M4, along with whether Snap can apply a different `expiry` per method, and that the client's Midtrans account has the e-wallets enabled (R15, D8).
+- **Midtrans method codes** (QRIS = `other_qris`, GoPay, ShopeePay, Mandiri = `echannel`) are used as D8 says, but not yet confirmed in a sandbox run. The 15-minute window for QRIS and e-wallets is enforced on our side (D36), because Snap has one expiry per token. Also check that the client's Midtrans account has the e-wallets enabled (R15, D8).
+- **Render demo checkout needs setup before it works:** `MIDTRANS_SERVER_KEY`/`MIDTRANS_CLIENT_KEY` (sandbox), the notification URL `https://petshop-frontend-ei1r.onrender.com/api/v1/payments/midtrans/notification` in the Midtrans dashboard, the store origin district in A11 (a KiriminAja district ID, typed by hand for now), and ideally a free scheduler POSTing `/api/v1/jobs/expire-orders` with `JOBS_SECRET`. Without the origin, shipping options answer `503 SHIPPING_ORIGIN_MISSING`.
 - **Re-pack usednd-menu before vendoring.** The React peer fix (`^19.0.0`, its D37) is committed and pushed as `903e5ec` on `main`. Re-pack from that commit or later when vendoring it in M5.
 - **Product data.** If the client has no clean spreadsheet, entering the content will eat the timeline. Product entry isn't in the quote.
 
 ## Session log
+- **2026-11-13 (cart, checkout and payment, M4 part 1), branch `feat/checkout`:**
+  - **Backend:** `carts`/`cart_items`, `shipping_cache`, `rate_events` (migration 0013), plus area IDs on addresses and the Snap token on orders. `POST /cart/preview`, cart CRUD and `POST /cart/merge` (D7). `/addresses` and `/shipping/areas/*` through `ShippingProvider` (`KiriminAjaProvider` + fake). `GET /checkout/shipping-options`, `POST /checkout/quote`, `POST /checkout`, `GET /orders/{id}`, `POST /orders/{id}/payment`. Midtrans webhook `POST /payments/midtrans/notification`, jobs endpoint, worker job, lazy sweeps (D36). New settings in `.env.example` and `render.yaml`.
+  - **Frontend:** `/keranjang` (guest preview or server cart), merge after login with a notice, `/checkout` (address pickers, tiers, voucher, summary, N9), `/checkout/bayar/:orderId` (Snap, polling, test buttons with the fake gateway). Add to cart and the header badge use the server cart when logged in.
+  - **Checks:** 248 backend tests (43 new: cart merge, stock reservation and release incl. a race for the last item, voucher rules at checkout, the Midtrans webhook's signature, idempotency and each status, tier mapping and caching), ruff, pyright strict, migration up/down/up and `alembic check` on plain Postgres 17, frontend typecheck, lint, prettier, 140 unit tests (+9) and build.
+  - **Browser, local stack (8013/3003, fakes, seeded data):** guest adds 2 products → cart priced by preview → `/masuk?next=/checkout` → code login → cart merged (4 items) → empty submit shows N9 errors under each field → new address via the cascading pickers → tiers shown (no cargo under 10 kg) → wrong voucher shows "Kode voucher tidak ditemukan." → HEMAT10 −10 % → order placed, stock reserved, address saved, voucher counted → VA pending (method `bca_va`) → settlement → "Pembayaran diterima", paid with sales events. Second order at 375 px with the saved address (no sideways scroll), pushed past its window → the page expired it and released the stock with no worker running.
+  - **Bug found and fixed in the browser:** quick successive inputs (autofill) overwrote each other in the address form; it now uses functional state updates.
+  - **Not checked:** real Midtrans Snap.js and sandbox notifications, the real KiriminAja API (the response shapes come from its OpenAPI spec), TimescaleDB for migration 0013, Docker, and the Render deploy (nothing pushed).
+  - **Next:** sandbox keys and a sandbox run; P10 order history; R19 order emails; tracking (R17) and pickup booking once open question 9 is answered; an origin-district picker in A11 using the same area endpoints.
 - **2026-11-13 (KiriminAja webhook), branch `feat/kiriminaja-webhook`:** `POST /api/v1/shipping/kiriminaja/webhook` checks the Bearer API key, is exempt from the Origin check, answers `GET` for reachability, and logs events to `shipping_notifications` (migration 0012). New setting `KIRIMINAJA_API_KEY`, also in `render.yaml`. Events aren't applied to orders yet (M4).
   - **Checks:** 198 backend tests (9 new), ruff, pyright, migrations up, down and up, `alembic check`, frontend typecheck and lint. Through the local shop proxy: `GET` 200, a KiriminAja-style `POST` passes the Origin check, and a normal `POST` without Origin still gets 403.
   - **Not checked:** a real KiriminAja event, and the Render deploy.

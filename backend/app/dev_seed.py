@@ -1,7 +1,8 @@
 """Demo data for local development: `uv run python -m app.dev_seed`.
 
-Checkout (M4) isn't built yet, so this is the only way to see orders,
-payments, customers and reports in the admin. It refuses to run in
+Fills a fresh local database with a catalog, customers, a few months of
+orders, payments and vouchers, so the admin and reports have something to
+show. Checkout (M4) makes real orders on top. It refuses to run in
 production and does nothing if products already exist.
 """
 
