@@ -100,7 +100,7 @@ class Order(IdMixin, TimestampMixin, table=True):
     )
 
     number: str = Field(sa_column=Column(String(20), unique=True, nullable=False))
-    """PS-YYMMDD-XXXX (D6). Also Midtrans' order_id."""
+    """<prefix>-YYMMDD-XXXX, e.g. PSH-261113-AB12 (D6). Also Midtrans' and KiriminAja's order_id."""
     user_id: uuid.UUID = Field(
         sa_column=Column(Uuid, ForeignKey("users.id", ondelete="RESTRICT"), nullable=False)
     )

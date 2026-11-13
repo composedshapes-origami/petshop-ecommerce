@@ -2,9 +2,11 @@
 
 import httpx
 import pytest
+from pydantic import ValidationError
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
+from app.core.config import Settings, get_settings
 from app.models.catalog import ProductVariant, StockMovement
 from app.models.orders import PaymentNotification, SalesEvent
 from app.models.vouchers import Voucher
@@ -23,8 +25,24 @@ async def stock_of(session: AsyncSession, v: ProductVariant) -> int:
 
 async def test_number_format(session: AsyncSession) -> None:
     n = await order_service.new_order_number(session)
-    assert len(n) == 14 and n.startswith("PS-") and n[3:9].isdigit() and n[9] == "-"
-    assert not set(n[10:]) & set("01OI")
+    prefix, day, code = n.split("-")
+    assert prefix == "PSH" and len(prefix) >= 3  # KiriminAja needs 3+ (D10)
+    assert len(day) == 6 and day.isdigit() and len(code) == 4
+    assert not set(code) & set("01OI")
+
+
+async def test_number_uses_the_configured_prefix(
+    session: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(get_settings(), "order_number_prefix", "GUKMEO")
+    n = await order_service.new_order_number(session)
+    assert n.startswith("GUKMEO-") and len(n) == 18 <= 20
+
+
+@pytest.mark.parametrize("prefix", ["PS", "psh", "PS1", "TOOLONG", "PS-H", ""])
+def test_prefix_must_be_3_to_6_capital_letters(prefix: str) -> None:
+    with pytest.raises(ValidationError):
+        Settings(order_number_prefix=prefix)  # pyright: ignore[reportCallIssue]
 
 
 async def test_full_lifecycle_and_history(client: httpx.AsyncClient, session: AsyncSession) -> None:

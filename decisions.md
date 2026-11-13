@@ -52,7 +52,8 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
   - Time-ordered IDs keep B-tree inserts sequential, so they're fast and the index stays small.
   - They're safe to show in URLs and don't reveal how many orders exist.
   - Generating them in the app means the ID is known before the insert, which makes outbox rows and related inserts easier, and it doesn't depend on the Postgres version.
-- **Exception:** customers see a separate human-readable **order number**, `PS-YYMMDD-XXXX`, and Midtrans gets it as `order_id`. The UUID stays internal.
+- **Exception:** customers see a separate human-readable **order number**, `PSH-YYMMDD-XXXX`, and Midtrans and KiriminAja get it as `order_id`. The UUID stays internal.
+  - **Prefix (2026-11-13):** was `PS`. KiriminAja needs a registered prefix of at least 3 characters (D10), so it's now `ORDER_NUMBER_PREFIX`, 3–6 capital letters, default `PSH`. Six letters keeps the number within 20 characters. Older numbers keep their old prefix.
 - **Known trade-off:** a UUIDv7 reveals its creation time. That's fine for this shop.
 
 ### D7 · Guest cart in the browser, merged into the server cart on login — Accepted, 2026-11-04
@@ -92,7 +93,7 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
   - The courier service → tier mapping (`sameday`, `nextday`, `regular`, `cargo`) is config, not code.
   - Webhook updates are handled like Midtrans (D8): idempotent, and never trusted on their own. Each one is re-checked with the tracking API before it changes an order.
   - **Webhook (built 2026-11-13):** `POST /api/v1/shipping/kiriminaja/webhook`, registered through the shop's own domain, so the frontend's `/api` proxy wakes a sleeping backend on Render. KiriminAja signs each event with `Authorization: Bearer <our API key>` and `User-Agent: KiriminAja-Push-Services`. The endpoint checks the key in constant time, is exempt from the Origin check (D30), answers `GET` for reachability checks, and logs each event to `shipping_notifications`. Only one callback URL is allowed per account.
-  - **Order ID prefix:** KiriminAja order IDs are "a unique order ID with a string prefix", max 20 chars. Ours are the D6 order numbers, so the prefix is `PS` (`PS-YYMMDD-XXXX`).
+  - **Order ID prefix:** KiriminAja order IDs are "a unique order ID with a string prefix", max 20 chars, and the registered prefix must be at least 3 characters. Ours are the D6 order numbers, so the prefix is `ORDER_NUMBER_PREFIX` (default `PSH`, giving `PSH-YYMMDD-XXXX`). The registered prefix and this setting must match.
   - **Environments:** sandbox `https://tdev.kiriminaja.com`, production `https://client.kiriminaja.com`. Sandbox allows 10 requests a minute.
 - **Why:**
   - One account covers rates, pickup booking, tracking and status webhooks. RajaOngkir only quoted rates and tracked waybills, so the admin had to arrange every pickup by hand.

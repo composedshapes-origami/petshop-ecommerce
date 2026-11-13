@@ -245,11 +245,11 @@ async def main() -> None:
                 await order_service._move(s, order, to, source="admin", user_id=None, note="Seed")  # pyright: ignore[reportPrivateUsage]
         s.add(
             PaymentNotification(
-                order_number="PS-000000-FAKE",
+                order_number="PSH-000000-FAKE",
                 transaction_status="settlement",
                 signature_valid=False,
                 result="invalid_signature",
-                payload={"order_id": "PS-000000-FAKE"},
+                payload={"order_id": "PSH-000000-FAKE"},
             )
         )
         await s.commit()

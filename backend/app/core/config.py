@@ -63,6 +63,11 @@ class Settings(BaseSettings):
     """Base URL the browser loads images from (CDN or bucket URL), no trailing slash."""
     upload_max_bytes: int = 10 * 1024 * 1024
 
+    # Orders (D6). Order numbers are <prefix>-YYMMDD-XXXX. KiriminAja needs the same
+    # prefix registered on the account, at least 3 letters (D10). 6 letters max keeps
+    # the number within 20 chars (orders.number and KiriminAja's order_id limit).
+    order_number_prefix: str = Field(default="PSH", pattern=r"^[A-Z]{3,6}$")
+
     # Shipping (D10). The same key signs KiriminAja's webhooks to us.
     kiriminaja_api_key: str | None = None
 

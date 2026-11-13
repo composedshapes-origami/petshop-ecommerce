@@ -26,7 +26,7 @@ class ShippingNotification(IdMixin, table=True):
     order_ids: list[str] = Field(
         default_factory=lambda: [], sa_column=Column(JSONB, nullable=False)
     )
-    """Our order IDs found in the payload (`PS-YYMMDD-XXXX`, D6), for lookups."""
+    """Our order IDs found in the payload (`PSH-YYMMDD-XXXX`, D6), for lookups."""
     awbs: list[str] = Field(default_factory=lambda: [], sa_column=Column(JSONB, nullable=False))
     result: str = Field(default="received", max_length=20)
     """received (M4 adds applied | duplicate | unknown_order | error)"""

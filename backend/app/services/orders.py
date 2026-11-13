@@ -16,6 +16,7 @@ from sqlalchemy import func, or_, update
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
+from app.core.config import get_settings
 from app.core.db import fetch_rows, fetch_scalar
 from app.core.errors import AppError
 from app.core.text import like_pattern
@@ -64,10 +65,11 @@ ADMIN_ACTIONS: dict[str, tuple[str, ...]] = {
 
 
 async def new_order_number(session: AsyncSession, now: datetime | None = None) -> str:
-    """PS-YYMMDD-XXXX in WIB (D6). Retries on the (rare) collision."""
+    """<prefix>-YYMMDD-XXXX in WIB, e.g. PSH-261113-AB12 (D6). Retries on a collision."""
     day = ((now or utcnow()) + WIB).strftime("%y%m%d")
+    prefix = get_settings().order_number_prefix
     for _ in range(10):
-        number = f"PS-{day}-{''.join(secrets.choice(_ALPHABET) for _ in range(4))}"
+        number = f"{prefix}-{day}-{''.join(secrets.choice(_ALPHABET) for _ in range(4))}"
         if (await session.exec(select(Order.id).where(Order.number == number))).first() is None:
             return number
     raise AppError("ORDER_NUMBER_EXHAUSTED", "Coba lagi sebentar.", 503)

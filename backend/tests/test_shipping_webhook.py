@@ -15,12 +15,12 @@ KEY = "test-kiriminaja-key"
 
 EVENT = {
     "method": "processed_packages",
-    "data": [{"order_id": "PS-261113-AB12", "awb": "KAJ0349032841922", "date": None}],
+    "data": [{"order_id": "PSH-261113-AB12", "awb": "KAJ0349032841922", "date": None}],
     "payment": {"payment_id": "PID-1", "amount": 11200, "status_code": 0},
     "packages": [
         {
             "awb": "KAJ0349032841922",
-            "order_id": "PS-261113-AB12",
+            "order_id": "PSH-261113-AB12",
             "service": "jne",
             "service_type": "REG23",
             "status": 105,
@@ -50,7 +50,7 @@ async def test_event_is_logged_without_an_origin_header(
     assert r.json() == {"status": True}
     row = (await session.exec(select(ShippingNotification))).one()
     assert row.event == "processed_packages"
-    assert row.order_ids == ["PS-261113-AB12"]
+    assert row.order_ids == ["PSH-261113-AB12"]
     assert row.awbs == ["KAJ0349032841922"]
     assert row.payload["payment"]["amount"] == 11200  # unknown fields are kept
 
