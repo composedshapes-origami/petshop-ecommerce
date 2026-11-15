@@ -13,8 +13,9 @@ Plain words, for whoever reads this next:
 
 import hashlib
 import hmac
-from dataclasses import dataclass
-from typing import Any, Protocol
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import Any, Literal, Protocol
 
 from app.core.config import get_settings
 from app.core.errors import AppError
@@ -24,6 +25,42 @@ from app.core.errors import AppError
 class SnapToken:
     token: str
     redirect_url: str
+
+
+KeyKind = Literal["sandbox", "production", "unknown", "missing"]
+
+
+def key_kind(key: str | None, which: Literal["server", "client"]) -> KeyKind:
+    """What a Midtrans key looks like, from its prefix only. Never reveals the key."""
+    if not key:
+        return "missing"
+    if key.startswith(f"SB-Mid-{which}-"):
+        return "sandbox"
+    if key.startswith(f"Mid-{which}-"):
+        return "production"
+    return "unknown"
+
+
+@dataclass(frozen=True)
+class SnapFailure:
+    """Midtrans' last refusal of a Snap token, kept so admins can see why (no secrets)."""
+
+    at: datetime
+    http_status: int | None
+    messages: list[str]
+
+
+@dataclass(frozen=True)
+class GatewayCheck:
+    provider: str
+    sandbox: bool | None
+    server_key: KeyKind
+    client_key: KeyKind
+    auth_ok: bool | None
+    """True: Midtrans accepted the server key. False: refused. None: couldn't tell."""
+    message: str
+    hints: list[str] = field(default_factory=lambda: [])
+    last_snap_error: SnapFailure | None = None
 
 
 class PaymentUnavailableError(AppError):
@@ -70,6 +107,10 @@ class PaymentGateway(Protocol):
 
     async def expire(self, order_id: str) -> dict[str, Any] | None:
         """Close a pending transaction so it can't be paid any more. None if there's none."""
+        ...
+
+    async def check(self) -> GatewayCheck:
+        """Admin diagnostics: is the setup right, and does Midtrans accept our server key?"""
         ...
 
 

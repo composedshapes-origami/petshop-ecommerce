@@ -12387,6 +12387,73 @@
           }
         ]
       }
+    },
+    "/api/v1/admin/content/settings/payment-check": {
+      "post": {
+        "tags": [
+          "admin-content"
+        ],
+        "summary": "Check the Midtrans setup",
+        "description": "Says whether Midtrans accepts our server key and why it last refused a payment.\nAsks Midtrans about a made-up order id, so nothing is created or charged.",
+        "operationId": "admin-content_check_payment",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentCheckRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -17019,6 +17086,90 @@
         ],
         "title": "Page[VoucherRead]"
       },
+      "PaymentCheckRead": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "sandbox": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sandbox"
+          },
+          "server_key": {
+            "type": "string",
+            "enum": [
+              "sandbox",
+              "production",
+              "unknown",
+              "missing"
+            ],
+            "title": "Server Key"
+          },
+          "client_key": {
+            "type": "string",
+            "enum": [
+              "sandbox",
+              "production",
+              "unknown",
+              "missing"
+            ],
+            "title": "Client Key"
+          },
+          "auth_ok": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auth Ok"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "hints": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Hints"
+          },
+          "last_snap_error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SnapFailureRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "sandbox",
+          "server_key",
+          "client_key",
+          "auth_ok",
+          "message",
+          "hints",
+          "last_snap_error"
+        ],
+        "title": "PaymentCheckRead",
+        "description": "A11 diagnostics for Midtrans. Says what kind of keys are set, never the keys."
+      },
       "PaymentDetail": {
         "properties": {
           "payment": {
@@ -19016,6 +19167,40 @@
         ],
         "title": "SimulatePaymentIn",
         "description": "Local runs only (PAYMENT_GATEWAY=fake)."
+      },
+      "SnapFailureRead": {
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "http_status": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Http Status"
+          },
+          "messages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Messages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "at",
+          "http_status",
+          "messages"
+        ],
+        "title": "SnapFailureRead"
       },
       "SocialLinks": {
         "properties": {

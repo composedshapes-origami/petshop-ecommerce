@@ -1,8 +1,8 @@
 import { useState } from "react";
 
-import type { StoreSettingsData, StoreSettingsRead } from "~/api/generated/api";
+import type { PaymentCheckRead, StoreSettingsData, StoreSettingsRead } from "~/api/generated/api";
 import { errorMessage } from "~/api/queries/admin/common";
-import { useSaveSettings, useStoreSettings } from "~/api/queries/admin/content";
+import { useCheckPayment, useSaveSettings, useStoreSettings } from "~/api/queries/admin/content";
 import { Can } from "~/components/admin/Guard";
 import {
   Button,
@@ -243,6 +243,7 @@ function Form({ read }: { read: StoreSettingsRead }) {
           </Field>
         </Panel>
       </div>
+      {editable ? <PaymentCheck /> : null}
       {editable ? (
         <div className="mt-6 flex justify-end">
           <Button
@@ -259,5 +260,77 @@ function Form({ read }: { read: StoreSettingsRead }) {
         </div>
       ) : null}
     </>
+  );
+}
+
+const KEY_KIND: Record<PaymentCheckRead["server_key"], string> = {
+  sandbox: "key sandbox",
+  production: "key production",
+  unknown: "format tidak dikenal",
+  missing: "belum diisi",
+};
+
+/** A11: "Tes koneksi Midtrans". Shows what kind of keys are set, never the keys. */
+function PaymentCheck() {
+  const check = useCheckPayment();
+  const r = check.data;
+  const tone =
+    r?.auth_ok === true
+      ? "border-green-700 bg-green-50"
+      : r?.auth_ok === false
+        ? "border-red-700 bg-red-50"
+        : "border-amber-600 bg-amber-50";
+  return (
+    <Panel
+      title="Pembayaran (Midtrans)"
+      className="mt-6"
+      actions={
+        <Button busy={check.isPending} onClick={() => check.mutate()}>
+          Tes koneksi Midtrans
+        </Button>
+      }
+    >
+      <p className="text-sm text-zinc-500">
+        Mengecek apakah Midtrans menerima server key toko, tanpa membuat transaksi.
+      </p>
+      {check.isError ? <ErrorNote text={errorMessage(check.error)} /> : null}
+      {r ? (
+        <div role="status" className={`mt-3 rounded-md border-l-4 px-4 py-3 text-sm ${tone}`}>
+          <p className="font-semibold">{r.message}</p>
+          <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+            <dt className="text-zinc-500">Mode</dt>
+            <dd>
+              {r.provider === "fake" ? "palsu (lokal)" : r.sandbox ? "sandbox" : "production"}
+            </dd>
+            <dt className="text-zinc-500">Server key</dt>
+            <dd>{KEY_KIND[r.server_key]}</dd>
+            <dt className="text-zinc-500">Client key</dt>
+            <dd>{KEY_KIND[r.client_key]}</dd>
+          </dl>
+          {r.hints.length ? (
+            <ul className="mt-2 list-disc pl-5">
+              {r.hints.map((h) => (
+                <li key={h}>{h}</li>
+              ))}
+            </ul>
+          ) : null}
+          {r.last_snap_error ? (
+            <div className="mt-3 border-t border-black/10 pt-2">
+              <p className="font-semibold">
+                Penolakan pembayaran terakhir ({fmtDateTime(r.last_snap_error.at)}
+                {r.last_snap_error.http_status ? `, HTTP ${r.last_snap_error.http_status}` : ""})
+              </p>
+              <ul className="mt-1 list-disc pl-5">
+                {r.last_snap_error.messages.map((m) => (
+                  <li key={m} className="break-words">
+                    {m}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </Panel>
   );
 }

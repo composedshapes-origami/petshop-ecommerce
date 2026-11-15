@@ -90,6 +90,10 @@ export const useDeletePage = () =>
 
 export const useStoreSettings = () =>
   useAdminQuery(k.settings(), () => api.adminContent.adminContentGetSettings());
+/** A11: does Midtrans accept our server key, and why did it last refuse a payment? */
+export const useCheckPayment = () =>
+  useAdminMutation(() => api.adminContent.adminContentCheckPayment(), { ok: false });
+
 export const useSaveSettings = () =>
   useAdminMutation((body: StoreSettingsData) => api.adminContent.adminContentUpdateSettings(body), {
     fieldErrors: true,

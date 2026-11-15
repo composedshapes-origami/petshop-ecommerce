@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import datetime
-from typing import Annotated, Self
+from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
@@ -259,3 +259,25 @@ class PublicStoreSettings(BaseModel):
     ga4_measurement_id: str
     meta_pixel_id: str
     google_site_verification: str
+
+
+# ---------------------------------------------------------------- payment check
+
+
+class SnapFailureRead(BaseModel):
+    at: datetime
+    http_status: int | None
+    messages: list[str]
+
+
+class PaymentCheckRead(BaseModel):
+    """A11 diagnostics for Midtrans. Says what kind of keys are set, never the keys."""
+
+    provider: str
+    sandbox: bool | None
+    server_key: Literal["sandbox", "production", "unknown", "missing"]
+    client_key: Literal["sandbox", "production", "unknown", "missing"]
+    auth_ok: bool | None
+    message: str
+    hints: list[str]
+    last_snap_error: SnapFailureRead | None

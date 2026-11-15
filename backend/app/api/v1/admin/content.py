@@ -1,6 +1,7 @@
 """Admin: content (A11). Permission key `content`."""
 
 import uuid
+from dataclasses import asdict
 from typing import Annotated
 
 from fastapi import Depends, Query, Response
@@ -10,6 +11,7 @@ from app.api.v1.admin import admin_router
 from app.core.audit import AuditDep
 from app.core.db import SessionDep
 from app.core.permissions import require_permission
+from app.integrations.midtrans import PaymentGateway, get_payment_gateway
 from app.integrations.storage import ObjectStorage, get_storage
 from app.models.auth import User
 from app.models.content import Faq, Page, PostStatus
@@ -24,6 +26,7 @@ from app.schemas.content import (
     FaqRead,
     PageIn,
     PageRead,
+    PaymentCheckRead,
     StoreSettingsData,
     StoreSettingsRead,
 )
@@ -353,3 +356,18 @@ async def update_settings(
     row = await content_service.save_settings(session, body, user.id)
     audit.record("store_settings", "1", before=before, after=dict(row.data))
     return await content_service.settings_read(session, row)
+
+
+@router.post(
+    "/settings/payment-check",
+    response_model=PaymentCheckRead,
+    status_code=200,
+    summary="Check the Midtrans setup",
+    name="check_payment",
+)
+async def check_payment(
+    _: CanUpdate, gateway: Annotated[PaymentGateway, Depends(get_payment_gateway)]
+) -> PaymentCheckRead:
+    """Says whether Midtrans accepts our server key and why it last refused a payment.
+    Asks Midtrans about a made-up order id, so nothing is created or charged."""
+    return PaymentCheckRead.model_validate(asdict(await gateway.check()))
