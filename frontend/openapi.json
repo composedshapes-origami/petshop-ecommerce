@@ -17107,7 +17107,7 @@
             "type": "string",
             "enum": [
               "sandbox",
-              "production",
+              "standard",
               "unknown",
               "missing"
             ],
@@ -17117,7 +17117,7 @@
             "type": "string",
             "enum": [
               "sandbox",
-              "production",
+              "standard",
               "unknown",
               "missing"
             ],

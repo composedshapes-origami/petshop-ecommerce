@@ -264,8 +264,8 @@ function Form({ read }: { read: StoreSettingsRead }) {
 }
 
 const KEY_KIND: Record<PaymentCheckRead["server_key"], string> = {
-  sandbox: "key sandbox",
-  production: "key production",
+  sandbox: "key sandbox (SB-…)",
+  standard: "terisi (format Mid-…)",
   unknown: "format tidak dikenal",
   missing: "belum diisi",
 };

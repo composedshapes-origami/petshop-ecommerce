@@ -1898,9 +1898,9 @@ export interface PaymentCheckRead {
   /** Sandbox */
   sandbox: boolean | null;
   /** Server Key */
-  server_key: "sandbox" | "production" | "unknown" | "missing";
+  server_key: "sandbox" | "standard" | "unknown" | "missing";
   /** Client Key */
-  client_key: "sandbox" | "production" | "unknown" | "missing";
+  client_key: "sandbox" | "standard" | "unknown" | "missing";
   /** Auth Ok */
   auth_ok: boolean | null;
   /** Message */
