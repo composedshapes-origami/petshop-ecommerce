@@ -845,7 +845,7 @@ export interface CheckoutIn {
 
 /** CheckoutRead */
 export interface CheckoutRead {
-  /** A customer's own order (P8). Status comes only from the server, never from Snap. */
+  /** A customer's own order (P8, P10). Status comes only from the server, never from Snap. */
   order: CustomerOrderRead;
   /** What the payment page needs to open Snap (R15). */
   payment: PaymentSession;
@@ -950,8 +950,54 @@ export interface CustomerOrderItem {
 }
 
 /**
+ * CustomerOrderListItem
+ * One row of my order history (P10).
+ */
+export interface CustomerOrderListItem {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Number */
+  number: string;
+  /** Status */
+  status:
+    | "pending_payment"
+    | "paid"
+    | "processing"
+    | "shipped"
+    | "delivered"
+    | "completed"
+    | "cancelled"
+    | "expired"
+    | "refunded";
+  /** Item Count */
+  item_count: number;
+  /** First Item */
+  first_item: string;
+  /** Other Items */
+  other_items: number;
+  /** Total */
+  total: number;
+  /** Courier Service Name */
+  courier_service_name: string | null;
+  /** Courier Code */
+  courier_code: string | null;
+  /** Resi */
+  resi: string | null;
+  /**
+   * Created At
+   * @format date-time
+   */
+  created_at: string;
+  /** Expires At */
+  expires_at: string | null;
+}
+
+/**
  * CustomerOrderRead
- * A customer's own order (P8). Status comes only from the server, never from Snap.
+ * A customer's own order (P8, P10). Status comes only from the server, never from Snap.
  */
 export interface CustomerOrderRead {
   /**
@@ -998,6 +1044,8 @@ export interface CustomerOrderRead {
   shipping_address: Record<string, string>;
   /** Payment Method */
   payment_method: string | null;
+  /** Resi */
+  resi?: string | null;
   /** Items */
   items: CustomerOrderItem[];
   /**
@@ -1009,6 +1057,21 @@ export interface CustomerOrderRead {
   expires_at: string | null;
   /** Paid At */
   paid_at: string | null;
+  /** Shipped At */
+  shipped_at?: string | null;
+  /** Delivered At */
+  delivered_at?: string | null;
+  /** Completed At */
+  completed_at?: string | null;
+  /** Cancelled At */
+  cancelled_at?: string | null;
+  /** Refunded At */
+  refunded_at?: string | null;
+  /**
+   * Timeline
+   * @default []
+   */
+  timeline?: CustomerStatusEvent[];
 }
 
 /** CustomerRead */
@@ -1045,6 +1108,29 @@ export interface CustomerRead {
   addresses: AddressRead[];
   /** Recent Orders */
   recent_orders: OrderListItem[];
+}
+
+/**
+ * CustomerStatusEvent
+ * One step of the order's status timeline (P10, R18). Staff notes stay internal.
+ */
+export interface CustomerStatusEvent {
+  /** To Status */
+  to_status:
+    | "pending_payment"
+    | "paid"
+    | "processing"
+    | "shipped"
+    | "delivered"
+    | "completed"
+    | "cancelled"
+    | "expired"
+    | "refunded";
+  /**
+   * Created At
+   * @format date-time
+   */
+  created_at: string;
 }
 
 /** Dashboard */
@@ -1778,6 +1864,18 @@ export interface PageBlogPostRead {
 export interface PageCustomerListItem {
   /** Items */
   items: CustomerListItem[];
+  /** Total */
+  total: number;
+  /** Page */
+  page: number;
+  /** Page Size */
+  page_size: number;
+}
+
+/** Page[CustomerOrderListItem] */
+export interface PageCustomerOrderListItem {
+  /** Items */
+  items: CustomerOrderListItem[];
   /** Total */
   total: number;
   /** Page */
@@ -3479,6 +3577,27 @@ export interface CheckoutShippingOptionsParams {
    * @pattern ^\d{1,20}$
    */
   district_id: string;
+}
+
+export interface CheckoutListOrdersParams {
+  /**
+   * Page
+   * @min 1
+   * @default 1
+   */
+  page?: number;
+  /**
+   * Page Size
+   * @min 1
+   * @max 50
+   * @default 10
+   */
+  page_size?: number;
+  /**
+   * Group
+   * @default "all"
+   */
+  group?: "all" | "unpaid" | "processing" | "shipped" | "done" | "cancelled";
 }
 
 export interface CheckoutGetOrderParams {
@@ -5488,6 +5607,28 @@ export class Api<
         body: data,
         secure: true,
         type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags checkout
+     * @name CheckoutListOrders
+     * @summary My order history, newest first (P10)
+     * @request GET:/api/v1/orders
+     * @secure
+     */
+    checkoutListOrders: (
+      query: CheckoutListOrdersParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<PageCustomerOrderListItem, ErrorResponse>({
+        path: `/api/v1/orders`,
+        method: "GET",
+        query: query,
+        secure: true,
         format: "json",
         ...params,
       }),

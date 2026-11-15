@@ -1,6 +1,6 @@
 # Petshop E-commerce: status
 
-**As of:** 2026-11-13.
+**As of:** 2026-11-15.
 
 **In one line:** M0, the email-code login, store branding (A17), the **whole Admin Dashboard (A1–A17)**, the storefront catalog and now **cart → checkout → payment (P6–P8)** are built and tested against fakes. The real Midtrans and KiriminAja sandboxes haven't been tried yet (no keys locally). CI passes on GitHub (private repo `composedshapes-origami/petshop-ecommerce`). The bid still hasn't been sent (proposal: `Work & Projects/Proposals/2026-11-04 - Petshop E-commerce Website.md`).
 
@@ -25,7 +25,7 @@
 | M1 | Design in Figma: tokens, mobile + desktop for P1–P19, admin shell. Client approval = payment milestone 2 | 1–2 | V1–V7 | Not started |
 | M2 | Catalog backend: products, variants, categories, stock movements, image upload, search and filters | 3–4 | R1–R5, D5, D18 | Not started |
 | M3 | Auth + storefront: email-code login (R20, D21), SUPERADMIN bootstrap (R21, D22), Mailpit in dev, header/footer, home, shop, dog/cat, product detail, blog, static pages, wishlist | 4–6 | P1–P5, P9, P11–P19, R7, R20, R21, D17, D21, D22 | Not started |
-| M4 | Cart → checkout → pay → ship: guest cart + merge, addresses, KiriminAja tiers, vouchers, Midtrans Snap + webhook, stock reservation, order statuses, tracking, emails | 6–8 | R8, R12–R19, D7–D10 | **In progress.** Cart, merge, addresses, tiers, vouchers, checkout, Snap, webhook and expiry built (branch `feat/checkout`). Left: sandbox runs, pickup booking (open question 9), tracking (R17), emails (R19), order history (P10) |
+| M4 | Cart → checkout → pay → ship: guest cart + merge, addresses, KiriminAja tiers, vouchers, Midtrans Snap + webhook, stock reservation, order statuses, tracking, emails | 6–8 | R8, R12–R19, D7–D10 | **In progress.** Cart, merge, addresses, tiers, vouchers, checkout, Snap, webhook and expiry built (branch `feat/checkout`). Left: pickup booking (open question 9), live tracking (R17), emails (R19). Order history (P10) built on `feat/order-history` |
 | M5 | Admin dashboard: products, categories, inventory, orders, payments, customers, vouchers, content, reports + best sellers (continuous aggregates), Excel export, Menu Builder + Roles & Permissions with usednd-menu, SUPERADMIN adds/suspends staff by email, Roles/Permissions/RBAC per action, API permission checks, admin activity log (hypertable, SUPERADMIN-only, 18 months), D3 charts, admin data live on the storefront, store branding (versioned, CSS variables) | 8–10 | A1–A17, R22, D19, D20, D24–D29, D31 | Not started |
 | M6 | Marketing + SEO: meta, JSON-LD, sitemap, GA4 + Pixel events, Search Console, WhatsApp, Instagram, newsletter | 9–10 | M1–M8 | Not started |
 | M7 | Hardening + launch: Lighthouse ≥ 90, security pass (ZAP scan, CSP enforced, headers, CORS refusals), backups + restore drill, prod compose + Caddy + SSL, user manual, runbook, training | 11–12 | N1–N8, D30 | Not started |
@@ -42,7 +42,8 @@ Only the items that are started, done or at risk go here. Everything else is "No
 | P8 Payment / R15 | Done (fake gateway) | Snap token after commit, webhook with signature + Status API + idempotency, 24 h / 15 min windows and the expiry backstop (D36). Real Snap.js not tried yet |
 | R21 | Done | Bootstrap runs in the FastAPI lifespan |
 | P17 | Done | Single page, email → code |
-| P9 | Shell | Shows email and roles, plus logout. Profile and addresses come later |
+| P9 | Shell | Shows email and roles, a link to Pesanan Saya, plus logout. Profile and addresses come later |
+| P10 Order history | Built (branch `feat/order-history`) | `/akun/pesanan`: my orders newest first, tabs (Semua, Belum dibayar, Diproses, Dikirim, Selesai, Dibatalkan), 10 per page, pay link on unpaid ones. `/akun/pesanan/:id`: status timeline from the status log, courier + resi with a copy button, items, totals, address. Live courier tracking (R17) waits on open question 9 |
 | A1 Products | Done (API + page) | CRUD, variants, search (name/brand/SKU/tag), filters, sort, bulk activate, duplicate, soft delete, ordered images (max 8) |
 | A2 Categories | Done (API + page) | 2 levels, slug, pet type, guarded delete |
 | A3 Inventory | Done (API + page) | Quick edit (adjustment), restock, low stock, movement history. Row-locked, never below 0 |
@@ -100,6 +101,11 @@ Only the items that are started, done or at risk go here. Everything else is "No
 - **Product data.** If the client has no clean spreadsheet, entering the content will eat the timeline. Product entry isn't in the quote.
 
 ## Session log
+- **2026-11-15 (order history, P10), branch `feat/order-history`:**
+  - **Backend:** `GET /api/v1/orders?group=&page=&page_size=` lists only the caller's orders, newest first. Groups: `unpaid` (pending_payment), `processing` (paid, processing), `shipped`, `done` (delivered, completed), `cancelled` (cancelled, expired, refunded). Before listing it settles up to 5 of the caller's overdue unpaid orders, so none shows as payable (D9, D36). `GET /orders/{id}` now also returns `resi`, the shipped/delivered/completed/cancelled/refunded times and a `timeline` (status and time only; staff notes and who made the change stay internal). No migration.
+  - **Frontend:** `/akun/pesanan` (tabs in `?status=`, pages in `?hal=`, row per order: number, status badge, date, first product + count, resi, total, Bayar for unpaid, Lihat detail) and `/akun/pesanan/:id` (status, pay-before time and Lanjutkan pembayaran when unpaid, timeline, courier and resi with Salin, then the same items/totals/address block as the payment page, now `components/orders/OrderSummary.tsx`). `/akun` links to it; the payment page's result panel links to the order. Logged-out visitors go to `/masuk?next=…`.
+  - **Checks:** 263 backend tests (4 new: only my orders, tabs and paging, overdue expiry on listing, timeline and resi without staff notes), ruff, pyright; frontend typecheck, lint, prettier, 146 tests (6 new for tabs and the timeline).
+  - **Not done:** live courier tracking (R17) needs open question 9; the detail says to track on the courier's site with the resi.
 - **2026-11-15 (Midtrans on the demo), branches `feat/midtrans-check`, `fix/midtrans-key-kind`:** first real sandbox payment on Render: GoPay QRIS for PSH-261115-QL8P settled in the Midtrans simulator, but its notification never reached us (the dashboard URL wasn't live yet). Added: an admin "Tes koneksi Midtrans" button in store settings (mode, key kinds by prefix only, whether Midtrans accepts the server key, its last refusal); a Status API re-check from the payment page; expiry without Midtrans for orders that never got a Snap token (PSH-261113-MA46 had kept its stock for a day because Midtrans was refusing us); dashboard test pings answered 200. Newer Midtrans accounts use `Mid-…` keys in sandbox too, so the check no longer calls them production. Checks: 258 backend tests, ruff, pyright; frontend typecheck, lint, prettier, 140 tests, build.
   - **Found while testing, fixed the same day (branch `fix/checkout-ui-nits`):** quick + clicks in a guest cart now each count; clearing the voucher field clears its error; services with no estimate show none; orders keep the service name ("SPX Economy", migration 0014) for the payment page, admin order and packing slip; a KiriminAja sandbox rate limit (a 302) is reported as such.
   - **Still open:** the shop's `/api` proxy gives up before a sleeping Render backend wakes (~42 s), so the first visitor after a quiet spell sees an empty shop.

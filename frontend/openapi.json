@@ -2272,6 +2272,135 @@
         ]
       }
     },
+    "/api/v1/orders": {
+      "get": {
+        "tags": [
+          "checkout"
+        ],
+        "summary": "My order history, newest first (P10)",
+        "operationId": "checkout_list_orders",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 10,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "group",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "all",
+                "unpaid",
+                "processing",
+                "shipped",
+                "done",
+                "cancelled"
+              ],
+              "type": "string",
+              "default": "all",
+              "title": "Group"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_CustomerOrderListItem_"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
     "/api/v1/orders/{order_id}": {
       "get": {
         "tags": [
@@ -14753,6 +14882,117 @@
         ],
         "title": "CustomerOrderItem"
       },
+      "CustomerOrderListItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_payment",
+              "paid",
+              "processing",
+              "shipped",
+              "delivered",
+              "completed",
+              "cancelled",
+              "expired",
+              "refunded"
+            ],
+            "title": "Status"
+          },
+          "item_count": {
+            "type": "integer",
+            "title": "Item Count"
+          },
+          "first_item": {
+            "type": "string",
+            "title": "First Item"
+          },
+          "other_items": {
+            "type": "integer",
+            "title": "Other Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "courier_service_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Courier Service Name"
+          },
+          "courier_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Courier Code"
+          },
+          "resi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resi"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "status",
+          "item_count",
+          "first_item",
+          "other_items",
+          "total",
+          "courier_service_name",
+          "courier_code",
+          "resi",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "CustomerOrderListItem",
+        "description": "One row of my order history (P10)."
+      },
       "CustomerOrderRead": {
         "properties": {
           "id": {
@@ -14883,6 +15123,17 @@
             ],
             "title": "Payment Method"
           },
+          "resi": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resi"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/CustomerOrderItem"
@@ -14918,6 +15169,74 @@
               }
             ],
             "title": "Paid At"
+          },
+          "shipped_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shipped At"
+          },
+          "delivered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivered At"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
+          },
+          "refunded_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refunded At"
+          },
+          "timeline": {
+            "items": {
+              "$ref": "#/components/schemas/CustomerStatusEvent"
+            },
+            "type": "array",
+            "title": "Timeline",
+            "default": []
           }
         },
         "type": "object",
@@ -14943,7 +15262,7 @@
           "paid_at"
         ],
         "title": "CustomerOrderRead",
-        "description": "A customer's own order (P8). Status comes only from the server, never from Snap."
+        "description": "A customer's own order (P8, P10). Status comes only from the server, never from Snap."
       },
       "CustomerRead": {
         "properties": {
@@ -15047,6 +15366,37 @@
           "recent_orders"
         ],
         "title": "CustomerRead"
+      },
+      "CustomerStatusEvent": {
+        "properties": {
+          "to_status": {
+            "type": "string",
+            "enum": [
+              "pending_payment",
+              "paid",
+              "processing",
+              "shipped",
+              "delivered",
+              "completed",
+              "cancelled",
+              "expired",
+              "refunded"
+            ],
+            "title": "To Status"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "to_status",
+          "created_at"
+        ],
+        "title": "CustomerStatusEvent",
+        "description": "One step of the order's status timeline (P10, R18). Staff notes stay internal."
       },
       "Dashboard": {
         "properties": {
@@ -16839,6 +17189,37 @@
           "page_size"
         ],
         "title": "Page[CustomerListItem]"
+      },
+      "Page_CustomerOrderListItem_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CustomerOrderListItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[CustomerOrderListItem]"
       },
       "Page_InventoryItem_": {
         "properties": {

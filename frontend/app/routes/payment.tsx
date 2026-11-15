@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useParams } from "react-router";
 import type { Route } from "./+types/payment";
 import type { CustomerOrderRead, PaymentSession } from "~/api/generated/api";
 import { useOrder, usePaymentSession, useSimulatePayment } from "~/api/queries/checkout";
+import { OrderSummary } from "~/components/orders/OrderSummary";
 import { t } from "~/i18n/id";
 import { fmtDateTime } from "~/lib/admin/format";
 import { formatRupiah } from "~/lib/formatRupiah";
@@ -80,12 +81,20 @@ function StatusPanel({ order }: { order: CustomerOrderRead }) {
     <div role="status" className={`rounded-card border-2 p-6 ${tone}`}>
       <h2 className="text-2xl text-navy-900">{title}</h2>
       <p className="mt-2 text-navy-700">{lead}</p>
-      <Link
-        to="/shop"
-        className="mt-4 inline-flex min-h-11 items-center rounded-full bg-navy-900 px-6 font-semibold text-white"
-      >
-        {p.shopAgain}
-      </Link>
+      <div className="mt-4 flex flex-wrap gap-3">
+        <Link
+          to={`/akun/pesanan/${order.id}`}
+          className="inline-flex min-h-11 items-center rounded-full bg-navy-900 px-6 font-semibold text-white"
+        >
+          {p.viewOrder}
+        </Link>
+        <Link
+          to="/shop"
+          className="inline-flex min-h-11 items-center rounded-full border border-navy-900 px-6 font-semibold text-navy-900"
+        >
+          {p.shopAgain}
+        </Link>
+      </div>
     </div>
   );
 }
@@ -222,71 +231,6 @@ function DevPayment({ orderId }: { orderId: string }) {
           {p.devExpire}
         </button>
       </div>
-    </div>
-  );
-}
-
-function OrderSummary({ order }: { order: CustomerOrderRead }) {
-  const addr = order.shipping_address;
-  const c = t.checkout;
-  return (
-    <div className="mt-6 grid gap-4 md:grid-cols-2">
-      <div className="rounded-card bg-card p-5">
-        <h2 className="mb-3 text-lg text-navy-900">{p.items}</h2>
-        <ul className="space-y-2 text-sm text-navy-700">
-          {order.items.map((i) => (
-            <li key={i.sku} className="flex justify-between gap-3">
-              <span>
-                {i.product_name} · {i.variant_name} × {i.quantity}
-              </span>
-              <span className="font-semibold text-navy-900">{formatRupiah(i.line_total)}</span>
-            </li>
-          ))}
-        </ul>
-        <dl className="mt-4 space-y-1 border-t border-navy-900/10 pt-3 text-sm text-navy-700">
-          <SumRow label={c.subtotal} value={order.subtotal} />
-          {order.discount ? <SumRow label={c.discount} value={-order.discount} /> : null}
-          <SumRow label={c.shipping} value={order.shipping_cost} />
-          {order.shipping_discount ? (
-            <SumRow label={c.shippingDiscount} value={-order.shipping_discount} />
-          ) : null}
-          <div className="flex justify-between pt-2 text-base font-bold text-navy-900">
-            <dt>{c.total}</dt>
-            <dd>{formatRupiah(order.total)}</dd>
-          </div>
-        </dl>
-      </div>
-      <div className="rounded-card bg-card p-5 text-sm text-navy-700">
-        <h2 className="mb-3 text-lg text-navy-900">{p.shipTo}</h2>
-        <p className="font-semibold text-navy-900">
-          {addr.recipient} · {addr.phone}
-        </p>
-        <p>
-          {addr.street}, {addr.district}, {addr.city}, {addr.province} {addr.postal_code}
-        </p>
-        {addr.notes ? <p className="mt-1 text-muted">{addr.notes}</p> : null}
-        <p className="mt-3">
-          <span className="text-muted">{p.courier}: </span>
-          {order.courier_service_name ??
-            `${order.courier_code?.toUpperCase() ?? ""} ${order.courier_service ?? ""}`}
-          {order.shipping_tier ? ` (${c.tiers[order.shipping_tier as keyof typeof c.tiers]})` : ""}
-        </p>
-        {order.payment_method ? (
-          <p>
-            <span className="text-muted">{p.method}: </span>
-            {order.payment_method}
-          </p>
-        ) : null}
-      </div>
-    </div>
-  );
-}
-
-function SumRow({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="flex justify-between">
-      <dt>{label}</dt>
-      <dd>{formatRupiah(value)}</dd>
     </div>
   );
 }

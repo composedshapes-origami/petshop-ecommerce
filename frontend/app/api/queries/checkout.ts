@@ -4,6 +4,8 @@ import { useSession } from "~/stores/session";
 
 import { api } from "../client";
 import type { AddressIn, CheckoutIn, QuoteIn, SimulatePaymentIn } from "../generated/api";
+import type { OrderGroup } from "~/lib/orderHistory";
+
 import { cartKeys } from "./cart";
 
 export const checkoutKeys = {
@@ -12,6 +14,7 @@ export const checkoutKeys = {
   shipping: (districtId: string) => ["checkout", "shipping", districtId] as const,
   quote: (q: QuoteIn) => ["checkout", "quote", q] as const,
   order: (id: string) => ["orders", id] as const,
+  history: (group: string, page: number) => ["orders", "history", group, page] as const,
 };
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -117,6 +120,18 @@ export function usePaymentSession() {
     mutationFn: (orderId: string) => api.checkout.checkoutPayment({ orderId }),
     onSuccess: (_s, orderId) =>
       queryClient.invalidateQueries({ queryKey: checkoutKeys.order(orderId) }),
+  });
+}
+
+export const HISTORY_PAGE_SIZE = 10;
+
+/** My orders for one tab and page (P10). The server settles overdue unpaid ones first. */
+export function useOrderHistory(group: OrderGroup, page: number) {
+  return useQuery({
+    queryKey: checkoutKeys.history(group, page),
+    queryFn: () => api.checkout.checkoutListOrders({ group, page, page_size: HISTORY_PAGE_SIZE }),
+    enabled: useAuthed(),
+    placeholderData: keepPreviousData,
   });
 }
 
