@@ -275,8 +275,8 @@ class PaymentCheckRead(BaseModel):
 
     provider: str
     sandbox: bool | None
-    server_key: Literal["sandbox", "production", "unknown", "missing"]
-    client_key: Literal["sandbox", "production", "unknown", "missing"]
+    server_key: Literal["sandbox", "standard", "unknown", "missing"]
+    client_key: Literal["sandbox", "standard", "unknown", "missing"]
     auth_ok: bool | None
     message: str
     hints: list[str]

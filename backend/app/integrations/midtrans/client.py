@@ -133,8 +133,11 @@ class MidtransGateway:
         server, client = key_kind(self._server_key, "server"), key_kind(self._client_key, "client")
         hints: list[str] = []
         for name, kind in (("Server key", server), ("Client key", client)):
-            if kind in ("sandbox", "production") and kind != mode:
-                hints.append(f"{name} terlihat seperti key {kind}, tapi server mode {mode}.")
+            if kind == "sandbox" and not self._sandbox:
+                hints.append(f"{name} adalah key sandbox (SB-…), tapi server mode production.")
+            if kind == "unknown":
+                prefix = "Mid-server-" if name == "Server key" else "Mid-client-"
+                hints.append(f"{name} tidak berawalan {prefix}…; cek salinannya.")
             if kind == "missing":
                 env = "MIDTRANS_SERVER_KEY" if name == "Server key" else "MIDTRANS_CLIENT_KEY"
                 hints.append(f"{env} belum diisi di backend.")

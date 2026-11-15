@@ -27,17 +27,20 @@ class SnapToken:
     redirect_url: str
 
 
-KeyKind = Literal["sandbox", "production", "unknown", "missing"]
+KeyKind = Literal["sandbox", "standard", "unknown", "missing"]
 
 
 def key_kind(key: str | None, which: Literal["server", "client"]) -> KeyKind:
-    """What a Midtrans key looks like, from its prefix only. Never reveals the key."""
+    """What a Midtrans key looks like, from its prefix only. Never reveals the key.
+
+    Older sandbox keys start `SB-Mid-…`. Newer accounts get `Mid-…` keys in both
+    sandbox and production, so `standard` says nothing about the mode."""
     if not key:
         return "missing"
     if key.startswith(f"SB-Mid-{which}-"):
         return "sandbox"
     if key.startswith(f"Mid-{which}-"):
-        return "production"
+        return "standard"
     return "unknown"
 
 

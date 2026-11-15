@@ -18,6 +18,7 @@ SB_SERVER = "SB-Mid-server-abc123"
 URL = "/api/v1/admin/content/settings/payment-check"
 
 Handler = Callable[[httpx.Request], httpx.Response]
+REAL_CLIENT = httpx.AsyncClient  # before any test patches it
 
 
 def gateway(
@@ -27,10 +28,8 @@ def gateway(
     client_key: str | None = "SB-Mid-client-xyz",
     sandbox: bool = True,
 ) -> MidtransGateway:
-    real = httpx.AsyncClient
-
     def fake_client(**kwargs: Any) -> httpx.AsyncClient:
-        return real(transport=httpx.MockTransport(handler), **kwargs)
+        return REAL_CLIENT(transport=httpx.MockTransport(handler), **kwargs)
 
     monkeypatch.setattr(midtrans_client.httpx, "AsyncClient", fake_client)
     settings = Settings(  # pyright: ignore[reportCallIssue]
@@ -48,7 +47,7 @@ def answer(status: int, body: dict[str, Any]) -> Handler:
 
 def test_key_kind_reads_the_prefix_only() -> None:
     assert key_kind("SB-Mid-server-x", "server") == "sandbox"
-    assert key_kind("Mid-server-x", "server") == "production"
+    assert key_kind("Mid-server-x", "server") == "standard"
     assert key_kind("Mid-client-x", "server") == "unknown"
     assert key_kind("", "client") == "missing"
     assert key_kind(None, "client") == "missing"
@@ -81,16 +80,23 @@ async def test_refused_key_says_so(monkeypatch: pytest.MonkeyPatch) -> None:
     assert SB_SERVER not in json.dumps(result.__dict__, default=str)
 
 
-async def test_mode_mismatch_and_missing_keys_are_hinted(monkeypatch: pytest.MonkeyPatch) -> None:
-    gw = gateway(
-        monkeypatch,
-        answer(401, {"status_code": "401"}),
-        server_key="Mid-server-live",
-        client_key=None,
-    )
+async def test_key_hints(monkeypatch: pytest.MonkeyPatch) -> None:
+    # New accounts get Mid-… keys in sandbox too: that's fine, no warning.
+    ok = await gateway(
+        monkeypatch, answer(404, {}), server_key="Mid-server-a", client_key="Mid-client-b"
+    ).check()
+    assert ok.auth_ok is True and ok.hints == []
+    assert (ok.server_key, ok.client_key) == ("standard", "standard")
+
+    # An old-style sandbox key on a production server, and a missing client key.
+    gw = gateway(monkeypatch, answer(401, {"status_code": "401"}), client_key=None, sandbox=False)
     result = await gw.check()
-    assert any("production" in h and "sandbox" in h for h in result.hints)
+    assert any("SB-" in h and "production" in h for h in result.hints)
     assert any("MIDTRANS_CLIENT_KEY" in h for h in result.hints)
+
+    # Something that isn't a Midtrans key at all (e.g. pasted with a label).
+    odd = await gateway(monkeypatch, answer(401, {}), server_key="Server Key: x").check()
+    assert odd.server_key == "unknown" and any("Mid-server-" in h for h in odd.hints)
 
     none = await gateway(monkeypatch, answer(404, {}), server_key=None).check()
     assert none.auth_ok is False and none.server_key == "missing"
