@@ -217,8 +217,17 @@ class CustomerOrderItem(BaseModel):
     line_total: int
 
 
+class CustomerStatusEvent(BaseModel):
+    """One step of the order's status timeline (P10, R18). Staff notes stay internal."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    to_status: OrderStatus
+    created_at: datetime
+
+
 class CustomerOrderRead(BaseModel):
-    """A customer's own order (P8). Status comes only from the server, never from Snap."""
+    """A customer's own order (P8, P10). Status comes only from the server, never from Snap."""
 
     id: uuid.UUID
     number: str
@@ -236,10 +245,40 @@ class CustomerOrderRead(BaseModel):
     shipping_etd: str | None
     shipping_address: dict[str, str]
     payment_method: str | None
+    resi: str | None = None
     items: list[CustomerOrderItem]
     created_at: datetime
     expires_at: datetime | None
     paid_at: datetime | None
+    shipped_at: datetime | None = None
+    delivered_at: datetime | None = None
+    completed_at: datetime | None = None
+    cancelled_at: datetime | None = None
+    refunded_at: datetime | None = None
+    timeline: list[CustomerStatusEvent] = []
+
+
+OrderGroup = Literal["all", "unpaid", "processing", "shipped", "done", "cancelled"]
+"""The tabs on P10. Each groups statuses the customer thinks of as one (R18)."""
+
+
+class CustomerOrderListItem(BaseModel):
+    """One row of my order history (P10)."""
+
+    id: uuid.UUID
+    number: str
+    status: OrderStatus
+    item_count: int
+    first_item: str
+    """The first product's name, so the row says what was bought."""
+    other_items: int
+    """How many more lines the order has besides the first."""
+    total: int
+    courier_service_name: str | None
+    courier_code: str | None
+    resi: str | None
+    created_at: datetime
+    expires_at: datetime | None
 
 
 class CheckoutRead(BaseModel):

@@ -14,6 +14,8 @@ export default [
     route("checkout/bayar/:orderId", "routes/payment.tsx"),
     route("masuk", "routes/login.tsx"),
     route("akun", "routes/account.tsx"),
+    route("akun/pesanan", "routes/orders.tsx"),
+    route("akun/pesanan/:orderId", "routes/order-detail.tsx"),
     route("*", "routes/not-found.tsx"),
   ]),
   // Admin (client-rendered, D2). Its own layout and neutral theme (D31).

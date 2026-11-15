@@ -14,7 +14,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import timedelta
 
-from sqlalchemy import func
+from sqlalchemy import ColumnElement, func
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -30,6 +30,7 @@ from app.models.orders import (
     PAID_STATUSES,
     Order,
     OrderItem,
+    OrderStatus,
     OrderStatusHistory,
 )
 from app.models.vouchers import Voucher, VoucherRedemption
@@ -39,12 +40,16 @@ from app.schemas.cart import (
     CheckoutIn,
     CheckoutRead,
     CustomerOrderItem,
+    CustomerOrderListItem,
     CustomerOrderRead,
+    CustomerStatusEvent,
+    OrderGroup,
     PaymentSession,
     QuoteIn,
     QuoteRead,
     ShippingService,
 )
+from app.schemas.common import PageParams
 from app.services import addresses as address_service
 from app.services import cart as cart_service
 from app.services import orders as order_service
@@ -559,6 +564,13 @@ async def get_own_order(session: AsyncSession, user_id: uuid.UUID, order_id: uui
 
 async def customer_order(session: AsyncSession, order: Order) -> CustomerOrderRead:
     items = await order_service.order_items(session, order.id)
+    history = (
+        await session.exec(
+            select(OrderStatusHistory)
+            .where(OrderStatusHistory.order_id == order.id)
+            .order_by(col(OrderStatusHistory.created_at), col(OrderStatusHistory.id))
+        )
+    ).all()
     return CustomerOrderRead(
         **order.model_dump(
             include={
@@ -576,12 +588,98 @@ async def customer_order(session: AsyncSession, order: Order) -> CustomerOrderRe
                 "courier_service_name",
                 "shipping_etd",
                 "payment_method",
+                "resi",
                 "created_at",
                 "expires_at",
                 "paid_at",
+                "shipped_at",
+                "delivered_at",
+                "completed_at",
+                "cancelled_at",
+                "refunded_at",
             }
         ),
         status=order.status,  # pyright: ignore[reportArgumentType]
         shipping_address={k: str(v) for k, v in order.shipping_address.items()},
         items=[CustomerOrderItem.model_validate(i) for i in items],
+        timeline=[CustomerStatusEvent.model_validate(h) for h in history],
     )
+
+
+# ---------------------------------------------------------------- order history (P10)
+
+ORDER_GROUPS: dict[OrderGroup, tuple[OrderStatus, ...]] = {
+    "unpaid": ("pending_payment",),
+    "processing": ("paid", "processing"),
+    "shipped": ("shipped",),
+    "done": ("delivered", "completed"),
+    "cancelled": ("cancelled", "expired", "refunded"),
+}
+OVERDUE_PER_VISIT = 5
+"""How many overdue unpaid orders one history visit settles (each may ask Midtrans)."""
+
+
+async def settle_my_overdue(
+    session: AsyncSession, gateway: PaymentGateway, user_id: uuid.UUID
+) -> None:
+    """Without a worker (Render) an unpaid order can outlive its window: settle mine now (D9)."""
+    overdue = (
+        await session.exec(
+            select(Order.id)
+            .where(
+                Order.user_id == user_id,
+                Order.status == "pending_payment",
+                col(Order.expires_at) < utcnow(),
+            )
+            .order_by(col(Order.expires_at))
+            .limit(OVERDUE_PER_VISIT)
+        )
+    ).all()
+    for order_id in overdue:
+        await payment_status.settle_overdue(session, gateway, order_id)
+
+
+async def list_own_orders(
+    session: AsyncSession, user_id: uuid.UUID, page: PageParams, group: OrderGroup = "all"
+) -> tuple[list[CustomerOrderListItem], int]:
+    """My orders, newest first. Only ever the caller's own (R12)."""
+    where: list[ColumnElement[bool]] = [col(Order.user_id) == user_id]
+    if group != "all":
+        where.append(col(Order.status).in_(ORDER_GROUPS[group]))
+    total = int((await session.exec(select(func.count()).select_from(Order).where(*where))).one())
+    orders = (
+        await session.exec(
+            select(Order)
+            .where(*where)
+            .order_by(col(Order.created_at).desc(), col(Order.id).desc())
+            .offset(page.offset)
+            .limit(page.page_size)
+        )
+    ).all()
+    lines: dict[uuid.UUID, list[OrderItem]] = {o.id: [] for o in orders}
+    if orders:
+        for item in (
+            await session.exec(
+                select(OrderItem)
+                .where(col(OrderItem.order_id).in_(list(lines)))
+                .order_by(col(OrderItem.id))
+            )
+        ).all():
+            lines[item.order_id].append(item)
+    return [
+        CustomerOrderListItem(
+            id=o.id,
+            number=o.number,
+            status=o.status,  # pyright: ignore[reportArgumentType]
+            item_count=sum(i.quantity for i in lines[o.id]),
+            first_item=lines[o.id][0].product_name if lines[o.id] else "",
+            other_items=max(len(lines[o.id]) - 1, 0),
+            total=o.total,
+            courier_service_name=o.courier_service_name,
+            courier_code=o.courier_code,
+            resi=o.resi,
+            created_at=o.created_at,
+            expires_at=o.expires_at,
+        )
+        for o in orders
+    ], total

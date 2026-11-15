@@ -43,7 +43,7 @@ Language: Bahasa Indonesia by default. Currency: IDR shown as `Rp 125.000`, with
 | P7 | Checkout | `/checkout` | `10-checkout` | Login required. Indonesian address form, not the template's |
 | P8 | Payment | `/checkout/bayar/:orderId` | (none) | Midtrans Snap. Pending, success and failure states |
 | P9 | My account | `/akun` | `01-login` style | Profile (name, phone), addresses. Changing the email sends a code to the **new** address and only switches after it's verified |
-| P10 | Order history | `/akun/pesanan`, `/akun/pesanan/:id` | `15-cart` table style | Status timeline and tracking |
+| P10 | Order history | `/akun/pesanan`, `/akun/pesanan/:id` | `15-cart` table style | List: newest first, 10 per page, status tabs (Semua, Belum dibayar, Diproses, Dikirim, Selesai, Dibatalkan), a pay link on unpaid orders. Detail: status timeline (R18), courier and resi, items, totals, address. Live tracking per R17 |
 | P11 | About us | `/tentang-kami` | `11-about` | |
 | P12 | Contact us | `/kontak` | `04-contact` | Form, WhatsApp button, Google Maps embed of the client's address |
 | P13 | FAQ | `/faq` | (none) | Accordion, managed from admin |

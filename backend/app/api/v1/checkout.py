@@ -18,12 +18,15 @@ from app.integrations.storage import ObjectStorage, get_storage
 from app.schemas.cart import (
     CheckoutIn,
     CheckoutRead,
+    CustomerOrderListItem,
     CustomerOrderRead,
+    OrderGroup,
     PaymentSession,
     QuoteIn,
     QuoteRead,
     ShippingOptionsRead,
 )
+from app.schemas.common import Page, PageParams
 from app.services import cart as cart_service
 from app.services import checkout as checkout_service
 from app.services import payment_status
@@ -94,6 +97,27 @@ async def place_order(
     gateway: GatewayDep,
 ) -> CheckoutRead:
     return await checkout_service.place_order(session, storage, provider, gateway, user, body)
+
+
+@router.get(
+    "/orders",
+    response_model=Page[CustomerOrderListItem],
+    summary="My order history, newest first (P10)",
+    responses=_errors,
+)
+async def list_orders(
+    user: CurrentUser,
+    session: SessionDep,
+    gateway: GatewayDep,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=50)] = 10,
+    group: OrderGroup = "all",
+) -> Page[CustomerOrderListItem]:
+    # Unpaid orders past their window are settled first, so none shows as payable (D9).
+    await checkout_service.settle_my_overdue(session, gateway, user.id)
+    params = PageParams(page=page, page_size=page_size)
+    items, total = await checkout_service.list_own_orders(session, user.id, params, group)
+    return Page(items=items, total=total, page=page, page_size=page_size)
 
 
 @router.get(

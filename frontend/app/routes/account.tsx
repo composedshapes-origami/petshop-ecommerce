@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 import type { Route } from "./+types/account";
 import { useLogout, useMe } from "~/api/queries/auth";
@@ -12,7 +12,7 @@ export function meta({ matches }: Route.MetaArgs) {
   return [{ title: `${t.account.title} | ${store}` }, { name: "robots", content: "noindex" }];
 }
 
-/** P9 shell. Client-only (D2): profile and addresses arrive in M3/M4. */
+/** P9 shell. Client-only (D2). Links to my orders (P10). */
 export default function Account() {
   const navigate = useNavigate();
   const status = useSession((s) => s.status);
@@ -54,6 +54,17 @@ export default function Account() {
                 </div>
               ) : null}
             </dl>
+            <Link
+              to="/akun/pesanan"
+              data-testid="account-orders"
+              className="mt-6 flex min-h-11 items-center justify-between rounded-xl bg-white px-4 py-3 text-navy-900 hover:bg-sun-400/20"
+            >
+              <span>
+                <span className="block font-semibold">{t.account.orders}</span>
+                <span className="block text-sm text-muted">{t.account.ordersLead}</span>
+              </span>
+              <span aria-hidden>›</span>
+            </Link>
             <button
               type="button"
               onClick={() =>
