@@ -10,6 +10,7 @@ import {
   voucherMessage,
 } from "~/lib/checkoutRules";
 import { loadSnap } from "~/lib/snap";
+import { t } from "~/i18n/id";
 import { useGuestCart } from "~/stores/guestCart";
 
 const filled = {
@@ -100,5 +101,13 @@ describe("snap loader (R15)", () => {
     await expect(loadSnap("https://evil.example/snap.js", "k")).rejects.toThrow();
     await expect(loadSnap("http://app.midtrans.com/snap/snap.js", "k")).rejects.toThrow();
     expect(document.querySelector("script[data-client-key]")).toBeNull();
+  });
+});
+
+describe("delivery estimates", () => {
+  it("says nothing when the courier gives no estimate", () => {
+    expect(t.checkout.etd("")).toBe("");
+    expect(t.checkout.etd("0")).toBe("Estimasi hari ini");
+    expect(t.checkout.etd("1-2")).toBe("Estimasi 1-2 hari");
   });
 });

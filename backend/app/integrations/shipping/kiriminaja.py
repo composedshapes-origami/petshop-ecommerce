@@ -88,6 +88,10 @@ class KiriminAjaProvider:
         except httpx.HTTPError as exc:
             log.warning("kiriminaja %s failed: %s", path, type(exc).__name__)
             raise ShippingUnavailableError(type(exc).__name__) from exc
+        if res.status_code == 429 or res.is_redirect:
+            # The sandbox (10 requests a minute) answers its limit with a 302 to its home page.
+            log.warning("kiriminaja %s: rate limited (HTTP %s)", path, res.status_code)
+            raise ShippingUnavailableError(f"rate limited by KiriminAja (HTTP {res.status_code})")
         try:
             data: Any = res.json()
         except ValueError as exc:

@@ -232,6 +232,7 @@ class CustomerOrderRead(BaseModel):
     shipping_tier: str | None
     courier_code: str | None
     courier_service: str | None
+    courier_service_name: str | None = None
     shipping_etd: str | None
     shipping_address: dict[str, str]
     payment_method: str | None

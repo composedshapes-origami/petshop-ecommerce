@@ -310,7 +310,10 @@ function CheckoutForm({
                   placeholder={c.voucherPlaceholder}
                   autoCapitalize="characters"
                   maxLength={40}
-                  onChange={(e) => setVoucherInput(e.target.value)}
+                  onChange={(e) => {
+                    setVoucherInput(e.target.value);
+                    if (!e.target.value.trim()) setVoucher(null);
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
                       e.preventDefault();
@@ -469,7 +472,7 @@ function ShippingPicker({
                   />
                   <span className="flex-1 text-sm">
                     <span className="font-semibold text-navy-900">{s.service_name}</span>
-                    <span className="block text-muted">{c.etd(s.etd)}</span>
+                    {c.etd(s.etd) ? <span className="block text-muted">{c.etd(s.etd)}</span> : null}
                   </span>
                   <span className="font-semibold text-navy-900">{formatRupiah(s.cost)}</span>
                 </label>

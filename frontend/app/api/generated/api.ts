@@ -990,6 +990,8 @@ export interface CustomerOrderRead {
   courier_code: string | null;
   /** Courier Service */
   courier_service: string | null;
+  /** Courier Service Name */
+  courier_service_name?: string | null;
   /** Shipping Etd */
   shipping_etd: string | null;
   /** Shipping Address */
@@ -1569,6 +1571,8 @@ export interface OrderRead {
   courier_code: string | null;
   /** Courier Service */
   courier_service: string | null;
+  /** Courier Service Name */
+  courier_service_name?: string | null;
   /** Shipping Etd */
   shipping_etd: string | null;
   /** Weight Grams */
@@ -1671,6 +1675,8 @@ export interface PackingSlip {
   courier_code: string | null;
   /** Courier Service */
   courier_service: string | null;
+  /** Courier Service Name */
+  courier_service_name?: string | null;
   /** Resi */
   resi: string | null;
   /** Weight Grams */

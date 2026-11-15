@@ -10,7 +10,7 @@ import { ProductImage } from "~/components/product/Img";
 import { t } from "~/i18n/id";
 import { formatRupiah } from "~/lib/formatRupiah";
 import { storeNameFrom } from "~/lib/meta";
-import { MAX_QTY_PER_LINE } from "~/stores/guestCart";
+import { MAX_QTY_PER_LINE, useGuestCart } from "~/stores/guestCart";
 
 export function meta({ matches }: Route.MetaArgs) {
   const store = storeNameFrom(matches);
@@ -108,14 +108,18 @@ function statusText(line: CartLine): string | null {
 }
 
 function CartRow({ line }: { line: CartLine }) {
-  const { setQty, remove } = useCartActions();
+  const { mode, setQty, remove } = useCartActions();
   const [error, setError] = useState<string | null>(null);
   const max = Math.min(MAX_QTY_PER_LINE, Math.max(line.stock, 1));
   const busy = setQty.isPending || remove.isPending;
   const name = `${line.product_name}${line.variant_name ? ` · ${line.variant_name}` : ""}`;
   const note = statusText(line);
   // A reduced line shows what can be bought; changing it starts from there.
-  const shown = line.status === "ok" ? line.quantity : line.requested_quantity;
+  const fromServer = line.status === "ok" ? line.quantity : line.requested_quantity;
+  // Guests: the browser cart changes at once, the server preview a moment later, so
+  // count from the browser cart or a quick second click would repeat the first.
+  const guestQty = useGuestCart((s) => s.items.find((i) => i.variantId === line.variant_id)?.qty);
+  const shown = mode === "server" ? fromServer : (guestQty ?? fromServer);
 
   const change = (qty: number) => {
     setError(null);

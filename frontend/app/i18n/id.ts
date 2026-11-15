@@ -86,7 +86,8 @@ export const id = {
       regular: "Reguler",
       cargo: "Kargo (berat)",
     },
-    etd: (etd: string) => (etd && etd !== "0" ? `Estimasi ${etd} hari` : "Estimasi hari ini"),
+    etd: (etd: string) =>
+      !etd.trim() ? "" : etd === "0" ? "Estimasi hari ini" : `Estimasi ${etd} hari`,
     weight: (g: number) =>
       g >= 1000 ? `Berat ${(g / 1000).toLocaleString("id-ID")} kg` : `Berat ${g} g`,
     voucher: "Kode voucher",

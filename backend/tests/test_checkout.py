@@ -87,6 +87,8 @@ async def test_checkout_reserves_stock_and_opens_snap(
     assert order["subtotal"] == 95_000 and order["shipping_cost"] == 11_000  # 750 g → 1 kg REG
     assert order["total"] == 106_000
     assert order["shipping_address"]["district"] == "Tebet"
+    # The code books the pickup; the name is what the customer picked and sees again.
+    assert (order["courier_service"], order["courier_service_name"]) == ("REG23", "JNE Reguler")
     assert body["payment"]["snap_token"].startswith("fake-")
 
     assert await stock_of(session, a) == 3 and await stock_of(session, b) == 2

@@ -112,6 +112,7 @@ class OrderRead(BaseModel):
     shipping_tier: str | None
     courier_code: str | None
     courier_service: str | None
+    courier_service_name: str | None = None
     shipping_etd: str | None
     weight_grams: int
     resi: str | None
@@ -184,6 +185,7 @@ class PackingSlip(BaseModel):
     ship_to: dict[str, Any]
     courier_code: str | None
     courier_service: str | None
+    courier_service_name: str | None = None
     resi: str | None
     weight_grams: int
     items: list[OrderItemRead]
