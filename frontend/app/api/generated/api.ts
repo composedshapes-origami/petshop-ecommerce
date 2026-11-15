@@ -1888,6 +1888,28 @@ export interface PageVoucherRead {
   page_size: number;
 }
 
+/**
+ * PaymentCheckRead
+ * A11 diagnostics for Midtrans. Says what kind of keys are set, never the keys.
+ */
+export interface PaymentCheckRead {
+  /** Provider */
+  provider: string;
+  /** Sandbox */
+  sandbox: boolean | null;
+  /** Server Key */
+  server_key: "sandbox" | "production" | "unknown" | "missing";
+  /** Client Key */
+  client_key: "sandbox" | "production" | "unknown" | "missing";
+  /** Auth Ok */
+  auth_ok: boolean | null;
+  /** Message */
+  message: string;
+  /** Hints */
+  hints: string[];
+  last_snap_error: SnapFailureRead | null;
+}
+
 /** PaymentDetail */
 export interface PaymentDetail {
   payment: PaymentRead;
@@ -2612,6 +2634,19 @@ export interface SimulatePaymentIn {
     | "shopeepay"
     | "bank_transfer"
     | "credit_card";
+}
+
+/** SnapFailureRead */
+export interface SnapFailureRead {
+  /**
+   * At
+   * @format date-time
+   */
+  at: string;
+  /** Http Status */
+  http_status: number | null;
+  /** Messages */
+  messages: string[];
 }
 
 /** SocialLinks */
@@ -7704,6 +7739,24 @@ export class Api<
         body: data,
         secure: true,
         type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * @description Says whether Midtrans accepts our server key and why it last refused a payment. Asks Midtrans about a made-up order id, so nothing is created or charged.
+     *
+     * @tags admin-content
+     * @name AdminContentCheckPayment
+     * @summary Check the Midtrans setup
+     * @request POST:/api/v1/admin/content/settings/payment-check
+     * @secure
+     */
+    adminContentCheckPayment: (params: RequestParams = {}) =>
+      this.request<PaymentCheckRead, ErrorResponse>({
+        path: `/api/v1/admin/content/settings/payment-check`,
+        method: "POST",
+        secure: true,
         format: "json",
         ...params,
       }),

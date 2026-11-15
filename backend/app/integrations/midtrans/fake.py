@@ -9,7 +9,13 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from app.integrations.midtrans import PaymentUnavailableError, SnapToken, signature, signature_ok
+from app.integrations.midtrans import (
+    GatewayCheck,
+    PaymentUnavailableError,
+    SnapToken,
+    signature,
+    signature_ok,
+)
 
 FAKE_SERVER_KEY = "fake-server-key"
 WIB = timedelta(hours=7)
@@ -46,6 +52,16 @@ class FakePaymentGateway:
             raise PaymentUnavailableError("fake gateway is down")
         tx = self.transactions.get(order_id)
         return dict(tx) if tx else None
+
+    async def check(self) -> GatewayCheck:
+        return GatewayCheck(
+            provider="fake",
+            sandbox=None,
+            server_key="missing",
+            client_key="missing",
+            auth_ok=not self.down,
+            message="Pembayaran palsu (PAYMENT_GATEWAY=fake): tidak memakai Midtrans.",
+        )
 
     async def expire(self, order_id: str) -> dict[str, Any] | None:
         tx = self.transactions.get(order_id)
