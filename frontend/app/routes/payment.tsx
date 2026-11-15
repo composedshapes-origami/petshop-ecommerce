@@ -111,6 +111,7 @@ function PendingPanel({ order }: { order: CustomerOrderRead }) {
     setOpening(true);
     try {
       await openSnap(s.snap_js_url, s.client_key, s.snap_token);
+      mutate(order.id); // popup closed: ask the server, which asks Midtrans
     } catch {
       setSnapError(p.snapError);
     } finally {
@@ -168,6 +169,16 @@ function PendingPanel({ order }: { order: CustomerOrderRead }) {
       <p className="mt-3 text-sm text-muted" aria-live="polite">
         {p.checking}
       </p>
+      {pay?.snap_token && !fake ? (
+        <button
+          type="button"
+          disabled={session.isPending}
+          onClick={() => mutate(order.id)}
+          className="mt-1 min-h-11 text-sm font-semibold text-navy-900 underline disabled:opacity-50"
+        >
+          {p.checkNow}
+        </button>
+      ) : null}
       {fake && pay?.snap_token ? <DevPayment orderId={order.id} /> : null}
     </div>
   );

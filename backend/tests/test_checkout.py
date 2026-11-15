@@ -312,6 +312,8 @@ async def test_job_expires_and_releases(
     unopened = await place_order(session, user, [(v, 2)], voucher=vch, discount=10_000)
     settled = await place_order(session, user, [(v, 1)])
     waiting = await place_order(session, user, [(v, 1)])
+    for o in (settled, waiting):  # these two reached Midtrans, so checkout gave them a token
+        o.snap_token = f"fake-{o.number}"
     for o in (unopened, settled, waiting):
         await overdue(session, o)
     gateway.set(settled.number, f"{settled.total}.00", "settlement", "gopay")

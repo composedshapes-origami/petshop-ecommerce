@@ -51,6 +51,7 @@ export const NOTIFICATION_RESULT: Record<string, { label: string; tone: Tone }> 
   unknown_order: { label: "Pesanan tak dikenal", tone: "red" },
   error: { label: "Error", tone: "red" },
   received: { label: "Diterima", tone: "zinc" },
+  test: { label: "Tes dari dashboard Midtrans", tone: "zinc" },
 };
 
 export const VOUCHER_STATUS: Record<string, { label: string; tone: Tone }> = {

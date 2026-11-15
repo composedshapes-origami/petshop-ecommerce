@@ -10,6 +10,14 @@ Two ways in, and both trust only the Status API, never the browser:
    closed at Midtrans and expired here, which releases stock and the voucher.
    It runs from the worker, from an outside scheduler hitting the jobs
    endpoint, and lazily on shop requests (the Render free plan has no worker).
+   An order that never got a Snap token can't have been paid, so it expires
+   without asking Midtrans (which may be the reason there's no token).
+3. `recheck()`: when the customer opens the payment page of an order that has
+   a Snap token, ask the Status API directly, at most every few seconds, so a
+   lost notification can't leave a paid order waiting.
+
+Midtrans' dashboard "Test" sends made-up orders (`payment_notif_test_…`) that
+aren't signed with our key: they're logged as `test` and answered 200.
 
 Payment windows (R15): 24 h from checkout for VA and cards (the Snap token's
 expiry). When Midtrans reports a pending QRIS, GoPay or ShopeePay payment,
@@ -39,6 +47,9 @@ log = logging.getLogger(__name__)
 WIB = timezone(timedelta(hours=7))
 INSTANT_METHODS = frozenset({"qris", "gopay", "shopeepay"})
 CLOSED = {"expire": "expired", "cancel": "cancelled", "deny": "cancelled", "failure": "cancelled"}
+MIDTRANS_TEST_PREFIX = "payment_notif_test_"
+RECHECK_EVERY_SECONDS = 10.0
+_last_recheck: dict[uuid.UUID, float] = {}
 
 
 def method_of(tx: dict[str, Any]) -> str | None:
@@ -180,6 +191,9 @@ async def handle_notification(
     session.add(entry)
     await session.commit()  # the log survives whatever happens next
     entry_id = entry.id
+    if (number or "").startswith(MIDTRANS_TEST_PREFIX):
+        await _finish(session, entry_id, "test")
+        return 200
     if not entry.signature_valid:
         log.warning("midtrans notification with a bad signature for %s", number)
         await _finish(session, entry_id, "invalid_signature")
@@ -195,9 +209,9 @@ async def handle_notification(
         problem: tuple[str, str] | None = None
         if tx is None:
             problem = ("ignored", "Status API has no transaction for this order")
-        elif str(tx.get("order_id")) != number or _amount(tx.get("gross_amount")) != total:
+        elif mismatch := _mismatch(tx, number, total):
             log.error("midtrans amount or order mismatch for %s", number)
-            problem = ("amount_mismatch", f"gross_amount {tx.get('gross_amount')} != total {total}")
+            problem = ("amount_mismatch", mismatch)
         if problem or tx is None:
             await session.rollback()
             result, error = problem or ("ignored", "")
@@ -214,6 +228,44 @@ async def handle_notification(
         await session.rollback()
         await _finish(session, entry_id, "error", error=f"{err.code}: {err.message}")
         return 503  # Midtrans retries later
+
+
+def _mismatch(tx: dict[str, Any], number: str, total: int) -> str | None:
+    if str(tx.get("order_id")) != number or _amount(tx.get("gross_amount")) != total:
+        return f"gross_amount {tx.get('gross_amount')} != total {total}"
+    return None
+
+
+async def recheck(session: AsyncSession, gateway: PaymentGateway, order_id: uuid.UUID) -> str:
+    """Ask the Status API about a pending order that has a Snap token, and apply the answer
+    like a notification would. Throttled per order; never raises for Midtrans trouble."""
+    order = await session.get(Order, order_id)
+    if order is None or order.status != "pending_payment" or order.snap_token is None:
+        return "skipped"
+    now = time.monotonic()
+    if now - _last_recheck.get(order_id, -RECHECK_EVERY_SECONDS) < RECHECK_EVERY_SECONDS:
+        return "skipped"
+    _last_recheck[order_id] = now
+    number, total = order.number, order.total
+    try:
+        tx = await gateway.status(number)
+    except PaymentUnavailableError:
+        log.info("recheck for %s skipped: Midtrans unavailable", number)
+        return "skipped"
+    if tx is None:
+        return "none"  # not paid with any method yet
+    if _mismatch(tx, number, total):
+        log.error("midtrans amount or order mismatch for %s (recheck)", number)
+        return "mismatch"
+    order = await order_service.get_order(session, order_id, lock=True)
+    if order.status != "pending_payment":
+        await session.rollback()
+        return "skipped"
+    result, _ = await apply_status(session, order, tx)
+    await session.commit()
+    if result == "applied":
+        log.info("recheck applied %s for %s", tx.get("transaction_status"), number)
+    return result
 
 
 async def _finish(
@@ -249,7 +301,8 @@ async def settle_overdue(
     if order.expires_at is None or order.expires_at > utcnow():
         return "skipped"
     try:
-        tx = await gateway.status(order.number)
+        # No Snap token = the customer never saw a way to pay: nothing to ask Midtrans.
+        tx = None if order.snap_token is None else await gateway.status(order.number)
         if tx is not None and tx.get("transaction_status") == "pending":
             tx = await gateway.expire(order.number)
     except PaymentUnavailableError:

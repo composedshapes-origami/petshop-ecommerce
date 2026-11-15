@@ -15,6 +15,7 @@ from app.models.base import utcnow
 from app.models.catalog import ProductVariant
 from app.models.orders import Order, Payment, PaymentNotification, SalesEvent
 from app.models.vouchers import Voucher, VoucherRedemption
+from app.services import payment_status
 from app.services.payment_status import method_of
 from tests.factories import bearer, customer, place_order, product
 
@@ -244,3 +245,83 @@ async def test_local_runs_can_simulate_a_payment(
     )
     assert res.status_code == 200, res.text
     assert res.json()["status"] == "paid" and res.json()["payment_method"] == "shopeepay"
+
+
+@pytestmark_db
+async def test_dashboard_test_pings_get_200(
+    client: httpx.AsyncClient, session: AsyncSession
+) -> None:
+    # Midtrans' "Test notification URL" button: a made-up order, not signed with our key.
+    ping = {
+        "order_id": "payment_notif_test_M856659551_023e26de-f",
+        "status_code": "200",
+        "gross_amount": "10000.00",
+        "signature_key": "not-ours",
+        "transaction_status": "settlement",
+    }
+    res = await notify(client, ping)
+    assert res.status_code == 200 and res.json() == {"ok": True}
+    [log] = await logs(session)
+    assert log.result == "test" and not log.signature_valid and log.order_id is None
+
+
+@pytestmark_db
+async def test_payment_page_rechecks_a_lost_notification(
+    client: httpx.AsyncClient, session: AsyncSession, gateway: FakePaymentGateway
+) -> None:
+    order, v = await setup_order(session)
+    user = await session.get(type(await customer(session, "y@example.com")), order.user_id)
+    assert user is not None
+    order.expires_at = utcnow() + timedelta(hours=24)  # as checkout sets it
+    session.add(order)
+    await session.commit()
+    url = f"/api/v1/orders/{order.id}/payment"
+
+    # No Snap token yet: nothing to ask Midtrans about.
+    res = await client.post(url, headers=bearer(user, "shop"))
+    assert res.status_code == 200 and res.json()["snap_token"]
+    await session.refresh(order)
+    assert order.status == "pending_payment" and order.snap_token
+
+    # Paid at Midtrans, but the notification never arrived.
+    gateway.set(order.number, f"{order.total}.00", "settlement", "gopay")
+    payment_status._last_recheck.clear()  # pyright: ignore[reportPrivateUsage]
+    res = await client.post(url, headers=bearer(user, "shop"))
+    assert res.status_code == 200 and res.json()["snap_token"] is None
+    await session.refresh(order)
+    assert order.status == "paid" and order.payment_method == "gopay"
+    assert await logs(session) == []  # not a notification
+
+    # Throttled: a reload right after doesn't ask Midtrans again.
+    other = await place_order(session, user, [(v, 1)])
+    other.snap_token = "fake-x"
+    session.add(other)
+    await session.commit()
+    calls = 0
+    real_status = gateway.status
+
+    async def counting(order_id: str) -> dict[str, Any] | None:
+        nonlocal calls
+        calls += 1
+        return await real_status(order_id)
+
+    gateway.status = counting  # type: ignore[method-assign]
+    assert await payment_status.recheck(session, gateway, other.id) == "none"
+    assert await payment_status.recheck(session, gateway, other.id) == "skipped"
+    assert calls == 1
+
+
+@pytestmark_db
+async def test_unopened_overdue_order_expires_even_when_midtrans_is_down(
+    session: AsyncSession, gateway: FakePaymentGateway
+) -> None:
+    order, v = await setup_order(session)
+    assert order.snap_token is None  # e.g. Midtrans refused the token at checkout
+    order.expires_at = utcnow() - timedelta(minutes=1)
+    session.add(order)
+    await session.commit()
+    gateway.down = True
+    assert await payment_status.settle_overdue(session, gateway, order.id) == "expired"
+    await session.refresh(order)
+    await session.refresh(v)
+    assert order.status == "expired" and v.stock == 5
