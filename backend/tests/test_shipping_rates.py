@@ -184,3 +184,25 @@ async def test_options_by_tier_and_cache(
         await client.get("/api/v1/checkout/shipping-options?district_id=771", headers=h)
     ).json()
     assert heavy["tiers"][-1]["tier"] == "cargo"
+
+
+async def test_kiriminaja_rate_limit_is_named(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The sandbox answers its 10-a-minute limit with a 302 to its home page."""
+    from app.core.config import Settings
+    from app.integrations.shipping import ShippingUnavailableError, kiriminaja
+
+    real = httpx.AsyncClient
+
+    def fake_client(**kwargs: object) -> httpx.AsyncClient:
+        def handler(_req: httpx.Request) -> httpx.Response:
+            return httpx.Response(302, headers={"location": "https://tdev.kiriminaja.com"})
+
+        return real(transport=httpx.MockTransport(handler), **kwargs)  # pyright: ignore[reportArgumentType]
+
+    monkeypatch.setattr(kiriminaja.httpx, "AsyncClient", fake_client)
+    ka = kiriminaja.KiriminAjaProvider(
+        Settings(app_env="test", kiriminaja_api_key="k", kiriminaja_sandbox=True)  # pyright: ignore[reportCallIssue]
+    )
+    with pytest.raises(ShippingUnavailableError) as err:
+        await ka.cities("6")
+    assert "rate limited" in (err.value.details or {})["reason"]

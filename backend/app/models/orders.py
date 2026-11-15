@@ -123,6 +123,9 @@ class Order(IdMixin, TimestampMixin, table=True):
     shipping_tier: str | None = Field(default=None, max_length=10)
     courier_code: str | None = Field(default=None, max_length=20)
     courier_service: str | None = Field(default=None, max_length=40)
+    """KiriminAja's service code (e.g. `3`), needed to book the pickup."""
+    courier_service_name: str | None = Field(default=None, max_length=80)
+    """What the customer picked, e.g. "SPX Economy". Older orders don't have it."""
     shipping_etd: str | None = Field(default=None, max_length=20)
     weight_grams: int = 0
     resi: str | None = Field(default=None, max_length=60)

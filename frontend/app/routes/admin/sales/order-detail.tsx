@@ -264,7 +264,7 @@ function Detail({ order }: { order: OrderRead }) {
             <dl className="mt-3 space-y-1 text-sm">
               <Row
                 label="Layanan"
-                value={`${order.shipping_tier ? (SHIPPING_TIER[order.shipping_tier] ?? order.shipping_tier) : "–"} · ${[order.courier_code?.toUpperCase(), order.courier_service].filter(Boolean).join(" ")}`}
+                value={`${order.shipping_tier ? (SHIPPING_TIER[order.shipping_tier] ?? order.shipping_tier) : "–"} · ${order.courier_service_name ?? [order.courier_code?.toUpperCase(), order.courier_service].filter(Boolean).join(" ")}`}
               />
               <Row label="Berat" value={`${(order.weight_grams / 1000).toFixed(2)} kg`} />
               <Row label="Resi" value={order.resi ? <code>{order.resi}</code> : "–"} />
@@ -506,7 +506,8 @@ function SlipDialog({ order, onClose }: { order: OrderRead; onClose: () => void 
             </div>
             <div className="text-right">
               <p className="font-semibold">
-                {slip.courier_code?.toUpperCase()} {slip.courier_service}
+                {slip.courier_service_name ??
+                  `${slip.courier_code?.toUpperCase() ?? ""} ${slip.courier_service ?? ""}`}
               </p>
               <p>{slip.resi ?? "Resi belum ada"}</p>
               <p>{(slip.weight_grams / 1000).toFixed(2)} kg</p>

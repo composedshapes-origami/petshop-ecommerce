@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router";
 
 import type { Route } from "./+types/payment";
@@ -105,19 +105,22 @@ function PendingPanel({ order }: { order: CustomerOrderRead }) {
     mutate(order.id);
   }, [mutate, order.id]);
 
-  const open = async (s: PaymentSession) => {
-    if (!s.snap_token || !s.snap_js_url || !s.client_key) return;
-    setSnapError(null);
-    setOpening(true);
-    try {
-      await openSnap(s.snap_js_url, s.client_key, s.snap_token);
-      mutate(order.id); // popup closed: ask the server, which asks Midtrans
-    } catch {
-      setSnapError(p.snapError);
-    } finally {
-      setOpening(false);
-    }
-  };
+  const open = useCallback(
+    async (s: PaymentSession) => {
+      if (!s.snap_token || !s.snap_js_url || !s.client_key) return;
+      setSnapError(null);
+      setOpening(true);
+      try {
+        await openSnap(s.snap_js_url, s.client_key, s.snap_token);
+        mutate(order.id); // popup closed: ask the server, which asks Midtrans
+      } catch {
+        setSnapError(p.snapError);
+      } finally {
+        setOpening(false);
+      }
+    },
+    [mutate, order.id],
+  );
 
   // Straight from checkout: open Snap right away, once.
   useEffect(() => {
@@ -125,7 +128,7 @@ function PendingPanel({ order }: { order: CustomerOrderRead }) {
       autoOpened.current = true;
       void open(pay);
     }
-  }, [wantsAuto, pay]);
+  }, [wantsAuto, pay, open]);
 
   const fake = pay !== undefined && pay.snap_js_url === null;
   return (
@@ -264,7 +267,8 @@ function OrderSummary({ order }: { order: CustomerOrderRead }) {
         {addr.notes ? <p className="mt-1 text-muted">{addr.notes}</p> : null}
         <p className="mt-3">
           <span className="text-muted">{p.courier}: </span>
-          {order.courier_code?.toUpperCase()} {order.courier_service}
+          {order.courier_service_name ??
+            `${order.courier_code?.toUpperCase() ?? ""} ${order.courier_service ?? ""}`}
           {order.shipping_tier ? ` (${c.tiers[order.shipping_tier as keyof typeof c.tiers]})` : ""}
         </p>
         {order.payment_method ? (

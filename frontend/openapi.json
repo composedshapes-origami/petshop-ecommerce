@@ -14843,6 +14843,17 @@
             ],
             "title": "Courier Service"
           },
+          "courier_service_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Courier Service Name"
+          },
           "shipping_etd": {
             "anyOf": [
               {
@@ -16252,6 +16263,17 @@
             ],
             "title": "Courier Service"
           },
+          "courier_service_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Courier Service Name"
+          },
           "shipping_etd": {
             "anyOf": [
               {
@@ -16542,6 +16564,17 @@
               }
             ],
             "title": "Courier Service"
+          },
+          "courier_service_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Courier Service Name"
           },
           "resi": {
             "anyOf": [

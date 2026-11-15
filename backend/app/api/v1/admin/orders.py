@@ -227,6 +227,7 @@ async def packing_slip(
         ship_to=order.shipping_address,
         courier_code=order.courier_code,
         courier_service=order.courier_service,
+        courier_service_name=order.courier_service_name,
         resi=order.resi,
         weight_grams=order.weight_grams,
         items=[OrderItemRead.model_validate(i) for i in read.items],
