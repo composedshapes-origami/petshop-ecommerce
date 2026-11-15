@@ -109,9 +109,14 @@ export function useOrder(orderId: string) {
   });
 }
 
+/** The Snap token for a pending order. The server also re-checks Midtrans (a lost
+ * notification can't leave a paid order waiting), so refresh the order after. */
 export function usePaymentSession() {
+  const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (orderId: string) => api.checkout.checkoutPayment({ orderId }),
+    onSuccess: (_s, orderId) =>
+      queryClient.invalidateQueries({ queryKey: checkoutKeys.order(orderId) }),
   });
 }
 

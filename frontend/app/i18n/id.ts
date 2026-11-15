@@ -164,6 +164,7 @@ export const id = {
     unavailable: "Pembayaran belum bisa dibuka. Coba lagi sebentar.",
     retry: "Coba lagi",
     checking: "Memeriksa status pembayaran…",
+    checkNow: "Sudah bayar? Cek status",
     methods:
       "QRIS, kartu kredit, virtual account (BCA, BNI, BRI, Mandiri, Permata), GoPay, ShopeePay",
     paidTitle: "Pembayaran diterima",

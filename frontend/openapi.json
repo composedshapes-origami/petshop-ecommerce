@@ -2375,7 +2375,7 @@
         "tags": [
           "checkout"
         ],
-        "summary": "The Snap token to pay a pending order (created if missing)",
+        "summary": "The Snap token to pay a pending order (created if missing); re-checks Midtrans",
         "operationId": "checkout_payment",
         "security": [
           {

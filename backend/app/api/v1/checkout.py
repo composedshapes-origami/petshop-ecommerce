@@ -123,11 +123,15 @@ async def get_order(
     "/orders/{order_id}/payment",
     response_model=PaymentSession,
     status_code=status.HTTP_200_OK,
-    summary="The Snap token to pay a pending order (created if missing)",
+    summary="The Snap token to pay a pending order (created if missing); re-checks Midtrans",
     responses=_errors,
 )
 async def payment(
     order_id: uuid.UUID, user: CurrentUser, session: SessionDep, gateway: GatewayDep
 ) -> PaymentSession:
     order = await checkout_service.get_own_order(session, user.id, order_id)
+    # A lost notification mustn't leave a paid order waiting: ask Midtrans (R15, D8).
+    if await payment_status.recheck(session, gateway, order.id) not in ("skipped", "none"):
+        order = await checkout_service.get_own_order(session, user.id, order_id)
+        await session.refresh(order)
     return await checkout_service.ensure_snap(session, gateway, order, user)

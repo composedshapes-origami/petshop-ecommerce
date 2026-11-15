@@ -5512,7 +5512,7 @@ export class Api<
      *
      * @tags checkout
      * @name CheckoutPayment
-     * @summary The Snap token to pay a pending order (created if missing)
+     * @summary The Snap token to pay a pending order (created if missing); re-checks Midtrans
      * @request POST:/api/v1/orders/{order_id}/payment
      * @secure
      */
