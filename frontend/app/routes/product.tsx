@@ -17,6 +17,7 @@ import { formatRupiah } from "~/lib/formatRupiah";
 import { storeNameFrom } from "~/lib/meta";
 import { useCartActions } from "~/api/queries/cart";
 import { MAX_QTY_PER_LINE } from "~/stores/guestCart";
+import { RichHtml } from "~/components/ui/RichHtml";
 
 export async function loader({ params, request }: Route.LoaderArgs) {
   const queryClient = new QueryClient();
@@ -232,11 +233,7 @@ function ProductView({ loaderData, params }: Route.ComponentProps) {
           {p.description ? (
             <div className="mt-8">
               <h2 className="mb-2 text-xl text-navy-900">{t.product.description}</h2>
-              {/* Sanitised by the backend with nh3 (D30). */}
-              <div
-                className="prose-petshop text-navy-700"
-                dangerouslySetInnerHTML={{ __html: p.description }}
-              />
+              <RichHtml className="prose-petshop text-navy-700" html={p.description} />
             </div>
           ) : null}
           {p.tags.length > 0 ? (

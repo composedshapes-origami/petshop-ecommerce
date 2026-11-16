@@ -2,7 +2,7 @@
 // The proxy runs on the Node server, where browser limits on headers do not apply.
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { action, loader } from "~/routes/api-proxy";
+import { action, loader, MAX_BODY_BYTES } from "~/routes/api-proxy";
 
 type LoaderArgs = Parameters<typeof loader>[0];
 type ActionArgs = Parameters<typeof action>[0];
@@ -119,5 +119,62 @@ describe("api proxy", () => {
     expect(await res.json()).toEqual({
       error: { code: "API_UNAVAILABLE", message: "The server is unavailable. Please try again." },
     });
+  });
+
+  it("sends the trusted client IP with the proxy secret and drops forged copies", async () => {
+    vi.stubEnv("PROXY_SECRET", "s".repeat(40));
+    const upstream = stubUpstream(new Response("{}"));
+    const request = new Request("https://shop.example/api/v1/cart", {
+      headers: { "X-Petshop-Client-IP": "6.6.6.6", "X-Petshop-Proxy-Secret": "guess" },
+    });
+
+    await loader({ request, context: { clientIp: "203.0.113.7" } } as unknown as LoaderArgs);
+
+    const sent = new Headers(upstream.mock.calls[0]?.[1]?.headers);
+    expect(sent.get("x-petshop-client-ip")).toBe("203.0.113.7");
+    expect(sent.get("x-petshop-proxy-secret")).toBe("s".repeat(40));
+  });
+
+  it("forwards no proxy headers without a secret", async () => {
+    const upstream = stubUpstream(new Response("{}"));
+    const request = new Request("https://shop.example/api/v1/cart", {
+      headers: { "X-Petshop-Client-IP": "6.6.6.6", "X-Petshop-Proxy-Secret": "guess" },
+    });
+
+    await loader({ request, context: { clientIp: "203.0.113.7" } } as unknown as LoaderArgs);
+
+    const sent = new Headers(upstream.mock.calls[0]?.[1]?.headers);
+    expect(sent.has("x-petshop-client-ip")).toBe(false);
+    expect(sent.has("x-petshop-proxy-secret")).toBe(false);
+  });
+
+  it("refuses bodies over the cap without calling the backend", async () => {
+    const upstream = stubUpstream(new Response("{}"));
+    const big = new Uint8Array(MAX_BODY_BYTES + 1);
+    const declared = await action({
+      request: new Request("https://shop.example/api/v1/admin/media", {
+        method: "POST",
+        body: big,
+      }),
+    } as ActionArgs);
+    const streamed = await action({
+      request: new Request("https://shop.example/api/v1/admin/media", {
+        method: "POST",
+        body: new ReadableStream({
+          start(controller) {
+            controller.enqueue(big);
+            controller.close();
+          },
+        }),
+        duplex: "half",
+      } as RequestInit),
+    } as ActionArgs);
+
+    expect(declared.status).toBe(413);
+    expect(streamed.status).toBe(413);
+    expect(((await streamed.json()) as { error: { code: string } }).error.code).toBe(
+      "BODY_TOO_LARGE",
+    );
+    expect(upstream).not.toHaveBeenCalled();
   });
 });

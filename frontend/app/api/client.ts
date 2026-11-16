@@ -42,8 +42,24 @@ export function refreshSession(): Promise<string | null> {
   return refreshing;
 }
 
+/**
+ * SSR calls name themselves to the backend with the shared proxy secret, so its
+ * per-IP limits don't count every page view against this server's one IP (D39).
+ */
+function withServerIdentity(init?: RequestInit): RequestInit | undefined {
+  const secret = isServer ? process.env.PROXY_SECRET : undefined;
+  if (!secret) return init;
+  const headers = new Headers(init?.headers);
+  headers.set("x-petshop-proxy-secret", secret);
+  return { ...init, headers };
+}
+
 /** On a 401 from a protected call, refresh once and retry with the new token. */
-async function fetchWithRefresh(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+async function fetchWithRefresh(
+  input: RequestInfo | URL,
+  rawInit?: RequestInit,
+): Promise<Response> {
+  const init = withServerIdentity(rawInit);
   const res = await fetch(input, { ...init, credentials: "same-origin" });
   const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
   if (res.status !== 401 || isServer || url.includes("/api/v1/auth/")) return res;
