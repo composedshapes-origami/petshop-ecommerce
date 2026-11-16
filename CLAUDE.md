@@ -7,7 +7,7 @@ Read these before writing code:
 | File | What it holds |
 |---|---|
 | `requirements.md` | Every page and feature, with IDs (P*, R*, A*, M*, V*, N*). **The spec.** |
-| `decisions.md` | Why the stack and architecture are what they are (D1–D33). Check it before changing anything structural. |
+| `decisions.md` | Why the stack and architecture are what they are (D1–D39). Check it before changing anything structural. |
 | `coding_style.md` | How code is written: layout, layers, naming, tests. |
 | `project_status.md` | What's done, what's next and what's blocked. **Update it at the end of every work session.** |
 | `docs/design-references/` | Screenshots of the Petly template, which is the visual reference only (D12). |
@@ -297,8 +297,9 @@ There is **no password**, and **customers have no register page**. The same code
 - **Production and staging are HTTPS only.** Caddy terminates TLS for both: `https://<domain>/` → frontend, `https://<domain>/api/*` → backend, with automatic Let's Encrypt certificates and renewal. Plain HTTP on `:80` only redirects to HTTPS (`308`). TLS 1.2 is the minimum (Caddy's default, TLS 1.3 preferred).
 - **The backend and frontend are never exposed directly.** In `compose.prod.yaml` they publish no ports. They're reachable only through Caddy on the internal Docker network, which is the only place plain HTTP is allowed.
 - **HSTS:** `Strict-Transport-Security: max-age=31536000; includeSubDomains`. Add `preload` only after the client confirms every subdomain is HTTPS.
-- **The backend knows it's behind HTTPS:** uvicorn runs with `--proxy-headers --forwarded-allow-ips=<proxy network>`, never `*`. Then `request.url` is `https://…` and redirects, OpenAPI URLs and email links all use HTTPS.
-- **Cookies:** the refresh cookie is `Secure; HttpOnly; SameSite=Lax; Path=/api/v1/auth` in every non-dev environment. Production refuses to start if `APP_URL` isn't `https://`.
+- **Render demo (D34):** Render's edge terminates TLS and redirects HTTP for `*.onrender.com`. There's no Caddy, so the apps set every header themselves (D39).
+- **The backend knows it's behind HTTPS (D39):** uvicorn runs with `--no-proxy-headers`, never `--forwarded-allow-ips=*` (that trusts the client-written leftmost X-Forwarded-For entry). `app.core.proxy.ProxyMiddleware` sets the client IP and scheme from `CLIENT_IP_SOURCE`: `peer` (dev), `x-forwarded-for` with `TRUSTED_PROXY_HOPS` counted from the right (Caddy: 1), or `true-client-ip` (Render's Cloudflare edge). The frontend's /api proxy sends `X-Petshop-Client-IP` + `X-Petshop-Proxy-Secret`; only the right `PROXY_SECRET` makes the backend trust it, and SSR calls with the secret alone skip the per-IP limits. In production a proxied plain-http request gets a `308` to https (not `/api/v1/health`).
+- **Cookies:** the refresh cookie is `Secure; HttpOnly; SameSite=Lax; Path=/api/v1/auth` in every non-dev environment. Production refuses to start if `APP_URL` isn't `https://`, if `PROXY_SECRET` is under 32 chars, if a set `JOBS_SECRET` is under 32 chars, or with `RATE_LIMIT_ENABLED=false`.
 - **Third parties:** the Midtrans notification URL, KiriminAja, SMTP (STARTTLS or TLS) and S3 are all called over HTTPS/TLS. `httpx` keeps certificate verification on, and `verify=False` is never allowed.
 - **Dev:** plain `http://localhost` is fine by default. `docker compose --profile https up` adds Caddy with `tls internal` at `https://petshop.localhost:8443` for testing Secure cookies, CSP and Midtrans redirects like production.
 
@@ -318,26 +319,30 @@ There is **no password**, and **customers have no register page**. The same code
 - **`text()` only with named binds** (`text("… WHERE id = :id").bindparams(id=…)`). Never put user input into SQL with an f-string, `%`, `.format()` or concatenation, and that includes `ORDER BY`, column names, `LIMIT` and `INTERVAL`.
 - **Sort and filter fields come from allow-lists:** `SORTS = {"price": Product.price, "newest": Product.created_at}`. An unknown key returns `422`. A user string never becomes an identifier.
 - **Search:** `ilike` with `%` and `_` escaped in the user's term (`escape="\\"`), or Postgres full-text with `plainto_tsquery(:q)`.
-- **Least privilege:** the app connects as `petshop_app`, with no DDL, no superuser and only `INSERT, SELECT` on the activity log (D27). Only migrations run as the owner.
+- **Least privilege:** the app connects as `petshop_app`, with no DDL, no superuser and only `INSERT, SELECT` on the activity log (D27). Only migrations run as the owner. **Not built yet** (M5/M7, compose.prod); the Render demo keeps one owner user (D39).
 - **Ruff `S608`** (SQL built from strings) is on and must not be ignored. Tests send `' OR 1=1 --`, `'; DROP TABLE …` and similar payloads to every search, filter and sort parameter and expect normal results or `422`.
 
 ### XSS
-- **React escapes by default. Keep it that way.** `dangerouslySetInnerHTML` is banned by ESLint (`react/no-danger`) except inside two components:
-  - `<RichText html>` renders blog, static page and product description HTML. That HTML is **sanitised on the backend when it's saved** with `nh3`, using an allow-list of tags and attributes (`p, h2–h4, ul, ol, li, a[href], strong, em, img[src alt], blockquote`). No `script`, `style`, `iframe`, event handlers or `style` attributes. It's sanitised again in the browser with DOMPurify, belt and braces.
+- **React escapes by default. Keep it that way.** `dangerouslySetInnerHTML` is banned by ESLint (`no-restricted-syntax` in `eslint.config.js`) except inside `<RichHtml>`, `<JsonLd>` and `<BrandStyle>` (validated colours and fonts, D31):
+  - `<RichHtml html>` (`components/ui/RichHtml.tsx`) renders blog, static page and product description HTML. That HTML is **sanitised on the backend when it's saved** with `nh3`, using an allow-list of tags and attributes (`p, h2–h4, ul, ol, li, a[href], strong, em, img[src alt], blockquote`). No `script`, `style`, `iframe`, event handlers or `style` attributes. The CSP blocks inline script on top. A second DOMPurify pass in the browser is planned but not built.
   - `<JsonLd>` serialises with `JSON.stringify` and escapes `<`, `>` and `&` as `\u003c` etc., so a product name can't close the `<script>` tag.
 - **URLs from admin input** (menu items, banner links, social links) must be `https:`, `http:`, `mailto:`, `tel:` or a relative `/path`. This is validated in Pydantic and again at render, so `javascript:` and `data:` links are rejected.
-- **Content-Security-Policy**, set by the SSR server with a per-request nonce (`entry.server.tsx` passes it to `<Scripts nonce>`):
-  `default-src 'self'; script-src 'self' 'nonce-…' https://www.googletagmanager.com https://connect.facebook.net https://app.midtrans.com https://app.sandbox.midtrans.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://<S3 public host> https://www.google-analytics.com https://www.facebook.com; connect-src 'self' https://*.google-analytics.com https://*.midtrans.com; frame-src https://app.midtrans.com https://app.sandbox.midtrans.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`.
-  Ship it as `Content-Security-Policy-Report-Only` in staging first, then enforce it. Add any new third party to the CSP deliberately.
+- **Content-Security-Policy**, set by `frontend/server.js` with a per-request nonce (`server/security.js` builds it; `entry.server.tsx` puts the nonce on `<ServerRouter>`, React's streaming scripts, `<Scripts>` and `<ScrollRestoration>` via `lib/nonce.ts`). `react-router dev` sends none:
+  `default-src 'self'; script-src 'self' 'nonce-…' https://app.midtrans.com https://app.sandbox.midtrans.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: <IMAGE_ORIGINS>; font-src 'self' data:; connect-src 'self' https://*.midtrans.com; frame-src https://app.midtrans.com https://app.sandbox.midtrans.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests` (over https) `; report-uri /csp-report`.
+  M6 adds GA4 (`https://www.googletagmanager.com` to script-src, `https://*.google-analytics.com` to img-src/connect-src) and Meta (`https://connect.facebook.net`, `https://www.facebook.com`). `CSP_REPORT_ONLY=true` ships it as `Content-Security-Policy-Report-Only` (the Render demo starts there); `/csp-report` logs violations. Add any new third party to the CSP deliberately, and set `IMAGE_ORIGINS` to the S3/CDN origin wherever images aren't same-origin.
   Checkout (P8) injects Midtrans `snap.js` at runtime (`lib/snap.ts`, only from `app.midtrans.com` or `app.sandbox.midtrans.com`), so the CSP nonce can't cover it: keep those two hosts in `script-src`, `https://*.midtrans.com` in `connect-src` and both in `frame-src`. Snap renders inside its own iframe, so its images don't need `img-src`.
-- **Other headers** (Caddy): `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, `Cross-Origin-Opener-Policy: same-origin`.
+- **Other headers**, set by both apps (and Caddy in compose.prod, D39): `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, `X-Frame-Options: DENY`, HSTS over https. COOP is `same-origin-allow-popups` on the storefront (Snap's bank windows) and `same-origin` on the API. The API also sends `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` and `Cache-Control: no-store` on credentialed calls.
+
+### Abuse limits (D39)
+- **Body caps:** 1 MiB by default (`MAX_BODY_BYTES`), multipart uploads under `/api/v1/admin/` get `UPLOAD_MAX_BYTES` + 64 KiB, the /api proxy refuses anything over 10 MiB + 64 KiB. `413 BODY_TOO_LARGE`.
+- **Per-IP rate limits** (`app/core/limits.py`, in memory per process): checkout, order payment, checkout quotes, cart and address writes, code verify, refresh/logout, catalog reads, shipping lookups, each webhook, and 600/min across all of /api. `429 RATE_LIMITED` with `retry_after` and `Retry-After`. Add a rule there for any new expensive or abusable endpoint. Login-code and voucher limits stay in Postgres (exact, shared).
 - **Tokens never live in `localStorage`.** The access token is in memory (Zustand session store) and the refresh token is an httpOnly cookie, so an XSS bug can't read a long-lived credential.
 - **Uploads:** images are re-encoded with Pillow to WebP/AVIF and JPEG. SVG, HTML and anything else is rejected, and the original file is never served. S3 objects get a fixed `Content-Type` and `Content-Disposition: inline`.
 - **Emails:** Jinja2 templates with `autoescape=True`. Order notes, names and addresses are escaped.
 - **Excel exports (formula injection):** a cell whose text starts with `=`, `+`, `-`, `@`, tab or carriage return gets a leading `'`, so a customer named `=HYPERLINK(…)` can't run in the client's Excel (D24).
 
 ### Checks
-- CI runs `uv run pip-audit` and `bun audit` on every push. A high or critical finding fails the build.
+- CI runs `uv run pip-audit --strict` (any finding fails; PyPI has no severity) and `bun audit --audit-level=high` on every push, PR and weekly on main.
 - Before launch: an OWASP ZAP baseline scan against staging, plus a manual check of the headers, the CSP and the CORS refusals (`curl -H "Origin: https://evil.example"` must get no `Access-Control-Allow-Origin`).
 
 ## Commands

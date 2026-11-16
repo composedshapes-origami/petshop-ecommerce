@@ -78,4 +78,13 @@ Also needed on the backend:
 - `SMTP_USER`, `SMTP_PASSWORD` and `MAIL_FROM`. Without working email nobody can log in. If Brevo's Authorized IPs is on, allow the ranges under **Connect → Outbound**. Admin login shows the code screen even when sending fails, so check the backend logs.
 - `S3_*`. Without a bucket, image uploads fail.
 
+Security (D39), already in `render.yaml`:
+
+- `PROXY_SECRET` is generated on the backend and copied to the frontend (`fromService`). The backend refuses to start in production without it. If the frontend's copy is empty after the first sync, redeploy the frontend once the backend shows the value (**petshop-frontend → Manual Deploy → Deploy latest commit**).
+- `CLIENT_IP_SOURCE=true-client-ip` (backend) and `TRUST_PROXY=1`, `CLIENT_IP_HEADER=true-client-ip` (frontend) read the shopper's IP from Render's edge.
+- `CSP_REPORT_ONLY=true` on the frontend: the CSP only reports at first. When the frontend logs show no `CSP report` lines after some browsing (shop, checkout with Snap, admin), set it to `false` and redeploy.
+- Once images live in a bucket, set `IMAGE_ORIGINS` on the frontend to the `S3_PUBLIC_URL` origin (e.g. `https://pub-xxxx.r2.dev`), or the CSP blocks them.
+
+Check after a deploy: `curl -sI https://<frontend>.onrender.com/` should show `Strict-Transport-Security`, `Content-Security-Policy(-Report-Only)`, `X-Frame-Options` and friends.
+
 The free database expires after 30 days, so don't keep real customer data on it.
