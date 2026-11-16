@@ -83,6 +83,13 @@ services:
       # Expiry backstop (D9): no worker on the free plan.
       - key: JOBS_SECRET
         generateValue: true
+      # Client IP (D39): Render appends to X-Forwarded-For, so its leftmost entry is
+      # whatever the client sent. Cloudflare's True-Client-IP can't be forged.
+      - key: CLIENT_IP_SOURCE
+        value: true-client-ip
+      # The frontend's /api proxy and SSR prove themselves with this (D39).
+      - key: PROXY_SECRET
+        generateValue: true
 
   - type: web
     name: petshop-frontend
@@ -97,3 +104,16 @@ services:
       # The backend's public URL: free services can't receive private network traffic.
       - key: API_INTERNAL_URL # https://<backend>.onrender.com
         sync: false
+      - key: PROXY_SECRET
+        fromService:
+          type: web
+          name: petshop-backend
+          envVarKey: PROXY_SECRET
+      # Render's edge sets X-Forwarded-Proto and True-Client-IP (D39).
+      - key: TRUST_PROXY
+        value: "1"
+      - key: CLIENT_IP_HEADER
+        value: true-client-ip
+      # D30: report-only first. Set to "false" once the logs show no CSP reports.
+      - key: CSP_REPORT_ONLY
+        value: "true"
