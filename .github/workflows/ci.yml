@@ -4,6 +4,8 @@ on:
   push: { branches: [main] }
   pull_request:
   workflow_dispatch:
+  # New advisories appear without a push; audit main weekly too (N2).
+  schedule: [{ cron: "0 1 * * 1" }]
 
 jobs:
   backend:
@@ -24,6 +26,9 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with: { version: "0.13.7" }
       - run: uv sync --frozen
+      # N2: known-vulnerable packages fail the build. PyPI advisories carry no
+      # severity, so any finding fails.
+      - run: uv run pip-audit --strict
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run pyright
@@ -45,6 +50,8 @@ jobs:
         with: { node-version: 24 }
       - run: cd backend && uv sync --frozen --no-dev
       - run: cd frontend && bun install --frozen-lockfile
+      # N2: high or critical advisories fail the build.
+      - run: cd frontend && bun audit --audit-level=high
       # D3: the generated client must match the backend's OpenAPI schema.
       - name: API client is up to date
         run: |
