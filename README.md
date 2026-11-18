@@ -53,10 +53,12 @@ Log in at `/admin/masuk` with `SUPERADMIN_EMAIL`. The code is in Mailpit. Withou
 ## Production
 
 ```bash
-# .env: APP_ENV=production, DOMAIN=…, strong POSTGRES_PASSWORD, S3_*, BACKUP_RCLONE_REMOTE
+# .env: DOMAIN=…, strong POSTGRES_PASSWORD, S3_* (incl. S3_PUBLIC_URL), PROXY_SECRET,
+#       JWT_SECRET, AUTH_CODE_SECRET, SMTP_*, BACKUP_RCLONE_REMOTE (see .env.example)
 docker compose -f compose.yaml -f compose.prod.yaml up -d --build
-docker compose -f compose.yaml -f compose.prod.yaml exec backend alembic upgrade head
 ```
+
+`migrate` runs `alembic upgrade head` first; the backend and worker start only if it succeeds. The backend, worker and migrate share one production environment, and the frontend's CSP allows images from `S3_PUBLIC_URL`.
 
 Caddy gets the HTTPS certificate automatically. Backups run nightly at 02:00 WIB.
 
