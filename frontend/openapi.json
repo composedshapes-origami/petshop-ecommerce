@@ -4376,6 +4376,212 @@
         }
       }
     },
+    "/api/v1/admin/marketplace/pricing/export.xlsx": {
+      "get": {
+        "tags": [
+          "admin-exports"
+        ],
+        "summary": "Marketplace prices (.xlsx)",
+        "description": "One row per variant and platform, so the client can filter and sum per platform.",
+        "operationId": "admin-exports_marketplace_pricing",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "tiktok_shop",
+                    "shopee",
+                    "tokopedia",
+                    "blibli",
+                    "lazada"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Platform"
+            }
+          },
+          {
+            "name": "profit_mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "amount",
+                "percent"
+              ],
+              "type": "string",
+              "default": "percent",
+              "title": "Profit Mode"
+            }
+          },
+          {
+            "name": "profit_value",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000000000,
+              "minimum": 0,
+              "default": 2000,
+              "title": "Profit Value"
+            }
+          },
+          {
+            "name": "seller_voucher",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000000000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Seller Voucher"
+            }
+          },
+          {
+            "name": "own_costs",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000000000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Own Costs"
+            }
+          },
+          {
+            "name": "adjustment",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000000000,
+              "minimum": -1000000000,
+              "default": 0,
+              "title": "Adjustment"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "An .xlsx file",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {}
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
     "/api/v1/admin/branding": {
       "get": {
         "tags": [
@@ -10888,6 +11094,816 @@
         ]
       }
     },
+    "/api/v1/admin/marketplace/pricing": {
+      "get": {
+        "tags": [
+          "admin-marketplace-pricing"
+        ],
+        "summary": "Recommended selling price per variant and platform",
+        "operationId": "admin-marketplace-pricing_list",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "tiktok_shop",
+                    "shopee",
+                    "tokopedia",
+                    "blibli",
+                    "lazada"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Platform"
+            }
+          },
+          {
+            "name": "profit_mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "amount",
+                "percent"
+              ],
+              "type": "string",
+              "default": "percent",
+              "title": "Profit Mode"
+            }
+          },
+          {
+            "name": "profit_value",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000000000,
+              "minimum": 0,
+              "default": 2000,
+              "title": "Profit Value"
+            }
+          },
+          {
+            "name": "seller_voucher",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000000000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Seller Voucher"
+            }
+          },
+          {
+            "name": "own_costs",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000000000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Own Costs"
+            }
+          },
+          {
+            "name": "adjustment",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000000000,
+              "minimum": -1000000000,
+              "default": 0,
+              "title": "Adjustment"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_VariantPricing_"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/marketplace/pricing/quote": {
+      "post": {
+        "tags": [
+          "admin-marketplace-pricing"
+        ],
+        "summary": "One calculation with its breakdown: price → payout, or payout → price",
+        "operationId": "admin-marketplace-pricing_quote",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PriceQuoteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PriceQuoteRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/marketplace/pricing/{variant_id}/{platform}/listed-price": {
+      "put": {
+        "tags": [
+          "admin-marketplace-pricing"
+        ],
+        "summary": "Record the price the variant is listed at on a platform",
+        "operationId": "admin-marketplace-pricing_set_listed_price",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "variant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Variant Id"
+            }
+          },
+          {
+            "name": "platform",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "tiktok_shop",
+                "shopee",
+                "tokopedia",
+                "blibli",
+                "lazada"
+              ],
+              "type": "string",
+              "title": "Platform"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListedPriceIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListedPriceIn"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/marketplace/fee-sets": {
+      "get": {
+        "tags": [
+          "admin-marketplace-pricing"
+        ],
+        "summary": "Fee rate sets, newest first per platform",
+        "operationId": "admin-marketplace-pricing_list_fee_sets",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "tiktok_shop",
+                    "shopee",
+                    "tokopedia",
+                    "blibli",
+                    "lazada"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Platform"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_FeeSetRead_"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "admin-marketplace-pricing"
+        ],
+        "summary": "Add a dated fee rate set",
+        "operationId": "admin-marketplace-pricing_create_fee_set",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeeSetIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeeSetRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/marketplace/fee-sets/{fee_set_id}": {
+      "get": {
+        "tags": [
+          "admin-marketplace-pricing"
+        ],
+        "summary": "One fee rate set",
+        "operationId": "admin-marketplace-pricing_get_fee_set",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "fee_set_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Fee Set Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeeSetRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "admin-marketplace-pricing"
+        ],
+        "summary": "Change a fee rate set (its lines are replaced)",
+        "operationId": "admin-marketplace-pricing_update_fee_set",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "fee_set_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Fee Set Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeeSetIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeeSetRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "admin-marketplace-pricing"
+        ],
+        "summary": "Delete a fee rate set",
+        "operationId": "admin-marketplace-pricing_delete_fee_set",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "fee_set_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Fee Set Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
     "/api/v1/admin/media": {
       "post": {
         "tags": [
@@ -15790,6 +16806,372 @@
         ],
         "title": "FaqRead"
       },
+      "FeeLineIn": {
+        "properties": {
+          "fee_group": {
+            "type": "string",
+            "enum": [
+              "promo",
+              "shipping",
+              "free_shipping",
+              "platform",
+              "misc",
+              "tax",
+              "additional_services"
+            ],
+            "title": "Fee Group"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Label"
+          },
+          "fixed_amount": {
+            "type": "integer",
+            "maximum": 1000000000.0,
+            "minimum": -1000000000.0,
+            "title": "Fixed Amount",
+            "default": 0
+          },
+          "percent_bp": {
+            "type": "integer",
+            "maximum": 9999.0,
+            "minimum": 0.0,
+            "title": "Percent Bp",
+            "default": 0
+          },
+          "cap": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cap"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "fee_group",
+          "label"
+        ],
+        "title": "FeeLineIn"
+      },
+      "FeeLineRead": {
+        "properties": {
+          "fee_group": {
+            "type": "string",
+            "enum": [
+              "promo",
+              "shipping",
+              "free_shipping",
+              "platform",
+              "misc",
+              "tax",
+              "additional_services"
+            ],
+            "title": "Fee Group"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Label"
+          },
+          "fixed_amount": {
+            "type": "integer",
+            "maximum": 1000000000.0,
+            "minimum": -1000000000.0,
+            "title": "Fixed Amount",
+            "default": 0
+          },
+          "percent_bp": {
+            "type": "integer",
+            "maximum": 9999.0,
+            "minimum": 0.0,
+            "title": "Percent Bp",
+            "default": 0
+          },
+          "cap": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cap"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "position": {
+            "type": "integer",
+            "title": "Position"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fee_group",
+          "label",
+          "id",
+          "position"
+        ],
+        "title": "FeeLineRead"
+      },
+      "FeeSetIn": {
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "tiktok_shop",
+              "shopee",
+              "tokopedia",
+              "blibli",
+              "lazada"
+            ],
+            "title": "Platform"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "seller_program": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Seller Program",
+            "default": ""
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Effective From"
+          },
+          "percent_base": {
+            "type": "string",
+            "enum": [
+              "after_seller_voucher",
+              "price"
+            ],
+            "title": "Percent Base",
+            "default": "after_seller_voucher"
+          },
+          "rounding_step": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 0.0,
+            "title": "Rounding Step",
+            "default": 0
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Notes",
+            "default": ""
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/FeeLineIn"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "minItems": 1,
+            "title": "Lines"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "platform",
+          "name",
+          "effective_from",
+          "lines"
+        ],
+        "title": "FeeSetIn"
+      },
+      "FeeSetRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "tiktok_shop",
+              "shopee",
+              "tokopedia",
+              "blibli",
+              "lazada"
+            ],
+            "title": "Platform"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "seller_program": {
+            "type": "string",
+            "title": "Seller Program"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Effective From"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "category_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Name"
+          },
+          "percent_base": {
+            "type": "string",
+            "enum": [
+              "after_seller_voucher",
+              "price"
+            ],
+            "title": "Percent Base"
+          },
+          "rounding_step": {
+            "type": "integer",
+            "title": "Rounding Step"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/FeeLineRead"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "total_rate_bp": {
+            "type": "integer",
+            "title": "Total Rate Bp"
+          },
+          "fixed_total": {
+            "type": "integer",
+            "title": "Fixed Total"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "platform",
+          "name",
+          "seller_program",
+          "effective_from",
+          "category_id",
+          "category_name",
+          "percent_base",
+          "rounding_step",
+          "notes",
+          "lines",
+          "total_rate_bp",
+          "fixed_total",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "FeeSetRead"
+      },
+      "FeeSetSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "tiktok_shop",
+              "shopee",
+              "tokopedia",
+              "blibli",
+              "lazada"
+            ],
+            "title": "Platform"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "seller_program": {
+            "type": "string",
+            "title": "Seller Program"
+          },
+          "effective_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Effective From"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "platform",
+          "name",
+          "seller_program",
+          "effective_from"
+        ],
+        "title": "FeeSetSummary"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -15960,6 +17342,29 @@
         ],
         "title": "KiriminAjaEvent",
         "description": "An express or instant shipment event. Unknown fields are kept as sent."
+      },
+      "ListedPriceIn": {
+        "properties": {
+          "listed_price": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listed Price"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "listed_price"
+        ],
+        "title": "ListedPriceIn"
       },
       "LoginCodeRequest": {
         "properties": {
@@ -17430,6 +18835,37 @@
         ],
         "title": "Page[CustomerOrderListItem]"
       },
+      "Page_FeeSetRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FeeSetRead"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[FeeSetRead]"
+      },
       "Page_InventoryItem_": {
         "properties": {
           "items": {
@@ -17677,6 +19113,37 @@
           "page_size"
         ],
         "title": "Page[StockMovementRead]"
+      },
+      "Page_VariantPricing_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/VariantPricing"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[VariantPricing]"
       },
       "Page_VoucherRead_": {
         "properties": {
@@ -18038,6 +19505,380 @@
           "position"
         ],
         "title": "PermissionRead"
+      },
+      "PlatformPrice": {
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "tiktok_shop",
+              "shopee",
+              "tokopedia",
+              "blibli",
+              "lazada"
+            ],
+            "title": "Platform"
+          },
+          "fee_set": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeeSetSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recommended_price": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended Price"
+          },
+          "estimated_payout": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Payout"
+          },
+          "final_payout": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final Payout"
+          },
+          "profit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit"
+          },
+          "margin_bp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Bp"
+          },
+          "listed_price": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listed Price"
+          },
+          "below_recommendation": {
+            "type": "boolean",
+            "title": "Below Recommendation"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "NO_COST_PRICE",
+                  "NO_FEE_SET",
+                  "RATE_TOO_HIGH"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "platform",
+          "fee_set",
+          "recommended_price",
+          "estimated_payout",
+          "final_payout",
+          "profit",
+          "margin_bp",
+          "listed_price",
+          "below_recommendation"
+        ],
+        "title": "PlatformPrice"
+      },
+      "PriceQuoteIn": {
+        "properties": {
+          "fee_set_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Fee Set Id"
+          },
+          "price": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price"
+          },
+          "target_payout": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Payout"
+          },
+          "seller_voucher": {
+            "type": "integer",
+            "maximum": 1000000000.0,
+            "minimum": 0.0,
+            "title": "Seller Voucher",
+            "default": 0
+          },
+          "adjustment": {
+            "type": "integer",
+            "maximum": 1000000000.0,
+            "minimum": -1000000000.0,
+            "title": "Adjustment",
+            "default": 0
+          },
+          "hpp": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hpp"
+          },
+          "own_costs": {
+            "type": "integer",
+            "maximum": 1000000000.0,
+            "minimum": 0.0,
+            "title": "Own Costs",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "fee_set_id"
+        ],
+        "title": "PriceQuoteIn",
+        "description": "Forward (price → payout) or backward (required payout → price) for one fee set."
+      },
+      "PriceQuoteLine": {
+        "properties": {
+          "fee_group": {
+            "type": "string",
+            "enum": [
+              "promo",
+              "shipping",
+              "free_shipping",
+              "platform",
+              "misc",
+              "tax",
+              "additional_services"
+            ],
+            "title": "Fee Group"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "fixed_amount": {
+            "type": "integer",
+            "title": "Fixed Amount"
+          },
+          "percent_bp": {
+            "type": "integer",
+            "title": "Percent Bp"
+          },
+          "cap": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cap"
+          },
+          "percent_amount": {
+            "type": "integer",
+            "title": "Percent Amount"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fee_group",
+          "label",
+          "fixed_amount",
+          "percent_bp",
+          "cap",
+          "percent_amount",
+          "amount"
+        ],
+        "title": "PriceQuoteLine"
+      },
+      "PriceQuoteRead": {
+        "properties": {
+          "fee_set": {
+            "$ref": "#/components/schemas/FeeSetSummary"
+          },
+          "percent_base": {
+            "type": "string",
+            "enum": [
+              "after_seller_voucher",
+              "price"
+            ],
+            "title": "Percent Base"
+          },
+          "rounding_step": {
+            "type": "integer",
+            "title": "Rounding Step"
+          },
+          "total_rate_bp": {
+            "type": "integer",
+            "title": "Total Rate Bp"
+          },
+          "price": {
+            "type": "integer",
+            "title": "Price"
+          },
+          "seller_voucher": {
+            "type": "integer",
+            "title": "Seller Voucher"
+          },
+          "base": {
+            "type": "integer",
+            "title": "Base"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/PriceQuoteLine"
+            },
+            "type": "array",
+            "title": "Lines"
+          },
+          "fees_total": {
+            "type": "integer",
+            "title": "Fees Total"
+          },
+          "estimated_payout": {
+            "type": "integer",
+            "title": "Estimated Payout"
+          },
+          "adjustment": {
+            "type": "integer",
+            "title": "Adjustment"
+          },
+          "final_payout": {
+            "type": "integer",
+            "title": "Final Payout"
+          },
+          "hpp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hpp"
+          },
+          "own_costs": {
+            "type": "integer",
+            "title": "Own Costs"
+          },
+          "profit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profit"
+          },
+          "margin_bp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Margin Bp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fee_set",
+          "percent_base",
+          "rounding_step",
+          "total_rate_bp",
+          "price",
+          "seller_voucher",
+          "base",
+          "lines",
+          "fees_total",
+          "estimated_payout",
+          "adjustment",
+          "final_payout",
+          "hpp",
+          "own_costs",
+          "profit",
+          "margin_bp"
+        ],
+        "title": "PriceQuoteRead"
       },
       "ProductCreate": {
         "properties": {
@@ -20730,6 +22571,90 @@
           "weight_grams"
         ],
         "title": "VariantCreate"
+      },
+      "VariantPricing": {
+        "properties": {
+          "variant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Variant Id"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "variant_name": {
+            "type": "string",
+            "title": "Variant Name"
+          },
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "category_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Name"
+          },
+          "shop_price": {
+            "type": "integer",
+            "title": "Shop Price"
+          },
+          "hpp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hpp"
+          },
+          "target_payout": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Payout"
+          },
+          "platforms": {
+            "items": {
+              "$ref": "#/components/schemas/PlatformPrice"
+            },
+            "type": "array",
+            "title": "Platforms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "variant_id",
+          "product_id",
+          "product_name",
+          "variant_name",
+          "sku",
+          "category_name",
+          "shop_price",
+          "hpp",
+          "target_payout",
+          "platforms"
+        ],
+        "title": "VariantPricing"
       },
       "VariantRead": {
         "properties": {

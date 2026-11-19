@@ -26,6 +26,7 @@ from app.api.v1.admin import content as admin_content
 from app.api.v1.admin import customers as admin_customers
 from app.api.v1.admin import exports as admin_exports
 from app.api.v1.admin import inventory as admin_inventory
+from app.api.v1.admin import marketplace_pricing as admin_marketplace_pricing
 from app.api.v1.admin import media as admin_media
 from app.api.v1.admin import menus as admin_menus
 from app.api.v1.admin import orders as admin_orders
@@ -125,6 +126,7 @@ def create_app() -> FastAPI:
         admin_payments,
         admin_customers,
         admin_reports,
+        admin_marketplace_pricing,
         admin_media,
         admin_content,
     ):

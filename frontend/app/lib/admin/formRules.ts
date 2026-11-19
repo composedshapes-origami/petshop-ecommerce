@@ -7,6 +7,7 @@ import type { StoreSettingsData, VariantCreate } from "~/api/generated/api";
 import { ta } from "~/i18n/admin";
 import { t } from "~/i18n/id";
 import { COLOR_KEYS, isHex, type Brand, type ColorKey } from "~/lib/brand";
+import { percentToBp } from "~/lib/admin/marketplace";
 
 import type { ApiFieldMap } from "../apiFieldErrors";
 import { emailError, numberError, textError, urlError, type FieldErrors } from "../validation";
@@ -557,4 +558,70 @@ export function validateRetention(v: { years: number | null }, minYears: number)
 export const retentionApi: ApiFieldMap = {
   labels: { years: f.retentionYears },
   codes: { RETENTION_BELOW_WARRANTY: "years" },
+};
+
+// ---------------------------------------------------------------- marketplace fee sets (A18, R23)
+
+/** A fee line being typed: the percentage stays text ("9,5") until it's saved as basis points. */
+export interface FeeLineInput {
+  fee_group: string;
+  label: string;
+  fixed_amount: number;
+  percent: string;
+  cap: number | null;
+}
+
+export interface FeeSetInput {
+  platform: string;
+  name: string;
+  seller_program: string;
+  effective_from: string;
+  rounding_step: number;
+  notes: string;
+  lines: FeeLineInput[];
+}
+
+export function validateFeeSet(v: FeeSetInput): FieldErrors {
+  const errors: FieldErrors = {
+    platform: v.platform ? undefined : t.validation.required(f.platform),
+    name: textError(v.name, f.feeSetName, { required: true, max: 120 }),
+    seller_program: textError(v.seller_program, f.sellerProgram, { max: 120 }),
+    effective_from: v.effective_from ? undefined : t.validation.required(f.effectiveFrom),
+    rounding_step: numberError(v.rounding_step, f.roundingStep, { min: 0, max: 100_000 }),
+    notes: textError(v.notes, f.note, { max: 500 }),
+    lines: v.lines.length === 0 ? r.feeLinesRequired : undefined,
+  };
+  let total = 0;
+  v.lines.forEach((line, i) => {
+    const bp = percentToBp(line.percent);
+    total += bp ?? 0;
+    errors[`lines.${i}.label`] = textError(line.label, f.feeLabel, { required: true, max: 80 });
+    errors[`lines.${i}.percent_bp`] =
+      bp === null ? r.percent : bp >= 10_000 ? r.percentBelow100 : undefined;
+    errors[`lines.${i}.fixed_amount`] = numberError(line.fixed_amount, f.feeFixed, {
+      min: -MAX_RUPIAH,
+      max: MAX_RUPIAH,
+    });
+    errors[`lines.${i}.cap`] = numberError(line.cap, f.feeCap, { min: 0, max: MAX_RUPIAH });
+  });
+  if (total >= 10_000) errors.lines ??= r.totalRateTooHigh;
+  return errors;
+}
+
+export const feeSetApi: ApiFieldMap = {
+  labels: {
+    platform: f.platform,
+    name: f.feeSetName,
+    seller_program: f.sellerProgram,
+    effective_from: f.effectiveFrom,
+    rounding_step: f.roundingStep,
+    notes: f.note,
+    category_id: f.category,
+    lines: f.feeLines,
+    "lines.*.label": f.feeLabel,
+    "lines.*.percent_bp": f.feePercent,
+    "lines.*.fixed_amount": f.feeFixed,
+    "lines.*.cap": f.feeCap,
+  },
+  codes: { RATE_TOO_HIGH: "lines" },
 };

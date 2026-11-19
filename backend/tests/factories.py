@@ -47,7 +47,10 @@ def _load(filename: str) -> ModuleType:
 
 
 # Later migrations that add admin menu nodes: (SIBLING_URL, ADMIN_NODES) each.
-_LATER_NODES = [_load("20261119_0015_data_retention.py")]
+_LATER_NODES = [
+    _load("20261119_0015_data_retention.py"),
+    _load("20261119_0016_marketplace_pricing.py"),
+]
 
 
 async def seed_rbac(session: AsyncSession) -> None:
@@ -86,7 +89,9 @@ async def seed_rbac(session: AsyncSession) -> None:
 async def _add_later_nodes(
     session: AsyncSession, sibling_url: str | None, nodes: list[Any]
 ) -> None:
-    """What migrations 0015+ do: append nodes to the group that holds `sibling_url`."""
+    """What migrations 0015+ do: append nodes to the group that holds `sibling_url` (top level
+    when None). A node is (text, url, icon, permission_key) or, for a group, the same plus a
+    list of child nodes."""
     parent: uuid.UUID | None = None
     if sibling_url is not None:
         sibling = (
@@ -95,6 +100,10 @@ async def _add_later_nodes(
             )
         ).first()
         parent = sibling.parent_id if sibling else None
+    await _append_nodes(session, parent, nodes)
+
+
+async def _append_nodes(session: AsyncSession, parent: uuid.UUID | None, nodes: list[Any]) -> None:
     siblings = (
         await session.exec(
             select(MenuNode.position).where(
@@ -104,21 +113,22 @@ async def _add_later_nodes(
         )
     ).all()
     pos = max(siblings, default=-1) + 1
-    for i, (text, url, icon, key) in enumerate(nodes):
-        session.add(
-            MenuNode(
-                id=uuid.uuid7(),
-                menu_key="admin",
-                parent_id=parent,
-                position=pos + i,
-                text=text,
-                url=url,
-                icon=icon,
-                is_parent=False,
-                permission_key=key,
-            )
+    for i, (text, url, icon, key, *children) in enumerate(nodes):
+        node = MenuNode(
+            id=uuid.uuid7(),
+            menu_key="admin",
+            parent_id=parent,
+            position=pos + i,
+            text=text,
+            url=url,
+            icon=icon,
+            is_parent=bool(children),
+            permission_key=key,
         )
-    await session.flush()
+        session.add(node)
+        await session.flush()
+        if children:
+            await _append_nodes(session, node.id, children[0])
 
 
 def bearer(user: User, scope: str = "admin") -> dict[str, str]:

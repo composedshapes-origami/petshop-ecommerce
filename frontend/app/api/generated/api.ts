@@ -1229,6 +1229,198 @@ export interface FaqRead {
   updated_at: string;
 }
 
+/** FeeLineIn */
+export interface FeeLineIn {
+  /** Fee Group */
+  fee_group:
+    | "promo"
+    | "shipping"
+    | "free_shipping"
+    | "platform"
+    | "misc"
+    | "tax"
+    | "additional_services";
+  /**
+   * Label
+   * @minLength 1
+   * @maxLength 80
+   */
+  label: string;
+  /**
+   * Fixed Amount
+   * @min -1000000000
+   * @max 1000000000
+   * @default 0
+   */
+  fixed_amount?: number;
+  /**
+   * Percent Bp
+   * @min 0
+   * @max 9999
+   * @default 0
+   */
+  percent_bp?: number;
+  /** Cap */
+  cap?: number | null;
+}
+
+/** FeeLineRead */
+export interface FeeLineRead {
+  /** Fee Group */
+  fee_group:
+    | "promo"
+    | "shipping"
+    | "free_shipping"
+    | "platform"
+    | "misc"
+    | "tax"
+    | "additional_services";
+  /**
+   * Label
+   * @minLength 1
+   * @maxLength 80
+   */
+  label: string;
+  /**
+   * Fixed Amount
+   * @min -1000000000
+   * @max 1000000000
+   * @default 0
+   */
+  fixed_amount?: number;
+  /**
+   * Percent Bp
+   * @min 0
+   * @max 9999
+   * @default 0
+   */
+  percent_bp?: number;
+  /** Cap */
+  cap?: number | null;
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Position */
+  position: number;
+}
+
+/** FeeSetIn */
+export interface FeeSetIn {
+  /** Platform */
+  platform: "tiktok_shop" | "shopee" | "tokopedia" | "blibli" | "lazada";
+  /**
+   * Name
+   * @minLength 1
+   * @maxLength 120
+   */
+  name: string;
+  /** Category Id */
+  category_id?: string | null;
+  /**
+   * Seller Program
+   * @maxLength 120
+   * @default ""
+   */
+  seller_program?: string;
+  /**
+   * Effective From
+   * @format date
+   */
+  effective_from: string;
+  /**
+   * Percent Base
+   * @default "after_seller_voucher"
+   */
+  percent_base?: "after_seller_voucher" | "price";
+  /**
+   * Rounding Step
+   * @min 0
+   * @max 100000
+   * @default 0
+   */
+  rounding_step?: number;
+  /**
+   * Notes
+   * @maxLength 500
+   * @default ""
+   */
+  notes?: string;
+  /**
+   * Lines
+   * @maxItems 30
+   * @minItems 1
+   */
+  lines: FeeLineIn[];
+}
+
+/** FeeSetRead */
+export interface FeeSetRead {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Platform */
+  platform: "tiktok_shop" | "shopee" | "tokopedia" | "blibli" | "lazada";
+  /** Name */
+  name: string;
+  /** Seller Program */
+  seller_program: string;
+  /**
+   * Effective From
+   * @format date
+   */
+  effective_from: string;
+  /** Category Id */
+  category_id: string | null;
+  /** Category Name */
+  category_name: string | null;
+  /** Percent Base */
+  percent_base: "after_seller_voucher" | "price";
+  /** Rounding Step */
+  rounding_step: number;
+  /** Notes */
+  notes: string;
+  /** Lines */
+  lines: FeeLineRead[];
+  /** Total Rate Bp */
+  total_rate_bp: number;
+  /** Fixed Total */
+  fixed_total: number;
+  /**
+   * Created At
+   * @format date-time
+   */
+  created_at: string;
+  /**
+   * Updated At
+   * @format date-time
+   */
+  updated_at: string;
+}
+
+/** FeeSetSummary */
+export interface FeeSetSummary {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Platform */
+  platform: "tiktok_shop" | "shopee" | "tokopedia" | "blibli" | "lazada";
+  /** Name */
+  name: string;
+  /** Seller Program */
+  seller_program: string;
+  /**
+   * Effective From
+   * @format date
+   */
+  effective_from: string;
+}
+
 /** HTTPValidationError */
 export interface HTTPValidationError {
   /** Detail */
@@ -1305,6 +1497,12 @@ export interface KiriminAjaEvent {
   /** Packages */
   packages?: Record<string, any>[];
   [key: string]: any;
+}
+
+/** ListedPriceIn */
+export interface ListedPriceIn {
+  /** Listed Price */
+  listed_price: number | null;
 }
 
 /** LoginCodeRequest */
@@ -1884,6 +2082,18 @@ export interface PageCustomerOrderListItem {
   page_size: number;
 }
 
+/** Page[FeeSetRead] */
+export interface PageFeeSetRead {
+  /** Items */
+  items: FeeSetRead[];
+  /** Total */
+  total: number;
+  /** Page */
+  page: number;
+  /** Page Size */
+  page_size: number;
+}
+
 /** Page[InventoryItem] */
 export interface PageInventoryItem {
   /** Items */
@@ -1972,6 +2182,18 @@ export interface PageShopProductCard {
 export interface PageStockMovementRead {
   /** Items */
   items: StockMovementRead[];
+  /** Total */
+  total: number;
+  /** Page */
+  page: number;
+  /** Page Size */
+  page_size: number;
+}
+
+/** Page[VariantPricing] */
+export interface PageVariantPricing {
+  /** Items */
+  items: VariantPricing[];
   /** Total */
   total: number;
   /** Page */
@@ -2093,6 +2315,128 @@ export interface PermissionRead {
   label: string;
   /** Position */
   position: number;
+}
+
+/** PlatformPrice */
+export interface PlatformPrice {
+  /** Platform */
+  platform: "tiktok_shop" | "shopee" | "tokopedia" | "blibli" | "lazada";
+  fee_set: FeeSetSummary | null;
+  /** Recommended Price */
+  recommended_price: number | null;
+  /** Estimated Payout */
+  estimated_payout: number | null;
+  /** Final Payout */
+  final_payout: number | null;
+  /** Profit */
+  profit: number | null;
+  /** Margin Bp */
+  margin_bp: number | null;
+  /** Listed Price */
+  listed_price: number | null;
+  /** Below Recommendation */
+  below_recommendation: boolean;
+  /** Error */
+  error?: "NO_COST_PRICE" | "NO_FEE_SET" | "RATE_TOO_HIGH" | null;
+}
+
+/**
+ * PriceQuoteIn
+ * Forward (price → payout) or backward (required payout → price) for one fee set.
+ */
+export interface PriceQuoteIn {
+  /**
+   * Fee Set Id
+   * @format uuid
+   */
+  fee_set_id: string;
+  /** Price */
+  price?: number | null;
+  /** Target Payout */
+  target_payout?: number | null;
+  /**
+   * Seller Voucher
+   * @min 0
+   * @max 1000000000
+   * @default 0
+   */
+  seller_voucher?: number;
+  /**
+   * Adjustment
+   * @min -1000000000
+   * @max 1000000000
+   * @default 0
+   */
+  adjustment?: number;
+  /** Hpp */
+  hpp?: number | null;
+  /**
+   * Own Costs
+   * @min 0
+   * @max 1000000000
+   * @default 0
+   */
+  own_costs?: number;
+}
+
+/** PriceQuoteLine */
+export interface PriceQuoteLine {
+  /** Fee Group */
+  fee_group:
+    | "promo"
+    | "shipping"
+    | "free_shipping"
+    | "platform"
+    | "misc"
+    | "tax"
+    | "additional_services";
+  /** Label */
+  label: string;
+  /** Fixed Amount */
+  fixed_amount: number;
+  /** Percent Bp */
+  percent_bp: number;
+  /** Cap */
+  cap: number | null;
+  /** Percent Amount */
+  percent_amount: number;
+  /** Amount */
+  amount: number;
+}
+
+/** PriceQuoteRead */
+export interface PriceQuoteRead {
+  fee_set: FeeSetSummary;
+  /** Percent Base */
+  percent_base: "after_seller_voucher" | "price";
+  /** Rounding Step */
+  rounding_step: number;
+  /** Total Rate Bp */
+  total_rate_bp: number;
+  /** Price */
+  price: number;
+  /** Seller Voucher */
+  seller_voucher: number;
+  /** Base */
+  base: number;
+  /** Lines */
+  lines: PriceQuoteLine[];
+  /** Fees Total */
+  fees_total: number;
+  /** Estimated Payout */
+  estimated_payout: number;
+  /** Adjustment */
+  adjustment: number;
+  /** Final Payout */
+  final_payout: number;
+  /** Hpp */
+  hpp: number | null;
+  /** Own Costs */
+  own_costs: number;
+  /** Profit */
+  profit: number | null;
+  /** Margin Bp */
+  margin_bp: number | null;
 }
 
 /** ProductCreate */
@@ -3154,6 +3498,36 @@ export interface VariantCreate {
   is_active?: boolean;
 }
 
+/** VariantPricing */
+export interface VariantPricing {
+  /**
+   * Variant Id
+   * @format uuid
+   */
+  variant_id: string;
+  /**
+   * Product Id
+   * @format uuid
+   */
+  product_id: string;
+  /** Product Name */
+  product_name: string;
+  /** Variant Name */
+  variant_name: string;
+  /** Sku */
+  sku: string;
+  /** Category Name */
+  category_name: string | null;
+  /** Shop Price */
+  shop_price: number;
+  /** Hpp */
+  hpp: number | null;
+  /** Target Payout */
+  target_payout: number | null;
+  /** Platforms */
+  platforms: PlatformPrice[];
+}
+
 /** VariantRead */
 export interface VariantRead {
   /**
@@ -3958,6 +4332,67 @@ export interface AdminExportsActivityParams {
   date_to?: string | null;
 }
 
+export interface AdminExportsMarketplacePricingParams {
+  /**
+   * Page
+   * @min 1
+   * @default 1
+   */
+  page?: number;
+  /**
+   * Page Size
+   * @min 1
+   * @max 100
+   * @default 20
+   */
+  page_size?: number;
+  /** Q */
+  q?: string | null;
+  /** Platform */
+  platform?:
+    | "tiktok_shop"
+    | "shopee"
+    | "tokopedia"
+    | "blibli"
+    | "lazada"
+    | null;
+  /**
+   * Profit Mode
+   * @default "percent"
+   */
+  profit_mode?: "amount" | "percent";
+  /**
+   * Profit Value
+   * @min 0
+   * @max 1000000000
+   * @default 2000
+   */
+  profit_value?: number;
+  /**
+   * Seller Voucher
+   * @min 0
+   * @max 1000000000
+   * @default 0
+   */
+  seller_voucher?: number;
+  /**
+   * Own Costs
+   * @min 0
+   * @max 1000000000
+   * @default 0
+   */
+  own_costs?: number;
+  /**
+   * Adjustment
+   * @min -1000000000
+   * @max 1000000000
+   * @default 0
+   */
+  adjustment?: number;
+  /** As Of */
+  as_of?: string | null;
+}
+
 export interface AdminBrandingRestoreParams {
   /**
    * Version Id
@@ -4581,6 +5016,125 @@ export interface AdminReportsBestSellersParams {
    * @default 20
    */
   limit?: number;
+}
+
+export interface AdminMarketplacePricingListParams {
+  /**
+   * Page
+   * @min 1
+   * @default 1
+   */
+  page?: number;
+  /**
+   * Page Size
+   * @min 1
+   * @max 100
+   * @default 20
+   */
+  page_size?: number;
+  /** Q */
+  q?: string | null;
+  /** Platform */
+  platform?:
+    | "tiktok_shop"
+    | "shopee"
+    | "tokopedia"
+    | "blibli"
+    | "lazada"
+    | null;
+  /**
+   * Profit Mode
+   * @default "percent"
+   */
+  profit_mode?: "amount" | "percent";
+  /**
+   * Profit Value
+   * @min 0
+   * @max 1000000000
+   * @default 2000
+   */
+  profit_value?: number;
+  /**
+   * Seller Voucher
+   * @min 0
+   * @max 1000000000
+   * @default 0
+   */
+  seller_voucher?: number;
+  /**
+   * Own Costs
+   * @min 0
+   * @max 1000000000
+   * @default 0
+   */
+  own_costs?: number;
+  /**
+   * Adjustment
+   * @min -1000000000
+   * @max 1000000000
+   * @default 0
+   */
+  adjustment?: number;
+  /** As Of */
+  as_of?: string | null;
+}
+
+export interface AdminMarketplacePricingSetListedPriceParams {
+  /**
+   * Variant Id
+   * @format uuid
+   */
+  variantId: string;
+  /** Platform */
+  platform: "tiktok_shop" | "shopee" | "tokopedia" | "blibli" | "lazada";
+}
+
+export interface AdminMarketplacePricingListFeeSetsParams {
+  /**
+   * Page
+   * @min 1
+   * @default 1
+   */
+  page?: number;
+  /**
+   * Page Size
+   * @min 1
+   * @max 100
+   * @default 20
+   */
+  page_size?: number;
+  /** Platform */
+  platform?:
+    | "tiktok_shop"
+    | "shopee"
+    | "tokopedia"
+    | "blibli"
+    | "lazada"
+    | null;
+}
+
+export interface AdminMarketplacePricingGetFeeSetParams {
+  /**
+   * Fee Set Id
+   * @format uuid
+   */
+  feeSetId: string;
+}
+
+export interface AdminMarketplacePricingUpdateFeeSetParams {
+  /**
+   * Fee Set Id
+   * @format uuid
+   */
+  feeSetId: string;
+}
+
+export interface AdminMarketplacePricingDeleteFeeSetParams {
+  /**
+   * Fee Set Id
+   * @format uuid
+   */
+  feeSetId: string;
 }
 
 export interface AdminMediaListParams {
@@ -5991,6 +6545,27 @@ export class Api<
     ) =>
       this.request<Blob, ErrorResponse>({
         path: `/api/v1/admin/activity/export.xlsx`,
+        method: "GET",
+        query: query,
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * @description One row per variant and platform, so the client can filter and sum per platform.
+     *
+     * @tags admin-exports
+     * @name AdminExportsMarketplacePricing
+     * @summary Marketplace prices (.xlsx)
+     * @request GET:/api/v1/admin/marketplace/pricing/export.xlsx
+     * @secure
+     */
+    adminExportsMarketplacePricing: (
+      query: AdminExportsMarketplacePricingParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<Blob, ErrorResponse>({
+        path: `/api/v1/admin/marketplace/pricing/export.xlsx`,
         method: "GET",
         query: query,
         secure: true,
@@ -7516,6 +8091,186 @@ export class Api<
         method: "GET",
         secure: true,
         format: "json",
+        ...params,
+      }),
+  };
+  adminMarketplacePricing = {
+    /**
+     * No description
+     *
+     * @tags admin-marketplace-pricing
+     * @name AdminMarketplacePricingList
+     * @summary Recommended selling price per variant and platform
+     * @request GET:/api/v1/admin/marketplace/pricing
+     * @secure
+     */
+    adminMarketplacePricingList: (
+      query: AdminMarketplacePricingListParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<PageVariantPricing, ErrorResponse>({
+        path: `/api/v1/admin/marketplace/pricing`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-marketplace-pricing
+     * @name AdminMarketplacePricingQuote
+     * @summary One calculation with its breakdown: price → payout, or payout → price
+     * @request POST:/api/v1/admin/marketplace/pricing/quote
+     * @secure
+     */
+    adminMarketplacePricingQuote: (
+      data: PriceQuoteIn,
+      params: RequestParams = {},
+    ) =>
+      this.request<PriceQuoteRead, ErrorResponse>({
+        path: `/api/v1/admin/marketplace/pricing/quote`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-marketplace-pricing
+     * @name AdminMarketplacePricingSetListedPrice
+     * @summary Record the price the variant is listed at on a platform
+     * @request PUT:/api/v1/admin/marketplace/pricing/{variant_id}/{platform}/listed-price
+     * @secure
+     */
+    adminMarketplacePricingSetListedPrice: (
+      { variantId, platform }: AdminMarketplacePricingSetListedPriceParams,
+      data: ListedPriceIn,
+      params: RequestParams = {},
+    ) =>
+      this.request<ListedPriceIn, ErrorResponse>({
+        path: `/api/v1/admin/marketplace/pricing/${variantId}/${platform}/listed-price`,
+        method: "PUT",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-marketplace-pricing
+     * @name AdminMarketplacePricingListFeeSets
+     * @summary Fee rate sets, newest first per platform
+     * @request GET:/api/v1/admin/marketplace/fee-sets
+     * @secure
+     */
+    adminMarketplacePricingListFeeSets: (
+      query: AdminMarketplacePricingListFeeSetsParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<PageFeeSetRead, ErrorResponse>({
+        path: `/api/v1/admin/marketplace/fee-sets`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-marketplace-pricing
+     * @name AdminMarketplacePricingCreateFeeSet
+     * @summary Add a dated fee rate set
+     * @request POST:/api/v1/admin/marketplace/fee-sets
+     * @secure
+     */
+    adminMarketplacePricingCreateFeeSet: (
+      data: FeeSetIn,
+      params: RequestParams = {},
+    ) =>
+      this.request<FeeSetRead, ErrorResponse>({
+        path: `/api/v1/admin/marketplace/fee-sets`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-marketplace-pricing
+     * @name AdminMarketplacePricingGetFeeSet
+     * @summary One fee rate set
+     * @request GET:/api/v1/admin/marketplace/fee-sets/{fee_set_id}
+     * @secure
+     */
+    adminMarketplacePricingGetFeeSet: (
+      { feeSetId }: AdminMarketplacePricingGetFeeSetParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<FeeSetRead, ErrorResponse>({
+        path: `/api/v1/admin/marketplace/fee-sets/${feeSetId}`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-marketplace-pricing
+     * @name AdminMarketplacePricingUpdateFeeSet
+     * @summary Change a fee rate set (its lines are replaced)
+     * @request PUT:/api/v1/admin/marketplace/fee-sets/{fee_set_id}
+     * @secure
+     */
+    adminMarketplacePricingUpdateFeeSet: (
+      { feeSetId }: AdminMarketplacePricingUpdateFeeSetParams,
+      data: FeeSetIn,
+      params: RequestParams = {},
+    ) =>
+      this.request<FeeSetRead, ErrorResponse>({
+        path: `/api/v1/admin/marketplace/fee-sets/${feeSetId}`,
+        method: "PUT",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-marketplace-pricing
+     * @name AdminMarketplacePricingDeleteFeeSet
+     * @summary Delete a fee rate set
+     * @request DELETE:/api/v1/admin/marketplace/fee-sets/{fee_set_id}
+     * @secure
+     */
+    adminMarketplacePricingDeleteFeeSet: (
+      { feeSetId }: AdminMarketplacePricingDeleteFeeSetParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<void, ErrorResponse>({
+        path: `/api/v1/admin/marketplace/fee-sets/${feeSetId}`,
+        method: "DELETE",
+        secure: true,
         ...params,
       }),
   };
