@@ -149,7 +149,9 @@ function queryOf(f: Filters): AdminMarketplacePricingListParams {
 function PriceTable({ f, set }: { f: Filters; set: SetFilters }) {
   const query = queryOf(f);
   const list = usePricing(query);
-  const [open, setOpen] = useState<VariantPricing | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  // Follow the live row, so a saved listed price shows its warning straight away.
+  const open = list.data?.items.find((v) => v.variant_id === openId) ?? null;
   const { page: _p, ...exportQuery } = query;
   const platforms: Platform[] = isPlatform(f.platform) ? [f.platform] : [...PLATFORMS];
 
@@ -196,7 +198,7 @@ function PriceTable({ f, set }: { f: Filters; set: SetFilters }) {
               rows={list.data.items}
               rowKey={(v) => v.variant_id}
               empty="Belum ada varian."
-              onRowClick={setOpen}
+              onRowClick={(v) => setOpenId(v.variant_id)}
               columns={[
                 {
                   key: "p",
@@ -236,7 +238,7 @@ function PriceTable({ f, set }: { f: Filters; set: SetFilters }) {
           </>
         )}
       </Panel>
-      {open ? <VariantModal v={open} f={f} onClose={() => setOpen(null)} /> : null}
+      {open ? <VariantModal v={open} f={f} onClose={() => setOpenId(null)} /> : null}
     </>
   );
 }
