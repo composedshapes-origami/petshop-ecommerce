@@ -384,3 +384,19 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
   - In-memory limits cost nothing per request and need no Redis. compose.prod runs 2 workers, so a client can get up to twice the numbers there; good enough against floods. Limits that guard money or accounts (login codes, voucher guesses) stay in Postgres and are exact.
 - **Cost:** another env var shared by two services (`PROXY_SECRET`, wired by `fromService` in render.yaml), and the CSP has to grow with every third party.
 - **Replaces:** the D34 "known gap" on `--forwarded-allow-ips=*`, and CLAUDE.md's `--forwarded-allow-ips=<proxy network>` plan.
+
+### D40 · Marketplace channels behind one interface, with our stock as the single source — Proposed, 2026-11-19 (needs the client's answers to open questions 11–14)
+- **Decision (proposed):**
+  - Each platform (TikTok Shop, Shopee, Tokopedia, Blibli, Lazada) is a `MarketplaceChannel` in `app/integrations/marketplaces/`, like `ShippingProvider` (D10): `connect()`, `refresh_token()`, `orders(since)`, `push_stock(sku, qty)`, `listings()`. A fake for tests and local runs (D37).
+  - **Our `stock` is the only stock** (D9). Platform sales come in as `stock_movements` (`marketplace_sale`), and the new balance is pushed out to the other platforms. Platform stock is never the source of truth.
+  - **Pricing is calculated, never pushed.** R23 recommends prices, and the client changes listings themselves. Pushing prices automatically can come later.
+  - **Fee rates are dated data** (platform, category, program, effective from), editable in A18, because platforms change them without notice.
+  - **Retention is one setting** (`data_retention_years`, R25), validated against the longest product warranty and enforced by a monthly job.
+- **Why:** one interface keeps five different APIs contained. A single stock pool is the only way to stop overselling across six channels.
+- **Still to check before building:**
+  - **API access:** each platform's partner or developer programme and approval time.
+  - **Tokopedia's seller API:** Tokopedia is now run together with TikTok Shop, so its API may now be TikTok Shop's.
+  - **Rate limits and webhooks:** which ones each platform offers.
+  - **Minimum retention period:** what Indonesian tax rules require, from the client's accountant (open question 13).
+  - **Timing:** whether this is P2 or launch (open question 11).
+
