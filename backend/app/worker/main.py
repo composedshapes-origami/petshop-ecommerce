@@ -4,6 +4,7 @@ Same image as the API, started with `python -m app.worker.main`.
 Jobs are added as milestones land:
 - M4: expire unpaid orders + release stock (D9), every minute. Emails come later.
 - M5: refresh sales continuous aggregates (D5)
+- R24: marketplace sync, every 15 minutes
 - R25: data retention, monthly on the 1st at 03:30 WIB
 """
 
@@ -42,11 +43,26 @@ async def data_retention() -> None:
     log.info("data retention: %s", result)
 
 
+async def marketplace_sync() -> None:
+    """R24: import platform orders, push our stock. Does nothing until a platform is connected."""
+    from app.core.db import SessionFactory
+    from app.integrations.marketplaces import get_marketplace_channel
+    from app.services.marketplace import sync_all
+
+    async with SessionFactory() as session:
+        results = await sync_all(session, get_marketplace_channel, commit=True)
+    if results:
+        log.info("marketplace sync: %s", [r.model_dump(exclude_none=True) for r in results])
+
+
 def build_scheduler() -> AsyncIOScheduler:
     scheduler = AsyncIOScheduler(timezone="UTC")
     scheduler.add_job(heartbeat, "interval", minutes=5, id="heartbeat")  # pyright: ignore[reportUnknownMemberType]
     scheduler.add_job(  # pyright: ignore[reportUnknownMemberType]
         expire_unpaid_orders, "interval", minutes=1, id="expire_unpaid_orders", max_instances=1
+    )
+    scheduler.add_job(  # pyright: ignore[reportUnknownMemberType]
+        marketplace_sync, "interval", minutes=15, id="marketplace_sync", max_instances=1
     )
     scheduler.add_job(  # pyright: ignore[reportUnknownMemberType]
         data_retention,

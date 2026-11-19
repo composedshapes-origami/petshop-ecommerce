@@ -15,7 +15,15 @@ from app.models.content import (
     ProductImage,
     StoreSettings,
 )
-from app.models.marketplace import MarketplaceFeeLine, MarketplaceFeeSet, MarketplaceListing
+from app.models.marketplace import (
+    MarketplaceConnection,
+    MarketplaceFeeLine,
+    MarketplaceFeeSet,
+    MarketplaceListing,
+    MarketplaceOrder,
+    MarketplaceOrderItem,
+    MarketplaceSettings,
+)
 from app.models.orders import (
     Address,
     Order,
@@ -43,9 +51,13 @@ __all__ = [
     "Faq",
     "IdMixin",
     "LoginCode",
+    "MarketplaceConnection",
     "MarketplaceFeeLine",
     "MarketplaceFeeSet",
     "MarketplaceListing",
+    "MarketplaceOrder",
+    "MarketplaceOrderItem",
+    "MarketplaceSettings",
     "Media",
     "MenuNode",
     "Order",

@@ -4,7 +4,9 @@ import datetime as dt
 import uuid
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+
+from app.schemas.marketplace import ReorderReminder
 
 Granularity = Literal["day", "week", "month"]
 BestBy = Literal["quantity", "revenue"]
@@ -61,3 +63,7 @@ class Dashboard(BaseModel):
     pending_payment: int
     low_stock_variants: int
     last_30_days: list[SalesPoint]
+    reorder_due: int = 0
+    """Variants whose reorder date (R24) is within the reminder window or past."""
+    reorder_reminders: list[ReorderReminder] = Field(default_factory=lambda: [])
+    """The soonest few of them."""

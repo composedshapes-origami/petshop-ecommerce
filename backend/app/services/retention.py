@@ -8,6 +8,7 @@ longer than N. A monthly job deletes what is older than N years:
   untouched for N years, with their items, status history, payments and voucher
   redemptions (FK cascade). This removes the customer's address snapshot too;
 - raw Midtrans and KiriminAja notification logs;
+- imported marketplace orders (R24), with their items;
 - stock movements and sales events.
 
 The admin activity log is NOT covered: it keeps its own fixed 18 months (D27).
@@ -30,6 +31,7 @@ from app.core.db import fetch_scalar
 from app.core.errors import AppError
 from app.models.base import utcnow
 from app.models.catalog import Product, StockMovement
+from app.models.marketplace import MarketplaceOrder
 from app.models.orders import Order, PaymentNotification, SalesEvent
 from app.models.retention import DEFAULT_RETENTION_YEARS, DataRetention
 from app.models.shipping import ShippingNotification
@@ -129,6 +131,7 @@ def _targets(cutoff: datetime) -> list[tuple[str, sa.Table, sa.ColumnElement[boo
     ship = _table(ShippingNotification)
     moves = _table(StockMovement)
     sales = _table(SalesEvent)
+    market = _table(MarketplaceOrder)
     return [
         (
             "orders",
@@ -141,6 +144,11 @@ def _targets(cutoff: datetime) -> list[tuple[str, sa.Table, sa.ColumnElement[boo
         ),
         ("payment_notifications", notes, notes.c.received_at < cutoff),
         ("shipping_notifications", ship, ship.c.received_at < cutoff),
+        (
+            "marketplace_orders",
+            market,
+            sa.and_(market.c.ordered_at < cutoff, market.c.updated_at < cutoff),
+        ),
         ("stock_movements", moves, moves.c.created_at < cutoff),
         ("sales_events", sales, sales.c.time < cutoff),
     ]

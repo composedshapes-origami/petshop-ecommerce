@@ -50,6 +50,7 @@ def _load(filename: str) -> ModuleType:
 _LATER_NODES = [
     _load("20261119_0015_data_retention.py"),
     _load("20261119_0016_marketplace_pricing.py"),
+    _load("20261119_0017_marketplace_channels.py"),
 ]
 
 

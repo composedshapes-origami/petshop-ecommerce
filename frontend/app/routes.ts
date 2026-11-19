@@ -56,6 +56,7 @@ export default [
       route("users", "routes/admin/access/users.tsx"),
       route("activity", "routes/admin/access/activity.tsx"),
       route("settings/retention", "routes/admin/settings/retention.tsx"),
+      route("marketplace", "routes/admin/marketplace/channels.tsx"),
       route("marketplace/pricing", "routes/admin/marketplace/pricing.tsx"),
     ]),
   ]),

@@ -2844,6 +2844,75 @@
         }
       }
     },
+    "/api/v1/jobs/marketplace-sync": {
+      "post": {
+        "tags": [
+          "jobs"
+        ],
+        "summary": "Import platform orders and push our stock balance (R24; every 15 minutes)",
+        "operationId": "jobs_marketplace_sync",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/products/export.xlsx": {
       "get": {
         "tags": [
@@ -8562,7 +8631,8 @@
                     "release",
                     "sale",
                     "return",
-                    "cancel"
+                    "cancel",
+                    "marketplace_sale"
                   ],
                   "type": "string"
                 },
@@ -11902,6 +11972,1257 @@
             "description": "Unprocessable Content"
           }
         }
+      }
+    },
+    "/api/v1/admin/marketplace/channels": {
+      "get": {
+        "tags": [
+          "admin-marketplace"
+        ],
+        "summary": "The five platforms: connection status, SKU counts, last sync",
+        "operationId": "admin-marketplace_list_channels",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChannelRead"
+                  },
+                  "type": "array",
+                  "title": "Response Admin-Marketplace List Channels"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/marketplace/channels/{platform}/connect": {
+      "post": {
+        "tags": [
+          "admin-marketplace"
+        ],
+        "summary": "Connect a platform (SUPERADMIN only, the platform's own authorisation flow)",
+        "operationId": "admin-marketplace_connect",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "platform",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "tiktok_shop",
+                "shopee",
+                "tokopedia",
+                "blibli",
+                "lazada"
+              ],
+              "type": "string",
+              "title": "Platform"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ChannelRead"
+                  },
+                  "title": "Response Admin-Marketplace Connect"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/marketplace/channels/{platform}/disconnect": {
+      "post": {
+        "tags": [
+          "admin-marketplace"
+        ],
+        "summary": "Stop syncing a platform (SUPERADMIN only)",
+        "operationId": "admin-marketplace_disconnect",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "platform",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "tiktok_shop",
+                "shopee",
+                "tokopedia",
+                "blibli",
+                "lazada"
+              ],
+              "type": "string",
+              "title": "Platform"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ChannelRead"
+                  },
+                  "title": "Response Admin-Marketplace Disconnect"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/marketplace/sync": {
+      "post": {
+        "tags": [
+          "admin-marketplace"
+        ],
+        "summary": "Import platform orders now and push our stock balance",
+        "operationId": "admin-marketplace_sync",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/marketplace/listings": {
+      "get": {
+        "tags": [
+          "admin-marketplace"
+        ],
+        "summary": "Platform SKUs, unmapped first",
+        "operationId": "admin-marketplace_list_listings",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "tiktok_shop",
+                    "shopee",
+                    "tokopedia",
+                    "blibli",
+                    "lazada"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Platform"
+            }
+          },
+          {
+            "name": "mapped",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mapped"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_ListingRead_"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/marketplace/listings/mapping": {
+      "put": {
+        "tags": [
+          "admin-marketplace"
+        ],
+        "summary": "Link a platform SKU to our variant (or unlink it)",
+        "operationId": "admin-marketplace_set_mapping",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MappingIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/marketplace/stock": {
+      "get": {
+        "tags": [
+          "admin-marketplace"
+        ],
+        "summary": "One balance per variant, platform stock, mismatches and reorder dates",
+        "operationId": "admin-marketplace_list_stock",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "mismatch",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Mismatch"
+            }
+          },
+          {
+            "name": "reorder_due",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Reorder Due"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_StockRow_"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/marketplace/stock/{variant_id}": {
+      "patch": {
+        "tags": [
+          "admin-marketplace"
+        ],
+        "summary": "Set a variant's minimum stock and supplier lead time",
+        "operationId": "admin-marketplace_update_stock_row",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "variant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Variant Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockRowUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockRowUpdate"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/marketplace/settings": {
+      "get": {
+        "tags": [
+          "admin-marketplace"
+        ],
+        "summary": "Replenishment settings: sales window and reminder days",
+        "operationId": "admin-marketplace_get_settings",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketplaceSettingsRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "admin-marketplace"
+        ],
+        "summary": "Change the replenishment settings",
+        "operationId": "admin-marketplace_update_settings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarketplaceSettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketplaceSettingsRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/marketplace/sales/daily": {
+      "get": {
+        "tags": [
+          "admin-marketplace"
+        ],
+        "summary": "Orders, units and revenue per WIB day: our shop next to each platform",
+        "operationId": "admin-marketplace_daily_sales",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailySales"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/marketplace/orders": {
+      "get": {
+        "tags": [
+          "admin-marketplace"
+        ],
+        "summary": "Imported platform orders, newest first",
+        "operationId": "admin-marketplace_list_orders",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 20,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "platform",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "tiktok_shop",
+                    "shopee",
+                    "tokopedia",
+                    "blibli",
+                    "lazada"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Platform"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "unpaid",
+                    "paid",
+                    "shipped",
+                    "completed",
+                    "cancelled",
+                    "returned"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_MarketplaceOrderRead_"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/marketplace/dev/fake-order": {
+      "post": {
+        "tags": [
+          "admin-marketplace"
+        ],
+        "summary": "Local runs only: an order on a pretend platform, then a sync",
+        "operationId": "admin-marketplace_fake_order",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FakeOrderIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/v1/admin/media": {
@@ -15778,6 +17099,122 @@
         "type": "object",
         "title": "CategoryUpdate"
       },
+      "ChannelRead": {
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "tiktok_shop",
+              "shopee",
+              "tokopedia",
+              "blibli",
+              "lazada"
+            ],
+            "title": "Platform"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_connected",
+              "connected",
+              "expired",
+              "error"
+            ],
+            "title": "Status"
+          },
+          "connector_available": {
+            "type": "boolean",
+            "title": "Connector Available"
+          },
+          "connector_notes": {
+            "type": "string",
+            "title": "Connector Notes"
+          },
+          "test_orders": {
+            "type": "boolean",
+            "title": "Test Orders"
+          },
+          "shop_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shop Name"
+          },
+          "connected_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connected At"
+          },
+          "last_sync_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sync At"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "mapped_skus": {
+            "type": "integer",
+            "title": "Mapped Skus"
+          },
+          "unmapped_skus": {
+            "type": "integer",
+            "title": "Unmapped Skus"
+          },
+          "mismatched_skus": {
+            "type": "integer",
+            "title": "Mismatched Skus"
+          }
+        },
+        "type": "object",
+        "required": [
+          "platform",
+          "label",
+          "status",
+          "connector_available",
+          "connector_notes",
+          "test_orders",
+          "shop_name",
+          "connected_at",
+          "last_sync_at",
+          "last_error",
+          "mapped_skus",
+          "unmapped_skus",
+          "mismatched_skus"
+        ],
+        "title": "ChannelRead"
+      },
       "CheckoutIn": {
         "properties": {
           "address_id": {
@@ -16623,6 +18060,76 @@
         "title": "CustomerStatusEvent",
         "description": "One step of the order's status timeline (P10, R18). Staff notes stay internal."
       },
+      "DailySales": {
+        "properties": {
+          "date_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Date From"
+          },
+          "date_to": {
+            "type": "string",
+            "format": "date",
+            "title": "Date To"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/DailySalesRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date_from",
+          "date_to",
+          "rows"
+        ],
+        "title": "DailySales"
+      },
+      "DailySalesRow": {
+        "properties": {
+          "day": {
+            "type": "string",
+            "format": "date",
+            "title": "Day"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "shop",
+              "tiktok_shop",
+              "shopee",
+              "tokopedia",
+              "blibli",
+              "lazada"
+            ],
+            "title": "Channel"
+          },
+          "orders": {
+            "type": "integer",
+            "title": "Orders"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "revenue": {
+            "type": "integer",
+            "title": "Revenue"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "channel",
+          "orders",
+          "quantity",
+          "revenue"
+        ],
+        "title": "DailySalesRow"
+      },
       "Dashboard": {
         "properties": {
           "today_revenue": {
@@ -16659,6 +18166,18 @@
             },
             "type": "array",
             "title": "Last 30 Days"
+          },
+          "reorder_due": {
+            "type": "integer",
+            "title": "Reorder Due",
+            "default": 0
+          },
+          "reorder_reminders": {
+            "items": {
+              "$ref": "#/components/schemas/ReorderReminder"
+            },
+            "type": "array",
+            "title": "Reorder Reminders"
           }
         },
         "type": "object",
@@ -16715,6 +18234,69 @@
           "error"
         ],
         "title": "ErrorResponse"
+      },
+      "FakeOrderIn": {
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "tiktok_shop",
+              "shopee",
+              "tokopedia",
+              "blibli",
+              "lazada"
+            ],
+            "title": "Platform"
+          },
+          "platform_order_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Platform Order Id"
+          },
+          "platform_sku": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Platform Sku"
+          },
+          "quantity": {
+            "type": "integer",
+            "maximum": 1000.0,
+            "minimum": 1.0,
+            "title": "Quantity"
+          },
+          "unit_price": {
+            "type": "integer",
+            "maximum": 1000000000.0,
+            "minimum": 0.0,
+            "title": "Unit Price"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "unpaid",
+              "paid",
+              "shipped",
+              "completed",
+              "cancelled",
+              "returned"
+            ],
+            "title": "Status",
+            "default": "paid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "platform",
+          "platform_order_id",
+          "platform_sku",
+          "quantity",
+          "unit_price"
+        ],
+        "title": "FakeOrderIn",
+        "description": "Local runs only (MARKETPLACE_CHANNELS=fake): an order on a pretend platform."
       },
       "FaqIn": {
         "properties": {
@@ -17366,6 +18948,157 @@
         ],
         "title": "ListedPriceIn"
       },
+      "ListingRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "tiktok_shop",
+              "shopee",
+              "tokopedia",
+              "blibli",
+              "lazada"
+            ],
+            "title": "Platform"
+          },
+          "platform_sku": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Platform Sku"
+          },
+          "platform_item_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Platform Item Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "variant_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variant Id"
+          },
+          "sku": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku"
+          },
+          "product_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product Name"
+          },
+          "variant_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variant Name"
+          },
+          "listed_stock": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listed Stock"
+          },
+          "our_stock": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Our Stock"
+          },
+          "mismatch": {
+            "type": "boolean",
+            "title": "Mismatch"
+          },
+          "pending_units": {
+            "type": "integer",
+            "title": "Pending Units"
+          },
+          "synced_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Synced At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "platform",
+          "platform_sku",
+          "platform_item_id",
+          "name",
+          "variant_id",
+          "sku",
+          "product_name",
+          "variant_name",
+          "listed_stock",
+          "our_stock",
+          "mismatch",
+          "pending_units",
+          "synced_at"
+        ],
+        "title": "ListingRead"
+      },
       "LoginCodeRequest": {
         "properties": {
           "email": {
@@ -17441,6 +19174,214 @@
           "code"
         ],
         "title": "LoginVerifyRequest"
+      },
+      "MappingIn": {
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "tiktok_shop",
+              "shopee",
+              "tokopedia",
+              "blibli",
+              "lazada"
+            ],
+            "title": "Platform"
+          },
+          "platform_sku": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Platform Sku"
+          },
+          "variant_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variant Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "platform",
+          "platform_sku",
+          "variant_id"
+        ],
+        "title": "MappingIn"
+      },
+      "MarketplaceOrderItemRead": {
+        "properties": {
+          "platform_sku": {
+            "type": "string",
+            "title": "Platform Sku"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "variant_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variant Id"
+          },
+          "sku": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sku"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "unit_price": {
+            "type": "integer",
+            "title": "Unit Price"
+          },
+          "stock_applied": {
+            "type": "integer",
+            "title": "Stock Applied"
+          },
+          "stock_short": {
+            "type": "integer",
+            "title": "Stock Short"
+          }
+        },
+        "type": "object",
+        "required": [
+          "platform_sku",
+          "name",
+          "variant_id",
+          "sku",
+          "quantity",
+          "unit_price",
+          "stock_applied",
+          "stock_short"
+        ],
+        "title": "MarketplaceOrderItemRead"
+      },
+      "MarketplaceOrderRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "platform": {
+            "type": "string",
+            "enum": [
+              "tiktok_shop",
+              "shopee",
+              "tokopedia",
+              "blibli",
+              "lazada"
+            ],
+            "title": "Platform"
+          },
+          "platform_order_id": {
+            "type": "string",
+            "title": "Platform Order Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "unpaid",
+              "paid",
+              "shipped",
+              "completed",
+              "cancelled",
+              "returned"
+            ],
+            "title": "Status"
+          },
+          "ordered_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Ordered At"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MarketplaceOrderItemRead"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "platform",
+          "platform_order_id",
+          "status",
+          "ordered_at",
+          "total",
+          "items"
+        ],
+        "title": "MarketplaceOrderRead"
+      },
+      "MarketplaceSettingsIn": {
+        "properties": {
+          "sales_window_days": {
+            "type": "integer",
+            "maximum": 365.0,
+            "minimum": 7.0,
+            "title": "Sales Window Days"
+          },
+          "reminder_days": {
+            "type": "integer",
+            "maximum": 90.0,
+            "minimum": 0.0,
+            "title": "Reminder Days"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sales_window_days",
+          "reminder_days"
+        ],
+        "title": "MarketplaceSettingsIn"
+      },
+      "MarketplaceSettingsRead": {
+        "properties": {
+          "sales_window_days": {
+            "type": "integer",
+            "title": "Sales Window Days"
+          },
+          "reminder_days": {
+            "type": "integer",
+            "title": "Reminder Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sales_window_days",
+          "reminder_days"
+        ],
+        "title": "MarketplaceSettingsRead"
       },
       "MeRead": {
         "properties": {
@@ -18897,6 +20838,68 @@
         ],
         "title": "Page[InventoryItem]"
       },
+      "Page_ListingRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ListingRead"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[ListingRead]"
+      },
+      "Page_MarketplaceOrderRead_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MarketplaceOrderRead"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[MarketplaceOrderRead]"
+      },
       "Page_MediaRead_": {
         "properties": {
           "items": {
@@ -19113,6 +21116,37 @@
           "page_size"
         ],
         "title": "Page[StockMovementRead]"
+      },
+      "Page_StockRow_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StockRow"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[StockRow]"
       },
       "Page_VariantPricing_": {
         "properties": {
@@ -19629,6 +21663,55 @@
           "below_recommendation"
         ],
         "title": "PlatformPrice"
+      },
+      "PlatformStock": {
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "tiktok_shop",
+              "shopee",
+              "tokopedia",
+              "blibli",
+              "lazada"
+            ],
+            "title": "Platform"
+          },
+          "platform_sku": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Platform Sku"
+          },
+          "listed_stock": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listed Stock"
+          },
+          "mismatch": {
+            "type": "boolean",
+            "title": "Mismatch"
+          }
+        },
+        "type": "object",
+        "required": [
+          "platform",
+          "platform_sku",
+          "listed_stock",
+          "mismatch"
+        ],
+        "title": "PlatformStock"
       },
       "PriceQuoteIn": {
         "properties": {
@@ -20704,6 +22787,46 @@
         ],
         "title": "RefundBody",
         "description": "Marks a refund done in the Midtrans dashboard (A4). Optionally restocks returned goods."
+      },
+      "ReorderReminder": {
+        "properties": {
+          "variant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Variant Id"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "variant_name": {
+            "type": "string",
+            "title": "Variant Name"
+          },
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "stock": {
+            "type": "integer",
+            "title": "Stock"
+          },
+          "reorder_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Reorder Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "variant_id",
+          "product_name",
+          "variant_name",
+          "sku",
+          "stock",
+          "reorder_date"
+        ],
+        "title": "ReorderReminder"
       },
       "Restock": {
         "properties": {
@@ -22211,7 +24334,8 @@
               "release",
               "sale",
               "return",
-              "cancel"
+              "cancel",
+              "marketplace_sale"
             ],
             "title": "Reason"
           },
@@ -22254,6 +24378,18 @@
             ],
             "title": "Order Id"
           },
+          "marketplace_order_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Marketplace Order Id"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -22273,6 +24409,165 @@
           "created_at"
         ],
         "title": "StockMovementRead"
+      },
+      "StockRow": {
+        "properties": {
+          "variant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Variant Id"
+          },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "variant_name": {
+            "type": "string",
+            "title": "Variant Name"
+          },
+          "sku": {
+            "type": "string",
+            "title": "Sku"
+          },
+          "stock": {
+            "type": "integer",
+            "title": "Stock"
+          },
+          "reorder_point": {
+            "type": "integer",
+            "title": "Reorder Point"
+          },
+          "reorder_point_set": {
+            "type": "boolean",
+            "title": "Reorder Point Set"
+          },
+          "lead_time_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead Time Days"
+          },
+          "sold_shop": {
+            "type": "integer",
+            "title": "Sold Shop"
+          },
+          "sold_marketplaces": {
+            "type": "integer",
+            "title": "Sold Marketplaces"
+          },
+          "avg_daily_sales": {
+            "type": "number",
+            "title": "Avg Daily Sales"
+          },
+          "stock_min_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Min Date"
+          },
+          "reorder_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reorder Date"
+          },
+          "reorder_due": {
+            "type": "boolean",
+            "title": "Reorder Due"
+          },
+          "platforms": {
+            "items": {
+              "$ref": "#/components/schemas/PlatformStock"
+            },
+            "type": "array",
+            "title": "Platforms"
+          },
+          "mismatch": {
+            "type": "boolean",
+            "title": "Mismatch"
+          },
+          "oversold_units": {
+            "type": "integer",
+            "title": "Oversold Units"
+          }
+        },
+        "type": "object",
+        "required": [
+          "variant_id",
+          "product_id",
+          "product_name",
+          "variant_name",
+          "sku",
+          "stock",
+          "reorder_point",
+          "reorder_point_set",
+          "lead_time_days",
+          "sold_shop",
+          "sold_marketplaces",
+          "avg_daily_sales",
+          "stock_min_date",
+          "reorder_date",
+          "reorder_due",
+          "platforms",
+          "mismatch",
+          "oversold_units"
+        ],
+        "title": "StockRow"
+      },
+      "StockRowUpdate": {
+        "properties": {
+          "reorder_point": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reorder Point"
+          },
+          "lead_time_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 365.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead Time Days"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "StockRowUpdate"
       },
       "StockSet": {
         "properties": {
@@ -22415,6 +24710,88 @@
           "updated_by_email"
         ],
         "title": "StoreSettingsRead"
+      },
+      "SyncPlatformResult": {
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "tiktok_shop",
+              "shopee",
+              "tokopedia",
+              "blibli",
+              "lazada"
+            ],
+            "title": "Platform"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "orders_imported": {
+            "type": "integer",
+            "title": "Orders Imported",
+            "default": 0
+          },
+          "orders_updated": {
+            "type": "integer",
+            "title": "Orders Updated",
+            "default": 0
+          },
+          "units_sold": {
+            "type": "integer",
+            "title": "Units Sold",
+            "default": 0
+          },
+          "units_returned": {
+            "type": "integer",
+            "title": "Units Returned",
+            "default": 0
+          },
+          "units_short": {
+            "type": "integer",
+            "title": "Units Short",
+            "default": 0
+          },
+          "stock_pushed": {
+            "type": "integer",
+            "title": "Stock Pushed",
+            "default": 0
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "platform",
+          "ok"
+        ],
+        "title": "SyncPlatformResult"
+      },
+      "SyncResult": {
+        "properties": {
+          "platforms": {
+            "items": {
+              "$ref": "#/components/schemas/SyncPlatformResult"
+            },
+            "type": "array",
+            "title": "Platforms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "platforms"
+        ],
+        "title": "SyncResult"
       },
       "TokenRead": {
         "properties": {

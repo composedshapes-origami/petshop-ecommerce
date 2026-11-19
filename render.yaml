@@ -80,7 +80,8 @@ services:
         sync: false
       - key: MIDTRANS_SANDBOX
         value: "true"
-      # Expiry backstop (D9): no worker on the free plan.
+      # Job endpoints (expiry D9, marketplace sync R24, data retention R25): no worker on the
+      # free plan, so an outside scheduler calls /api/v1/jobs/* with this secret.
       - key: JOBS_SECRET
         generateValue: true
 

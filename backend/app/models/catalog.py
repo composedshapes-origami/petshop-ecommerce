@@ -21,7 +21,9 @@ from sqlmodel import Field
 from app.models.base import IdMixin, TimestampMixin, utcnow
 
 PetType = Literal["dog", "cat", "both"]
-StockReason = Literal["restock", "adjustment", "reserve", "release", "sale", "return", "cancel"]
+StockReason = Literal[
+    "restock", "adjustment", "reserve", "release", "sale", "return", "cancel", "marketplace_sale"
+]
 
 
 def _tz() -> DateTime:
@@ -118,6 +120,10 @@ class ProductVariant(IdMixin, TimestampMixin, table=True):
     weight_grams: int
     stock: int = 0
     low_stock_threshold: int = 5
+    reorder_point: int | None = None
+    """Minimum stock to reorder at (R24). None = use `low_stock_threshold`."""
+    lead_time_days: int | None = None
+    """Supplier lead time in days (R24). None = reorder on the day stock hits the minimum."""
     position: int = 0
     is_active: bool = True
     image_id: uuid.UUID | None = Field(
@@ -139,7 +145,8 @@ class StockMovement(IdMixin, table=True):
         Index("ix_stock_movements_variant_id_created_at", "variant_id", "created_at"),
         Index("ix_stock_movements_created_at", "created_at"),
         CheckConstraint(
-            "reason IN ('restock', 'adjustment', 'reserve', 'release', 'sale', 'return', 'cancel')",
+            "reason IN ('restock', 'adjustment', 'reserve', 'release', 'sale', 'return', 'cancel', "
+            "'marketplace_sale')",
             name="ck_stock_movements_reason",
         ),
     )
@@ -165,4 +172,18 @@ class StockMovement(IdMixin, table=True):
             index=True,
         ),
     )
+    marketplace_order_id: uuid.UUID | None = Field(
+        default=None,
+        sa_column=Column(
+            Uuid,
+            ForeignKey(
+                "marketplace_orders.id",
+                ondelete="SET NULL",
+                name="fk_stock_movements_marketplace_order_id_marketplace_orders",
+            ),
+            nullable=True,
+            index=True,
+        ),
+    )
+    """Set on `marketplace_sale` and its cancel/return (R24)."""
     created_at: datetime = Field(default_factory=utcnow, sa_type=_tz())  # pyright: ignore[reportArgumentType]

@@ -104,6 +104,10 @@ class Settings(BaseSettings):
     payment_window_instant_minutes: int = 15
     """R15: QRIS and e-wallets."""
 
+    # Marketplaces (R24, D40). Real connectors don't exist yet (open question 11).
+    marketplace_channels: Literal["none", "fake"] = "none"
+    """`fake` serves in-memory platforms for local runs; production refuses it."""
+
     # Jobs (D9). Lets an outside scheduler run the expiry backstop where there's no worker.
     jobs_secret: str | None = None
 
@@ -166,6 +170,8 @@ class Settings(BaseSettings):
             problems.append("STORAGE_BACKEND must be s3 in production (D18)")
         if self.shipping_provider != "kiriminaja" or self.payment_gateway != "midtrans":
             problems.append("SHIPPING_PROVIDER and PAYMENT_GATEWAY can't be fake in production")
+        if self.marketplace_channels == "fake":
+            problems.append("MARKETPLACE_CHANNELS can't be fake in production")
         if problems:
             raise ValueError("; ".join(problems))
         return self

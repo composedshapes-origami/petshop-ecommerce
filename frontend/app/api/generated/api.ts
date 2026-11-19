@@ -819,6 +819,36 @@ export interface CategoryUpdate {
   meta_description?: string | null;
 }
 
+/** ChannelRead */
+export interface ChannelRead {
+  /** Platform */
+  platform: "tiktok_shop" | "shopee" | "tokopedia" | "blibli" | "lazada";
+  /** Label */
+  label: string;
+  /** Status */
+  status: "not_connected" | "connected" | "expired" | "error";
+  /** Connector Available */
+  connector_available: boolean;
+  /** Connector Notes */
+  connector_notes: string;
+  /** Test Orders */
+  test_orders: boolean;
+  /** Shop Name */
+  shop_name: string | null;
+  /** Connected At */
+  connected_at: string | null;
+  /** Last Sync At */
+  last_sync_at: string | null;
+  /** Last Error */
+  last_error: string | null;
+  /** Mapped Skus */
+  mapped_skus: number;
+  /** Unmapped Skus */
+  unmapped_skus: number;
+  /** Mismatched Skus */
+  mismatched_skus: number;
+}
+
 /**
  * CheckoutIn
  * `address_id` (a saved address) or `address` (a new one), not both (R13).
@@ -1133,6 +1163,45 @@ export interface CustomerStatusEvent {
   created_at: string;
 }
 
+/** DailySales */
+export interface DailySales {
+  /**
+   * Date From
+   * @format date
+   */
+  date_from: string;
+  /**
+   * Date To
+   * @format date
+   */
+  date_to: string;
+  /** Rows */
+  rows: DailySalesRow[];
+}
+
+/** DailySalesRow */
+export interface DailySalesRow {
+  /**
+   * Day
+   * @format date
+   */
+  day: string;
+  /** Channel */
+  channel:
+    | "shop"
+    | "tiktok_shop"
+    | "shopee"
+    | "tokopedia"
+    | "blibli"
+    | "lazada";
+  /** Orders */
+  orders: number;
+  /** Quantity */
+  quantity: number;
+  /** Revenue */
+  revenue: number;
+}
+
 /** Dashboard */
 export interface Dashboard {
   /** Today Revenue */
@@ -1151,6 +1220,13 @@ export interface Dashboard {
   low_stock_variants: number;
   /** Last 30 Days */
   last_30_days: SalesPoint[];
+  /**
+   * Reorder Due
+   * @default 0
+   */
+  reorder_due?: number;
+  /** Reorder Reminders */
+  reorder_reminders?: ReorderReminder[];
 }
 
 /** ErrorBody */
@@ -1166,6 +1242,50 @@ export interface ErrorBody {
 /** ErrorResponse */
 export interface ErrorResponse {
   error: ErrorBody;
+}
+
+/**
+ * FakeOrderIn
+ * Local runs only (MARKETPLACE_CHANNELS=fake): an order on a pretend platform.
+ */
+export interface FakeOrderIn {
+  /** Platform */
+  platform: "tiktok_shop" | "shopee" | "tokopedia" | "blibli" | "lazada";
+  /**
+   * Platform Order Id
+   * @minLength 1
+   * @maxLength 100
+   */
+  platform_order_id: string;
+  /**
+   * Platform Sku
+   * @minLength 1
+   * @maxLength 100
+   */
+  platform_sku: string;
+  /**
+   * Quantity
+   * @min 1
+   * @max 1000
+   */
+  quantity: number;
+  /**
+   * Unit Price
+   * @min 0
+   * @max 1000000000
+   */
+  unit_price: number;
+  /**
+   * Status
+   * @default "paid"
+   */
+  status?:
+    | "unpaid"
+    | "paid"
+    | "shipped"
+    | "completed"
+    | "cancelled"
+    | "returned";
 }
 
 /** FaqIn */
@@ -1505,6 +1625,41 @@ export interface ListedPriceIn {
   listed_price: number | null;
 }
 
+/** ListingRead */
+export interface ListingRead {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Platform */
+  platform: "tiktok_shop" | "shopee" | "tokopedia" | "blibli" | "lazada";
+  /** Platform Sku */
+  platform_sku: string | null;
+  /** Platform Item Id */
+  platform_item_id: string | null;
+  /** Name */
+  name: string;
+  /** Variant Id */
+  variant_id: string | null;
+  /** Sku */
+  sku: string | null;
+  /** Product Name */
+  product_name: string | null;
+  /** Variant Name */
+  variant_name: string | null;
+  /** Listed Stock */
+  listed_stock: number | null;
+  /** Our Stock */
+  our_stock: number | null;
+  /** Mismatch */
+  mismatch: boolean;
+  /** Pending Units */
+  pending_units: number;
+  /** Synced At */
+  synced_at: string | null;
+}
+
 /** LoginCodeRequest */
 export interface LoginCodeRequest {
   /**
@@ -1549,6 +1704,94 @@ export interface LoginVerifyRequest {
    * @default "shop"
    */
   scope?: "shop" | "admin";
+}
+
+/** MappingIn */
+export interface MappingIn {
+  /** Platform */
+  platform: "tiktok_shop" | "shopee" | "tokopedia" | "blibli" | "lazada";
+  /**
+   * Platform Sku
+   * @minLength 1
+   * @maxLength 100
+   */
+  platform_sku: string;
+  /** Variant Id */
+  variant_id: string | null;
+}
+
+/** MarketplaceOrderItemRead */
+export interface MarketplaceOrderItemRead {
+  /** Platform Sku */
+  platform_sku: string;
+  /** Name */
+  name: string;
+  /** Variant Id */
+  variant_id: string | null;
+  /** Sku */
+  sku: string | null;
+  /** Quantity */
+  quantity: number;
+  /** Unit Price */
+  unit_price: number;
+  /** Stock Applied */
+  stock_applied: number;
+  /** Stock Short */
+  stock_short: number;
+}
+
+/** MarketplaceOrderRead */
+export interface MarketplaceOrderRead {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Platform */
+  platform: "tiktok_shop" | "shopee" | "tokopedia" | "blibli" | "lazada";
+  /** Platform Order Id */
+  platform_order_id: string;
+  /** Status */
+  status:
+    | "unpaid"
+    | "paid"
+    | "shipped"
+    | "completed"
+    | "cancelled"
+    | "returned";
+  /**
+   * Ordered At
+   * @format date-time
+   */
+  ordered_at: string;
+  /** Total */
+  total: number;
+  /** Items */
+  items: MarketplaceOrderItemRead[];
+}
+
+/** MarketplaceSettingsIn */
+export interface MarketplaceSettingsIn {
+  /**
+   * Sales Window Days
+   * @min 7
+   * @max 365
+   */
+  sales_window_days: number;
+  /**
+   * Reminder Days
+   * @min 0
+   * @max 90
+   */
+  reminder_days: number;
+}
+
+/** MarketplaceSettingsRead */
+export interface MarketplaceSettingsRead {
+  /** Sales Window Days */
+  sales_window_days: number;
+  /** Reminder Days */
+  reminder_days: number;
 }
 
 /** MeRead */
@@ -2106,6 +2349,30 @@ export interface PageInventoryItem {
   page_size: number;
 }
 
+/** Page[ListingRead] */
+export interface PageListingRead {
+  /** Items */
+  items: ListingRead[];
+  /** Total */
+  total: number;
+  /** Page */
+  page: number;
+  /** Page Size */
+  page_size: number;
+}
+
+/** Page[MarketplaceOrderRead] */
+export interface PageMarketplaceOrderRead {
+  /** Items */
+  items: MarketplaceOrderRead[];
+  /** Total */
+  total: number;
+  /** Page */
+  page: number;
+  /** Page Size */
+  page_size: number;
+}
+
 /** Page[MediaRead] */
 export interface PageMediaRead {
   /** Items */
@@ -2182,6 +2449,18 @@ export interface PageShopProductCard {
 export interface PageStockMovementRead {
   /** Items */
   items: StockMovementRead[];
+  /** Total */
+  total: number;
+  /** Page */
+  page: number;
+  /** Page Size */
+  page_size: number;
+}
+
+/** Page[StockRow] */
+export interface PageStockRow {
+  /** Items */
+  items: StockRow[];
   /** Total */
   total: number;
   /** Page */
@@ -2338,6 +2617,18 @@ export interface PlatformPrice {
   below_recommendation: boolean;
   /** Error */
   error?: "NO_COST_PRICE" | "NO_FEE_SET" | "RATE_TOO_HIGH" | null;
+}
+
+/** PlatformStock */
+export interface PlatformStock {
+  /** Platform */
+  platform: "tiktok_shop" | "shopee" | "tokopedia" | "blibli" | "lazada";
+  /** Platform Sku */
+  platform_sku: string | null;
+  /** Listed Stock */
+  listed_stock: number | null;
+  /** Mismatch */
+  mismatch: boolean;
 }
 
 /**
@@ -2740,6 +3031,28 @@ export interface RefundBody {
    * @default false
    */
   restock?: boolean;
+}
+
+/** ReorderReminder */
+export interface ReorderReminder {
+  /**
+   * Variant Id
+   * @format uuid
+   */
+  variant_id: string;
+  /** Product Name */
+  product_name: string;
+  /** Variant Name */
+  variant_name: string;
+  /** Sku */
+  sku: string;
+  /** Stock */
+  stock: number;
+  /**
+   * Reorder Date
+   * @format date
+   */
+  reorder_date: string;
 }
 
 /** Restock */
@@ -3300,7 +3613,8 @@ export interface StockMovementRead {
     | "release"
     | "sale"
     | "return"
-    | "cancel";
+    | "cancel"
+    | "marketplace_sale";
   /** Note */
   note: string;
   /** User Id */
@@ -3309,11 +3623,67 @@ export interface StockMovementRead {
   user_email?: string | null;
   /** Order Id */
   order_id: string | null;
+  /** Marketplace Order Id */
+  marketplace_order_id?: string | null;
   /**
    * Created At
    * @format date-time
    */
   created_at: string;
+}
+
+/** StockRow */
+export interface StockRow {
+  /**
+   * Variant Id
+   * @format uuid
+   */
+  variant_id: string;
+  /**
+   * Product Id
+   * @format uuid
+   */
+  product_id: string;
+  /** Product Name */
+  product_name: string;
+  /** Variant Name */
+  variant_name: string;
+  /** Sku */
+  sku: string;
+  /** Stock */
+  stock: number;
+  /** Reorder Point */
+  reorder_point: number;
+  /** Reorder Point Set */
+  reorder_point_set: boolean;
+  /** Lead Time Days */
+  lead_time_days: number | null;
+  /** Sold Shop */
+  sold_shop: number;
+  /** Sold Marketplaces */
+  sold_marketplaces: number;
+  /** Avg Daily Sales */
+  avg_daily_sales: number;
+  /** Stock Min Date */
+  stock_min_date: string | null;
+  /** Reorder Date */
+  reorder_date: string | null;
+  /** Reorder Due */
+  reorder_due: boolean;
+  /** Platforms */
+  platforms: PlatformStock[];
+  /** Mismatch */
+  mismatch: boolean;
+  /** Oversold Units */
+  oversold_units: number;
+}
+
+/** StockRowUpdate */
+export interface StockRowUpdate {
+  /** Reorder Point */
+  reorder_point?: number | null;
+  /** Lead Time Days */
+  lead_time_days?: number | null;
 }
 
 /**
@@ -3410,6 +3780,52 @@ export interface StoreSettingsRead {
   updated_at: string | null;
   /** Updated By Email */
   updated_by_email: string | null;
+}
+
+/** SyncPlatformResult */
+export interface SyncPlatformResult {
+  /** Platform */
+  platform: "tiktok_shop" | "shopee" | "tokopedia" | "blibli" | "lazada";
+  /** Ok */
+  ok: boolean;
+  /**
+   * Orders Imported
+   * @default 0
+   */
+  orders_imported?: number;
+  /**
+   * Orders Updated
+   * @default 0
+   */
+  orders_updated?: number;
+  /**
+   * Units Sold
+   * @default 0
+   */
+  units_sold?: number;
+  /**
+   * Units Returned
+   * @default 0
+   */
+  units_returned?: number;
+  /**
+   * Units Short
+   * @default 0
+   */
+  units_short?: number;
+  /**
+   * Stock Pushed
+   * @default 0
+   */
+  stock_pushed?: number;
+  /** Error */
+  error?: string | null;
+}
+
+/** SyncResult */
+export interface SyncResult {
+  /** Platforms */
+  platforms: SyncPlatformResult[];
 }
 
 /** TokenRead */
@@ -4705,6 +5121,7 @@ export interface AdminInventoryListMovementsParams {
     | "sale"
     | "return"
     | "cancel"
+    | "marketplace_sale"
     | null;
   /** Date From */
   date_from?: string | null;
@@ -5135,6 +5552,118 @@ export interface AdminMarketplacePricingDeleteFeeSetParams {
    * @format uuid
    */
   feeSetId: string;
+}
+
+export interface AdminMarketplaceConnectParams {
+  /** Platform */
+  platform: "tiktok_shop" | "shopee" | "tokopedia" | "blibli" | "lazada";
+}
+
+export interface AdminMarketplaceDisconnectParams {
+  /** Platform */
+  platform: "tiktok_shop" | "shopee" | "tokopedia" | "blibli" | "lazada";
+}
+
+export interface AdminMarketplaceListListingsParams {
+  /**
+   * Page
+   * @min 1
+   * @default 1
+   */
+  page?: number;
+  /**
+   * Page Size
+   * @min 1
+   * @max 100
+   * @default 20
+   */
+  page_size?: number;
+  /** Platform */
+  platform?:
+    | "tiktok_shop"
+    | "shopee"
+    | "tokopedia"
+    | "blibli"
+    | "lazada"
+    | null;
+  /** Mapped */
+  mapped?: boolean | null;
+  /** Q */
+  q?: string | null;
+}
+
+export interface AdminMarketplaceListStockParams {
+  /**
+   * Page
+   * @min 1
+   * @default 1
+   */
+  page?: number;
+  /**
+   * Page Size
+   * @min 1
+   * @max 100
+   * @default 20
+   */
+  page_size?: number;
+  /** Q */
+  q?: string | null;
+  /** Mismatch */
+  mismatch?: boolean | null;
+  /** Reorder Due */
+  reorder_due?: boolean | null;
+}
+
+export interface AdminMarketplaceUpdateStockRowParams {
+  /**
+   * Variant Id
+   * @format uuid
+   */
+  variantId: string;
+}
+
+export interface AdminMarketplaceDailySalesParams {
+  /** Date From */
+  date_from?: string | null;
+  /** Date To */
+  date_to?: string | null;
+}
+
+export interface AdminMarketplaceListOrdersParams {
+  /**
+   * Page
+   * @min 1
+   * @default 1
+   */
+  page?: number;
+  /**
+   * Page Size
+   * @min 1
+   * @max 100
+   * @default 20
+   */
+  page_size?: number;
+  /** Platform */
+  platform?:
+    | "tiktok_shop"
+    | "shopee"
+    | "tokopedia"
+    | "blibli"
+    | "lazada"
+    | null;
+  /** Status */
+  status?:
+    | "unpaid"
+    | "paid"
+    | "shipped"
+    | "completed"
+    | "cancelled"
+    | "returned"
+    | null;
+  /** Date From */
+  date_from?: string | null;
+  /** Date To */
+  date_to?: string | null;
 }
 
 export interface AdminMediaListParams {
@@ -6356,6 +6885,22 @@ export class Api<
     jobsDataRetention: (params: RequestParams = {}) =>
       this.request<RetentionRunResult, ErrorResponse | HTTPValidationError>({
         path: `/api/v1/jobs/data-retention`,
+        method: "POST",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags jobs
+     * @name JobsMarketplaceSync
+     * @summary Import platform orders and push our stock balance (R24; every 15 minutes)
+     * @request POST:/api/v1/jobs/marketplace-sync
+     */
+    jobsMarketplaceSync: (params: RequestParams = {}) =>
+      this.request<SyncResult, ErrorResponse | HTTPValidationError>({
+        path: `/api/v1/jobs/marketplace-sync`,
         method: "POST",
         format: "json",
         ...params,
@@ -8271,6 +8816,281 @@ export class Api<
         path: `/api/v1/admin/marketplace/fee-sets/${feeSetId}`,
         method: "DELETE",
         secure: true,
+        ...params,
+      }),
+  };
+  adminMarketplace = {
+    /**
+     * No description
+     *
+     * @tags admin-marketplace
+     * @name AdminMarketplaceListChannels
+     * @summary The five platforms: connection status, SKU counts, last sync
+     * @request GET:/api/v1/admin/marketplace/channels
+     * @secure
+     */
+    adminMarketplaceListChannels: (params: RequestParams = {}) =>
+      this.request<ChannelRead[], ErrorResponse>({
+        path: `/api/v1/admin/marketplace/channels`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-marketplace
+     * @name AdminMarketplaceConnect
+     * @summary Connect a platform (SUPERADMIN only, the platform's own authorisation flow)
+     * @request POST:/api/v1/admin/marketplace/channels/{platform}/connect
+     * @secure
+     */
+    adminMarketplaceConnect: (
+      { platform }: AdminMarketplaceConnectParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<ChannelRead[], ErrorResponse>({
+        path: `/api/v1/admin/marketplace/channels/${platform}/connect`,
+        method: "POST",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-marketplace
+     * @name AdminMarketplaceDisconnect
+     * @summary Stop syncing a platform (SUPERADMIN only)
+     * @request POST:/api/v1/admin/marketplace/channels/{platform}/disconnect
+     * @secure
+     */
+    adminMarketplaceDisconnect: (
+      { platform }: AdminMarketplaceDisconnectParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<ChannelRead[], ErrorResponse>({
+        path: `/api/v1/admin/marketplace/channels/${platform}/disconnect`,
+        method: "POST",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-marketplace
+     * @name AdminMarketplaceSync
+     * @summary Import platform orders now and push our stock balance
+     * @request POST:/api/v1/admin/marketplace/sync
+     * @secure
+     */
+    adminMarketplaceSync: (params: RequestParams = {}) =>
+      this.request<SyncResult, ErrorResponse>({
+        path: `/api/v1/admin/marketplace/sync`,
+        method: "POST",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-marketplace
+     * @name AdminMarketplaceListListings
+     * @summary Platform SKUs, unmapped first
+     * @request GET:/api/v1/admin/marketplace/listings
+     * @secure
+     */
+    adminMarketplaceListListings: (
+      query: AdminMarketplaceListListingsParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<PageListingRead, ErrorResponse>({
+        path: `/api/v1/admin/marketplace/listings`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-marketplace
+     * @name AdminMarketplaceSetMapping
+     * @summary Link a platform SKU to our variant (or unlink it)
+     * @request PUT:/api/v1/admin/marketplace/listings/mapping
+     * @secure
+     */
+    adminMarketplaceSetMapping: (data: MappingIn, params: RequestParams = {}) =>
+      this.request<SyncResult, ErrorResponse>({
+        path: `/api/v1/admin/marketplace/listings/mapping`,
+        method: "PUT",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-marketplace
+     * @name AdminMarketplaceListStock
+     * @summary One balance per variant, platform stock, mismatches and reorder dates
+     * @request GET:/api/v1/admin/marketplace/stock
+     * @secure
+     */
+    adminMarketplaceListStock: (
+      query: AdminMarketplaceListStockParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<PageStockRow, ErrorResponse>({
+        path: `/api/v1/admin/marketplace/stock`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-marketplace
+     * @name AdminMarketplaceUpdateStockRow
+     * @summary Set a variant's minimum stock and supplier lead time
+     * @request PATCH:/api/v1/admin/marketplace/stock/{variant_id}
+     * @secure
+     */
+    adminMarketplaceUpdateStockRow: (
+      { variantId }: AdminMarketplaceUpdateStockRowParams,
+      data: StockRowUpdate,
+      params: RequestParams = {},
+    ) =>
+      this.request<StockRowUpdate, ErrorResponse>({
+        path: `/api/v1/admin/marketplace/stock/${variantId}`,
+        method: "PATCH",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-marketplace
+     * @name AdminMarketplaceGetSettings
+     * @summary Replenishment settings: sales window and reminder days
+     * @request GET:/api/v1/admin/marketplace/settings
+     * @secure
+     */
+    adminMarketplaceGetSettings: (params: RequestParams = {}) =>
+      this.request<MarketplaceSettingsRead, ErrorResponse>({
+        path: `/api/v1/admin/marketplace/settings`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-marketplace
+     * @name AdminMarketplaceUpdateSettings
+     * @summary Change the replenishment settings
+     * @request PUT:/api/v1/admin/marketplace/settings
+     * @secure
+     */
+    adminMarketplaceUpdateSettings: (
+      data: MarketplaceSettingsIn,
+      params: RequestParams = {},
+    ) =>
+      this.request<MarketplaceSettingsRead, ErrorResponse>({
+        path: `/api/v1/admin/marketplace/settings`,
+        method: "PUT",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-marketplace
+     * @name AdminMarketplaceDailySales
+     * @summary Orders, units and revenue per WIB day: our shop next to each platform
+     * @request GET:/api/v1/admin/marketplace/sales/daily
+     * @secure
+     */
+    adminMarketplaceDailySales: (
+      query: AdminMarketplaceDailySalesParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<DailySales, ErrorResponse>({
+        path: `/api/v1/admin/marketplace/sales/daily`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-marketplace
+     * @name AdminMarketplaceListOrders
+     * @summary Imported platform orders, newest first
+     * @request GET:/api/v1/admin/marketplace/orders
+     * @secure
+     */
+    adminMarketplaceListOrders: (
+      query: AdminMarketplaceListOrdersParams = {},
+      params: RequestParams = {},
+    ) =>
+      this.request<PageMarketplaceOrderRead, ErrorResponse>({
+        path: `/api/v1/admin/marketplace/orders`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-marketplace
+     * @name AdminMarketplaceFakeOrder
+     * @summary Local runs only: an order on a pretend platform, then a sync
+     * @request POST:/api/v1/admin/marketplace/dev/fake-order
+     * @secure
+     */
+    adminMarketplaceFakeOrder: (
+      data: FakeOrderIn,
+      params: RequestParams = {},
+    ) =>
+      this.request<SyncResult, ErrorResponse>({
+        path: `/api/v1/admin/marketplace/dev/fake-order`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
         ...params,
       }),
   };

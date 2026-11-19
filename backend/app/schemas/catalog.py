@@ -291,4 +291,5 @@ class StockMovementRead(BaseModel):
     user_id: uuid.UUID | None
     user_email: str | None = None
     order_id: uuid.UUID | None
+    marketplace_order_id: uuid.UUID | None = None
     created_at: datetime

@@ -26,6 +26,7 @@ from app.api.v1.admin import content as admin_content
 from app.api.v1.admin import customers as admin_customers
 from app.api.v1.admin import exports as admin_exports
 from app.api.v1.admin import inventory as admin_inventory
+from app.api.v1.admin import marketplace as admin_marketplace
 from app.api.v1.admin import marketplace_pricing as admin_marketplace_pricing
 from app.api.v1.admin import media as admin_media
 from app.api.v1.admin import menus as admin_menus
@@ -52,6 +53,7 @@ ORIGIN_EXEMPT_PATHS: tuple[str, ...] = (
     f"/api/v1{payments.MIDTRANS_NOTIFICATION}",  # signature_key + Status API (D8)
     f"/api/v1{payments.EXPIRE_JOB}",  # Bearer JOBS_SECRET (D9)
     f"/api/v1{jobs.RETENTION_JOB}",  # Bearer JOBS_SECRET (R25)
+    f"/api/v1{jobs.MARKETPLACE_SYNC_JOB}",  # Bearer JOBS_SECRET (R24)
 )
 
 
@@ -127,6 +129,7 @@ def create_app() -> FastAPI:
         admin_customers,
         admin_reports,
         admin_marketplace_pricing,
+        admin_marketplace,
         admin_media,
         admin_content,
     ):
