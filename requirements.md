@@ -148,7 +148,9 @@ Separate route tree with an admin-only layout. Reuses the same API with admin sc
 
 ## 6A. Marketplace channels and data retention (added 2026-11-19)
 
-The shop also sells on the five biggest Indonesian marketplaces: **TikTok Shop, Shopee, Tokopedia, Blibli and Lazada**. These features help the client price for each one and keep one stock across all of them. They're P2 (quoted separately, section 11) unless the client moves them into launch (open question 11). D40 has the proposed design.
+The shop also sells on the five biggest Indonesian marketplaces: **TikTok Shop, Shopee, Tokopedia, Blibli and Lazada**. These features help the client price for each one and keep one stock across all of them. They're P2 (quoted separately, section 11) unless the client moves them into launch (open question 11). D40 and D41 have the design.
+
+**Status (2026-11-19, branch `feat/marketplace`):** R23 and R25 are built. R24 is built against a fake platform: the interface, order import, one stock balance, SKU mapping, mismatch flags, reorder dates and dashboard reminders all work. Real platform connectors, the reorder email and the A8/A9 channel split are not built (see each requirement). The defaults below are settings, so the client's answers to open questions 12–14 change data, not code.
 
 - **R23 Marketplace selling-price calculator** (admin A18). For each product variant and each platform, estimate the selling price that leaves the target profit after every cost the platform takes.
   - **Costs, in the order the platforms list them** (Shopee's "Rincian Penghasilan" names in brackets):
@@ -168,6 +170,7 @@ The shop also sells on the five biggest Indonesian marketplaces: **TikTok Shop, 
   - **Base for percentages:** the price after the seller's voucher, which is how Shopee charges (see the example). Each platform's rule is configurable, since they differ.
   - **Rates are data, not code.** Kept per platform, per category (and seller program, e.g. Gratis Ongkir XTRA, Promo XTRA+) with an effective date, edited in A18, because platforms change them often. A price shows which rate set it used.
   - **Output per variant:** recommended price per platform, a line-by-line breakdown like the platform's own, the estimated payout, the final payout after adjustment, profit in Rp and margin %, and a warning when the current listed price is below the recommendation. Exportable to Excel (A10 rules).
+  - **Built defaults:** rates are stored as basis points (9.5 % = 950) and each fee line rounds half up to the rupiah; a line can have a cap. The expected adjustment is covered by the recommended price. HPP missing or no rate set in effect shows as such per platform, never a guess. No rates are seeded.
   - **Acceptance example (real Shopee order, 2026-11-19):** price Rp138.250, seller voucher Rp2.250, administrasi 9.5%, Gratis Ongkir XTRA 5.5%, Promo XTRA+ 6.5% (all on Rp136.000), proses pesanan Rp1.250, ongkir net Rp0, PPh 22 Rp0, additional services Rp0 → Estimasi Total Penghasilan **Rp105.510**; Biaya Penyesuaian Rp0 → Penghasilan Akhir **Rp105.510**. Going backwards, a required payout of Rp105.510 with those rates must give a price of **Rp138.250** (no rounding step).
 - **R24 Marketplace inventory management** (admin A19). Connect each platform's seller API.
   - **Connections:** each platform is linked once by the SUPERADMIN through the platform's own authorisation flow. Tokens are stored encrypted, refreshed automatically, and the connection status is shown (connected, expired, error).
@@ -175,11 +178,13 @@ The shop also sells on the five biggest Indonesian marketplaces: **TikTok Shop, 
   - **One stock balance:** our `stock` (R4, D9) is the single source of truth. A sale on any platform reduces it with a `stock_movements` row (reason `marketplace_sale`, with the platform and its order ID), and the new balance is pushed to every other platform. The admin sees the overall balance and each platform's listed stock, and mismatches are flagged.
   - **Replenishment schedule:** per variant, a minimum stock level (the reorder point) and a supplier lead time in days. From average daily sales across all channels (last 28 days, configurable), show the date stock will hit the minimum and the **date to reorder** (that date minus the lead time). Reminders appear in the dashboard (A12) and by email a set number of days before. A variant with no sales has no date.
   - Mapping: each of our variants links to the platform's product/SKU ID. Unmapped platform SKUs are listed for the admin to link.
+  - **Built (fake platform only):** sync every 15 minutes (worker, or `POST /api/v1/jobs/marketplace-sync` on Render) plus a button. A sale we can't cover is recorded as oversold and flagged, never refused. Orders for unmapped SKUs wait and take the stock when mapped. The minimum stock falls back to the low-stock threshold. **Not built yet:** real connectors with token encryption and the authorisation callback (`docs/marketplace-connectors.md`), the reorder **email**, and marketplace sales as separate channels in A8/A9.
 - **R25 Data retention** (admin A20, SUPERADMIN only). Keep business data for **at least N years**, with N set in the Admin Dashboard.
   - **Covers:** orders, payments, marketplace transactions, stock movements and sales events.
   - **N can't be shorter than the longest product warranty.** Products get a warranty period (months, 0 = none); saving N below the longest warranty in the catalog, or a warranty longer than N, is refused with an explanation.
   - **Nothing is deleted before N years.** After that a monthly job removes or anonymises the data. Changing N is logged in the activity log (D27). Backups (N4) follow their own schedule.
   - Not covered unless decided otherwise: the admin activity log keeps its fixed 18 months (D27).
+  - **Built defaults:** N = 10 years until the client's accountant answers open question 13. Old data is removed, not anonymised; open orders are never removed. The job runs on the 1st of each month at 03:30 WIB (worker) or through `POST /api/v1/jobs/data-retention` on Render.
 
 ## 7. Marketing and SEO
 

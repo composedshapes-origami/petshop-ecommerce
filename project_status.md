@@ -1,6 +1,6 @@
 # Petshop E-commerce: status
 
-**As of:** 2026-11-15.
+**As of:** 2026-11-19.
 
 **In one line:** M0, the email-code login, store branding (A17), the **whole Admin Dashboard (A1–A17)**, the storefront catalog and now **cart → checkout → payment (P6–P8)** are built and tested against fakes. The real Midtrans and KiriminAja sandboxes haven't been tried yet (no keys locally). CI passes on GitHub (private repo `composedshapes-origami/petshop-ecommerce`). The bid still hasn't been sent (proposal: `Work & Projects/Proposals/2026-11-04 - Petshop E-commerce Website.md`).
 
@@ -29,7 +29,7 @@
 | M5 | Admin dashboard: products, categories, inventory, orders, payments, customers, vouchers, content, reports + best sellers (continuous aggregates), Excel export, Menu Builder + Roles & Permissions with usednd-menu, SUPERADMIN adds/suspends staff by email, Roles/Permissions/RBAC per action, API permission checks, admin activity log (hypertable, SUPERADMIN-only, 18 months), D3 charts, admin data live on the storefront, store branding (versioned, CSS variables) | 8–10 | A1–A17, R22, D19, D20, D24–D29, D31 | Not started |
 | M6 | Marketing + SEO: meta, JSON-LD, sitemap, GA4 + Pixel events, Search Console, WhatsApp, Instagram, newsletter | 9–10 | M1–M8 | Not started |
 | M7 | Hardening + launch: Lighthouse ≥ 90, security pass (ZAP scan, CSP enforced, headers, CORS refusals), backups + restore drill, prod compose + Caddy + SSL, user manual, runbook, training | 11–12 | N1–N8, D30 | Not started |
-| M8 | Marketplace channels (P2, quoted separately): price calculator (A18), platform connections, order import, stock sync, replenishment dates (A19), data retention (A20) | Not estimated | R23–R25, D40 | Not started; waiting on open questions 11–14 |
+| M8 | Marketplace channels (P2, quoted separately): price calculator (A18), platform connections, order import, stock sync, replenishment dates (A19), data retention (A20) | Not estimated | R23–R25, D40, D41 | **Built on `feat/marketplace` against a fake platform** (2026-11-19). Left: real connectors (open question 11 + API approval), reorder email, A8/A9 channel split. Rates, warranties and N wait on open questions 12–14 |
 
 ## Requirement tracker
 
@@ -61,6 +61,9 @@ Only the items that are started, done or at risk go here. Everything else is "No
 | A15 Staff | Done (API + page) | Add by email (email notice), roles, suspend (revokes sessions), remove; self and last-superadmin guards |
 | A16 Activity log | Done (API + page) | Every admin request (allowed, denied, failed) logged; hypertable, 30-day compression, 18-month retention; SUPERADMIN-only, export |
 | A17 Store branding | Done (API + page) | See D31 |
+| A18 Marketplace pricing / R23 | Built (branch `feat/marketplace`) | Dated fee sets per platform, category and program; backwards price in integer rupiah; breakdown, payouts, profit, margin, listed-price warning, Excel export. Real Shopee order reproduced both ways in tests and in the browser |
+| A19 Marketplace channels / R24 | Built against a fake platform | Interface + fake, order import as `marketplace_sale` movements, cancels/returns, oversold flag, SKU mapping (waiting lines take stock when mapped), push of our balance, mismatch flags, daily sales per platform, reorder dates, dashboard reminders. No real connector, no reorder email, no A8/A9 channel split yet |
+| A20 Data retention / R25 | Built (branch `feat/marketplace`) | Warranty per product, N years (default 10) guarded both ways, logged, monthly purge (worker + jobs endpoint). Activity log untouched |
 
 ## Checks
 
@@ -95,7 +98,8 @@ Only the items that are started, done or at risk go here. Everything else is "No
 ## Risks to watch
 
 - **Marketplace APIs (R24, D40).** Each of the five platforms approves API access separately, and that can take weeks. Tokopedia's seller API may now be TikTok Shop's. Find out before quoting.
-- **Marketplace fees change often (R23).** Rates are dated data in A18; someone has to keep them current, or the prices drift.
+- **Marketplace fees change often (R23).** Rates are dated data in A18; someone has to keep them current, or the prices drift. Caps, bases and rounding per platform must be checked against real orders (open question 14).
+- **Retention deletes data (R25).** The default N = 10 years is a guess until the client's accountant answers open question 13. The job is live wherever the worker or the scheduler runs it.
 
 - **KiriminAja tiers.** Same-day and next-day availability depends on the courier, route and account. Confirm the client's account before promising four tiers (D10).
 - **Pickup booking and tracking** (D10, open question 9). KiriminAja can book pickups, but the client hasn't chosen whether to use it. It may only track parcels booked through it, so a hand-entered resi might not be trackable. Check in the sandbox in M4.
@@ -105,6 +109,13 @@ Only the items that are started, done or at risk go here. Everything else is "No
 - **Product data.** If the client has no clean spreadsheet, entering the content will eat the timeline. Product entry isn't in the quote.
 
 ## Session log
+- **2026-11-19 (marketplace R23–R25, M8), branch `feat/marketplace` off `main` dda9a9b, not pushed:**
+  - **R25 / A20** (`9f9de43`): `products.warranty_months`, `data_retention` (N = 10 by default), `/admin/settings/retention` (SUPERADMIN only, new hard-coded section `settings`), both-way guard, AuditDep log, `services/retention.purge()` from the worker (1st, 03:30 WIB) and `POST /api/v1/jobs/data-retention`. Migration 0015.
+  - **R23 / A18** (`0f043f7`, `a143ddb`, `d6d892c`): fee sets and lines (migration 0016), `services/pricing_math.py`, `/admin/marketplace/pricing` with breakdown, listed price, warning and Excel export. New RBAC section `marketplace` with a Marketplace menu group before Pengaturan Admin.
+  - **R24 / A19** (`2401a6d`): `integrations/marketplaces` (interface, fake, connector notes), connections, imported orders, SKU mapping, `marketplace_sale` stock reason, reorder point and lead time per variant, `marketplace_settings`, `/admin/marketplace` (channels, stock and reorder, SKU mapping, daily sales), sync job (worker every 15 min + `POST /api/v1/jobs/marketplace-sync`), dashboard reminders. Retention also covers marketplace orders. Migration 0017. `docs/marketplace-connectors.md` says what each real connector needs.
+  - **Checks:** 281 backend tests (18 new: retention 4, pricing 7, channels 7), ruff, pyright strict 0 errors; migrations 0015–0017 up/down/up and base → head on plain Postgres 17, `alembic check` clean (not tried on TimescaleDB; CI does that). Frontend `api:gen`, typecheck, lint, prettier, 151 tests (+5), build.
+  - **Browser (local stack, fake providers, `MARKETPLACE_CHANNELS=fake`):** A20 refused 2 years with a 30-month warranty under the field and saved 12; the product editor showed the warranty refusal from the API. A18: built the Shopee rate set in the form and got Rp 138.250 for a Rp 105.510 payout with the exact breakdown, plus the listed-price warning (fixed so it shows without reopening). A19: connected fake Shopee and Tokopedia, a test order for an unmapped SKU waited, mapping it took 3 units (61 → 58), sync pushed 58, reorder settings made it due and the dashboard showed the reminder; daily sales and orders listed it.
+  - **Merging with PR #6 (`feat/security-hardening`):** checked against its `core/limits.py`. The new endpoints only fall under the global 600/min per-IP rule, and every new body is far below the 1 MiB cap (a fee set is at most 30 short lines), so no new rule is needed. Expect textual conflicts in `main.py` (`ORIGIN_EXEMPT_PATHS`, routers), `core/config.py`, `.env.example` and the docs; D39 sits before D40/D41. On Render, the outside scheduler should also call `/jobs/data-retention` monthly, and `/jobs/marketplace-sync` every 15 minutes once a real platform is connected.
 - **2026-11-19 (marketplace requirements), branch `docs/marketplace-requirements`:** added R23 (selling-price calculator for TikTok Shop, Shopee, Tokopedia, Blibli and Lazada, with a real Shopee order as the acceptance example), R24 (marketplace orders, one stock balance, replenishment dates) and R25 (data retention of at least N years, never shorter than the longest warranty), admin A18–A20, proposed D40, open questions 11–14. Nothing built.
 - **2026-11-15 (order history, P10), branch `feat/order-history`:**
   - **Backend:** `GET /api/v1/orders?group=&page=&page_size=` lists only the caller's orders, newest first. Groups: `unpaid` (pending_payment), `processing` (paid, processing), `shipped`, `done` (delivered, completed), `cancelled` (cancelled, expired, refunded). Before listing it settles up to 5 of the caller's overdue unpaid orders, so none shows as payable (D9, D36). `GET /orders/{id}` now also returns `resi`, the shipped/delivered/completed/cancelled/refunded times and a `timeline` (status and time only; staff notes and who made the change stay internal). No migration.

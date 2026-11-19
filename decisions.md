@@ -369,7 +369,7 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
 - **Decision:** `cart_items.price_seen` stores the price when the customer last added or changed a line. The cart shows "Harga berubah dari Rp …" while the current price differs (R8). Guests get fresh prices on every view but no change note, because the guest cart never stores prices (D7).
 - **Why:** R8 asks for a message when a price changed, and the only honest baseline is what the customer saw when they chose the item.
 
-### D40 · Marketplace channels behind one interface, with our stock as the single source — Proposed, 2026-11-19 (needs the client's answers to open questions 11–14)
+### D40 · Marketplace channels behind one interface, with our stock as the single source — Accepted where built, 2026-11-19 (interface, fake, stock flow, pricing, retention); real connectors still wait on open questions 11–14
 - **Decision (proposed):**
   - Each platform (TikTok Shop, Shopee, Tokopedia, Blibli, Lazada) is a `MarketplaceChannel` in `app/integrations/marketplaces/`, like `ShippingProvider` (D10): `connect()`, `refresh_token()`, `orders(since)`, `push_stock(sku, qty)`, `listings()`. A fake for tests and local runs (D37).
   - **Our `stock` is the only stock** (D9). Platform sales come in as `stock_movements` (`marketplace_sale`), and the new balance is pushed out to the other platforms. Platform stock is never the source of truth.
@@ -383,4 +383,20 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
   - **Rate limits and webhooks:** which ones each platform offers.
   - **Minimum retention period:** what Indonesian tax rules require, from the client's accountant (open question 13).
   - **Timing:** whether this is P2 or launch (open question 11).
+- **Built 2026-11-19** (branch `feat/marketplace`, details in D41): the interface with a fake only, the stock flow, the pricing calculator with dated rates, and the retention setting and job. Not built: real connectors, encrypted tokens and the authorisation callback (`docs/marketplace-connectors.md`), email reminders, and marketplace channels in the A8/A9 reports.
+
+### D41 · How the marketplace features are built — Accepted, 2026-11-19 (refines D40)
+- **Decision:**
+  - **Integer maths for fees.** Percentages are basis points (`950` = 9.50 %). Each fee line rounds half up to the rupiah, which matches the real Shopee order in R23. `backward()` starts from `price = V + (N + F) / (1 − r)` and then steps to the lowest price whose forward breakdown reaches the payout, so caps and per-line rounding can't leave the seller a rupiah short. The percentage base is per fee set: price after the seller's voucher (Shopee) or the full price.
+  - **The expected adjustment is covered by the price.** Biaya Penyesuaian is taken after the estimate. The recommendation targets the *final* payout, so a positive expected adjustment raises the price. It's 0 by default.
+  - **Fee-set choice:** for each variant and platform, the newest set already in effect, preferring the variant's own category, then its parent, then "all categories". A rate change is a new set, not an edit.
+  - **One table for listings and SKU mapping** (`marketplace_listings`): a platform SKU, optionally linked to our variant, with its listed price and listed stock. Unique per (platform, platform SKU) and per (variant, platform). A row made only to hold a listed price merges into the platform SKU's row when it's mapped.
+  - **Oversold sales are recorded, not refused.** A platform sale we can't cover takes what's left and records the rest as `stock_short`, flagged in A19. The order already happened on the platform; refusing the import would lose it.
+  - **Unmapped lines wait.** They hold no stock until the SKU is mapped, then take it in order date order.
+  - **Sync is pull, then push.** Every connected platform is imported, then our balance goes to each mapped SKU whose listed stock differs. That also carries shop sales out without hooking `services/stock.py`. Each platform runs in its own savepoint (and commit, in the job), so one failing platform doesn't stop the others.
+  - **Reorder point falls back** to the low-stock threshold, and forecasts use whole days rounded down, so reminders come early, not late.
+  - **Retention removes, it doesn't anonymise.** Orders in a final status untouched for N years are deleted with their children; open orders never are. Continuous aggregates keep their anonymous daily totals. The activity log keeps its own 18 months. The job runs from the worker and from a JOBS_SECRET endpoint (D34, D36).
+  - **Superadmin-only A20** uses a new hard-coded section, `settings`, not an RBAC grant (D25).
+- **Why:** money stays integer (D16); the client can enter rates exactly as the platform's own payout breakdown shows them; one pool of stock is the point of R24, and a sale must never be lost because our numbers disagree with the platform's.
+- **Open:** each platform's real fee rules (caps, which base, rounding) must be checked against real orders once the client answers open question 14.
 
