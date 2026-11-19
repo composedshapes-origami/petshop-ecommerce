@@ -24,6 +24,8 @@ const FIELD_ERROR_CODES = new Set([
   "ROLE_EXISTS",
   "INVALID_PARENT",
   "CATEGORY_TOO_DEEP",
+  "WARRANTY_EXCEEDS_RETENTION",
+  "RETENTION_BELOW_WARRANTY",
 ]);
 
 export function isFieldError(err: unknown): boolean {

@@ -25,6 +25,7 @@ from app.models.orders import (
     SalesEvent,
 )
 from app.models.rbac import MenuNode, Permission, RolePermission
+from app.models.retention import DataRetention
 from app.models.shipping import ShippingCache, ShippingNotification
 from app.models.vouchers import Voucher, VoucherCategory, VoucherProduct, VoucherRedemption
 
@@ -37,6 +38,7 @@ __all__ = [
     "Cart",
     "CartItem",
     "Category",
+    "DataRetention",
     "Faq",
     "IdMixin",
     "LoginCode",

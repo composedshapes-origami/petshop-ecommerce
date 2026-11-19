@@ -15,7 +15,7 @@ import { Can } from "~/components/admin/Guard";
 import { accessTable, toMenuNodes, type ApiNode } from "~/components/admin/menus";
 import { ErrorNote, Loading, PageHeader, Panel } from "~/components/admin/ui";
 
-const SUPER_ONLY = new Set(["users", "roles", "activity"]);
+const SUPER_ONLY = new Set(["users", "roles", "activity", "settings"]);
 type Code = keyof RoleGrants;
 
 /** Admin menu nodes that can be granted (drops SUPERADMIN-only sections, D25-D27). */

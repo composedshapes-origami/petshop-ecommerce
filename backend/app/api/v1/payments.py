@@ -8,18 +8,18 @@ through the shop's own domain so the frontend's /api proxy wakes a sleeping
 backend on Render (D34).
 """
 
-import hmac
 import logging
 import uuid
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, Header, Request, Response, status
+from fastapi import APIRouter, Depends, Request, Response, status
 from pydantic import BaseModel
 
 from app.core.auth import CurrentUser
 from app.core.config import get_settings
 from app.core.db import SessionDep
 from app.core.errors import AppError, ErrorResponse
+from app.core.jobs import verify_jobs
 from app.integrations.midtrans import PaymentGateway, get_payment_gateway
 from app.schemas.cart import CustomerOrderRead, JobResult, SimulatePaymentIn
 from app.services import checkout as checkout_service
@@ -59,21 +59,12 @@ async def midtrans_notification(
     return NotificationAck(ok=response.status_code == 200)
 
 
-def _verify_jobs(authorization: Annotated[str | None, Header()] = None) -> None:
-    secret = get_settings().jobs_secret
-    if not secret:
-        raise AppError("JOBS_NOT_CONFIGURED", "JOBS_SECRET is not set.", 503)
-    expected = f"Bearer {secret}".encode()
-    if authorization is None or not hmac.compare_digest(authorization.encode(), expected):
-        raise AppError("UNAUTHORIZED", "Invalid job credentials.", 401)
-
-
 @router.post(
     EXPIRE_JOB,
     response_model=JobResult,
     status_code=status.HTTP_200_OK,
     summary="Expire unpaid orders past their window (D9 backstop, for an outside scheduler)",
-    dependencies=[Depends(_verify_jobs)],
+    dependencies=[Depends(verify_jobs)],
     responses={401: {"model": ErrorResponse}, 503: {"model": ErrorResponse}},
 )
 async def expire_orders(session: SessionDep, gateway: GatewayDep) -> JobResult:

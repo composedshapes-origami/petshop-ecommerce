@@ -60,6 +60,9 @@ class Product(IdMixin, TimestampMixin, table=True):
         Index("ix_products_brand", "brand"),
         Index("ix_products_tags", "tags", postgresql_using="gin"),
         CheckConstraint("pet_type IN ('dog', 'cat', 'both')", name="ck_products_pet_type"),
+        CheckConstraint(
+            "warranty_months >= 0 AND warranty_months <= 600", name="ck_products_warranty_months"
+        ),
     )
 
     name: str = Field(max_length=160)
@@ -81,6 +84,8 @@ class Product(IdMixin, TimestampMixin, table=True):
     meta_description: str | None = Field(default=None, max_length=160)
     is_active: bool = False
     """False = draft."""
+    warranty_months: int = Field(default=0, sa_column_kwargs={"server_default": "0"})
+    """0 = no warranty. Data retention can't be shorter than the longest one (R25)."""
     deleted_at: datetime | None = Field(default=None, sa_type=_tz())  # pyright: ignore[reportArgumentType]
 
 

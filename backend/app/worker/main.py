@@ -4,6 +4,7 @@ Same image as the API, started with `python -m app.worker.main`.
 Jobs are added as milestones land:
 - M4: expire unpaid orders + release stock (D9), every minute. Emails come later.
 - M5: refresh sales continuous aggregates (D5)
+- R25: data retention, monthly on the 1st at 03:30 WIB
 """
 
 import asyncio
@@ -31,11 +32,31 @@ async def expire_unpaid_orders() -> None:
         log.info("expire unpaid orders: %s", result.model_dump())
 
 
+async def data_retention() -> None:
+    """R25: remove business data older than the retention period. Monthly."""
+    from app.core.db import SessionFactory
+    from app.services.retention import purge
+
+    async with SessionFactory() as session:
+        result = await purge(session)
+    log.info("data retention: %s", result)
+
+
 def build_scheduler() -> AsyncIOScheduler:
     scheduler = AsyncIOScheduler(timezone="UTC")
     scheduler.add_job(heartbeat, "interval", minutes=5, id="heartbeat")  # pyright: ignore[reportUnknownMemberType]
     scheduler.add_job(  # pyright: ignore[reportUnknownMemberType]
         expire_unpaid_orders, "interval", minutes=1, id="expire_unpaid_orders", max_instances=1
+    )
+    scheduler.add_job(  # pyright: ignore[reportUnknownMemberType]
+        data_retention,
+        "cron",
+        day=1,
+        hour=3,
+        minute=30,
+        timezone="Asia/Jakarta",  # after the 02:00 WIB backup (N4)
+        id="data_retention",
+        max_instances=1,
     )
     return scheduler
 

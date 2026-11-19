@@ -37,6 +37,19 @@ def _migration() -> ModuleType:
 _SEED = _migration()
 
 
+def _load(filename: str) -> ModuleType:
+    path = _MIGRATION.parent / filename
+    spec = importlib.util.spec_from_file_location(filename.removesuffix(".py"), path)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+# Later migrations that add admin menu nodes: (SIBLING_URL, ADMIN_NODES) each.
+_LATER_NODES = [_load("20261119_0015_data_retention.py")]
+
+
 async def seed_rbac(session: AsyncSession) -> None:
     """Same permissions and admin menu as migration 0004 (tables are create_all'd in tests)."""
     if (await session.exec(select(Permission))).first():
@@ -64,7 +77,48 @@ async def seed_rbac(session: AsyncSession) -> None:
     add("admin", _SEED.ADMIN_MENU)
     add("header", _SEED.HEADER_MENU)
     add("footer", _SEED.FOOTER_MENU)
+    await session.flush()
+    for module in _LATER_NODES:
+        await _add_later_nodes(session, module.SIBLING_URL, module.ADMIN_NODES)
     await session.commit()
+
+
+async def _add_later_nodes(
+    session: AsyncSession, sibling_url: str | None, nodes: list[Any]
+) -> None:
+    """What migrations 0015+ do: append nodes to the group that holds `sibling_url`."""
+    parent: uuid.UUID | None = None
+    if sibling_url is not None:
+        sibling = (
+            await session.exec(
+                select(MenuNode).where(MenuNode.menu_key == "admin", MenuNode.url == sibling_url)
+            )
+        ).first()
+        parent = sibling.parent_id if sibling else None
+    siblings = (
+        await session.exec(
+            select(MenuNode.position).where(
+                MenuNode.menu_key == "admin",
+                col(MenuNode.parent_id).is_not_distinct_from(parent),
+            )
+        )
+    ).all()
+    pos = max(siblings, default=-1) + 1
+    for i, (text, url, icon, key) in enumerate(nodes):
+        session.add(
+            MenuNode(
+                id=uuid.uuid7(),
+                menu_key="admin",
+                parent_id=parent,
+                position=pos + i,
+                text=text,
+                url=url,
+                icon=icon,
+                is_parent=False,
+                permission_key=key,
+            )
+        )
+    await session.flush()
 
 
 def bearer(user: User, scope: str = "admin") -> dict[str, str]:

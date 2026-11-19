@@ -55,6 +55,7 @@ export default [
       route("permissions", "routes/admin/access/roles.tsx", { id: "admin-permissions" }),
       route("users", "routes/admin/access/users.tsx"),
       route("activity", "routes/admin/access/activity.tsx"),
+      route("settings/retention", "routes/admin/settings/retention.tsx"),
     ]),
   ]),
   route("manifest.webmanifest", "routes/manifest.ts"),

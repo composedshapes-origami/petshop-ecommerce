@@ -60,6 +60,7 @@ interface FormState {
   seo_title: string;
   meta_description: string;
   is_active: boolean;
+  warranty_months: number;
 }
 
 const blankVariant = (): VariantInput => ({
@@ -86,6 +87,7 @@ function formOf(p?: ProductRead): FormState {
     seo_title: p?.seo_title ?? "",
     meta_description: p?.meta_description ?? "",
     is_active: p?.is_active ?? false,
+    warranty_months: p?.warranty_months ?? 0,
   };
 }
 
@@ -107,6 +109,7 @@ function payload(f: FormState) {
     seo_title: f.seo_title || null,
     meta_description: f.meta_description || null,
     is_active: f.is_active,
+    warranty_months: f.warranty_months,
   };
 }
 
@@ -347,6 +350,24 @@ function Editor({ product }: { product?: ProductRead }) {
                   value={form.brand}
                   disabled={!editable}
                   onChange={(e) => set("brand", e.target.value)}
+                />
+              )}
+            </Field>
+            <Field
+              label="Garansi (bulan)"
+              required
+              hint="0 = tanpa garansi. Tidak boleh lebih lama dari masa simpan data (Retensi Data)."
+              error={errors.of("warranty_months")}
+            >
+              {(id) => (
+                <Input
+                  id={id}
+                  type="number"
+                  min={0}
+                  max={600}
+                  value={form.warranty_months}
+                  disabled={!editable}
+                  onChange={(e) => set("warranty_months", Number(e.target.value))}
                 />
               )}
             </Field>

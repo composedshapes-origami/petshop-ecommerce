@@ -135,6 +135,8 @@ export const ta = {
     ga4: "GA4 Measurement ID",
     metaPixel: "Meta Pixel ID",
     searchConsole: "Kode verifikasi Google Search Console",
+    warranty: "Garansi",
+    retentionYears: "Masa simpan data",
   },
   // Errors that need more than a label and a limit.
   rules: {
@@ -158,5 +160,7 @@ export const ta = {
     fileType: (name: string) => `${name}: format harus JPG, PNG atau WebP`,
     fileTooBig: (name: string) => `${name}: ukuran maksimal 10 MB`,
     uploadFailed: (name: string, why: string) => `${name}: ${why}`,
+    retentionBelowWarranty: (min: number) =>
+      `Masa simpan data minimal ${min} tahun, karena ada produk dengan garansi selama itu`,
   },
 } as const;

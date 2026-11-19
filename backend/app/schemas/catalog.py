@@ -27,6 +27,8 @@ Tag = Annotated[
 Rupiah = Annotated[int, Field(ge=0, le=1_000_000_000)]
 SeoTitle = Annotated[str, StringConstraints(strip_whitespace=True, max_length=70)]
 MetaDescription = Annotated[str, StringConstraints(strip_whitespace=True, max_length=160)]
+WarrantyMonths = Annotated[int, Field(ge=0, le=600)]
+"""0 = no warranty (R25)."""
 
 
 # ---------------------------------------------------------------- categories
@@ -166,6 +168,7 @@ class ProductBase(BaseModel):
     seo_title: SeoTitle | None = None
     meta_description: MetaDescription | None = None
     is_active: bool = False
+    warranty_months: WarrantyMonths = 0
 
 
 class ProductCreate(ProductBase):
@@ -189,6 +192,7 @@ class ProductUpdate(BaseModel):
     seo_title: SeoTitle | None = None
     meta_description: MetaDescription | None = None
     is_active: bool | None = None
+    warranty_months: WarrantyMonths | None = None
 
 
 class ProductRead(BaseModel):
@@ -205,6 +209,7 @@ class ProductRead(BaseModel):
     seo_title: str | None
     meta_description: str | None
     is_active: bool
+    warranty_months: int
     variants: list[VariantRead]
     images: list[ProductImageRead] = Field(default_factory=lambda: [])
     """Ordered; the first is the cover (R1)."""

@@ -90,6 +90,7 @@ export const variantApi: ApiFieldMap = {
 
 interface ProductInput {
   name: string;
+  warranty_months: number;
   slug: string;
   short_description: string;
   brand: string;
@@ -108,6 +109,11 @@ export function validateProduct(p: ProductInput, variants: VariantInput[] = []):
     tags: tagsError(p.tags),
     seo_title: textError(p.seo_title, f.seoTitle, { max: 70 }),
     meta_description: textError(p.meta_description, f.metaDescription, { max: 160 }),
+    warranty_months: numberError(p.warranty_months, f.warranty, {
+      required: true,
+      min: 0,
+      max: 600,
+    }),
   };
   const seen = new Set<string>();
   variants.forEach((v, i) => {
@@ -138,10 +144,12 @@ export const productApi = (variants: VariantInput[]): ApiFieldMap => ({
     tags: f.tags,
     seo_title: f.seoTitle,
     meta_description: f.metaDescription,
+    warranty_months: f.warranty,
     ...variantLabels("variants.*."),
   },
   codes: {
     SLUG_TAKEN: "slug",
+    WARRANTY_EXCEEDS_RETENTION: "warranty_months",
     SKU_TAKEN: (details) => SKU_KEYS(variants, details),
   },
 });
@@ -534,4 +542,19 @@ export const brandApi: ApiFieldMap = {
     tagline: b.tagline,
     legal_name: b.legalName,
   },
+};
+
+// ---------------------------------------------------------------- data retention (A20, R25)
+
+export function validateRetention(v: { years: number | null }, minYears: number): FieldErrors {
+  return {
+    years:
+      numberError(v.years, f.retentionYears, { required: true, min: 1, max: 50 }) ??
+      (v.years != null && v.years < minYears ? r.retentionBelowWarranty(minYears) : undefined),
+  };
+}
+
+export const retentionApi: ApiFieldMap = {
+  labels: { years: f.retentionYears },
+  codes: { RETENTION_BELOW_WARRANTY: "years" },
 };

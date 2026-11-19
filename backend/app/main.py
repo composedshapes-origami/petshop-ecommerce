@@ -13,6 +13,7 @@ from app.api.v1 import (
     catalog,
     checkout,
     content,
+    jobs,
     menus,
     payments,
     shipping,
@@ -31,6 +32,7 @@ from app.api.v1.admin import orders as admin_orders
 from app.api.v1.admin import payments as admin_payments
 from app.api.v1.admin import products as admin_products
 from app.api.v1.admin import reports as admin_reports
+from app.api.v1.admin import retention as admin_retention
 from app.api.v1.admin import roles as admin_roles
 from app.api.v1.admin import users as admin_users
 from app.api.v1.admin import vouchers as admin_vouchers
@@ -48,6 +50,7 @@ ORIGIN_EXEMPT_PATHS: tuple[str, ...] = (
     f"/api/v1/shipping{shipping.KIRIMINAJA_WEBHOOK}",  # Bearer API key (D10)
     f"/api/v1{payments.MIDTRANS_NOTIFICATION}",  # signature_key + Status API (D8)
     f"/api/v1{payments.EXPIRE_JOB}",  # Bearer JOBS_SECRET (D9)
+    f"/api/v1{jobs.RETENTION_JOB}",  # Bearer JOBS_SECRET (R25)
 )
 
 
@@ -105,6 +108,7 @@ def create_app() -> FastAPI:
     app.include_router(addresses.router, prefix=API_PREFIX)
     app.include_router(checkout.router, prefix=API_PREFIX)
     app.include_router(payments.router, prefix=API_PREFIX)
+    app.include_router(jobs.router, prefix=API_PREFIX)
     for admin in (
         admin_exports,  # first: …/export.xlsx must not reach a /{id} route
         admin_branding,
@@ -112,6 +116,7 @@ def create_app() -> FastAPI:
         admin_roles,
         admin_users,
         admin_activity,
+        admin_retention,
         admin_categories,
         admin_products,
         admin_inventory,

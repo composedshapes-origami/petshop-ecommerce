@@ -2141,6 +2141,13 @@ export interface ProductCreate {
    */
   is_active?: boolean;
   /**
+   * Warranty Months
+   * @min 0
+   * @max 600
+   * @default 0
+   */
+  warranty_months?: number;
+  /**
    * Variants
    * @maxItems 50
    * @minItems 1
@@ -2259,6 +2266,8 @@ export interface ProductRead {
   meta_description: string | null;
   /** Is Active */
   is_active: boolean;
+  /** Warranty Months */
+  warranty_months: number;
   /** Variants */
   variants: VariantRead[];
   /** Images */
@@ -2304,6 +2313,8 @@ export interface ProductUpdate {
   meta_description?: string | null;
   /** Is Active */
   is_active?: boolean | null;
+  /** Warranty Months */
+  warranty_months?: number | null;
 }
 
 /**
@@ -2401,6 +2412,53 @@ export interface Restock {
    * @default ""
    */
   note?: string;
+}
+
+/** RetentionRead */
+export interface RetentionRead {
+  /** Years */
+  years: number;
+  /** Min Years */
+  min_years: number;
+  /** Longest Warranty Months */
+  longest_warranty_months: number;
+  /** Longest Warranty Product */
+  longest_warranty_product: string | null;
+  /**
+   * Cutoff
+   * @format date-time
+   */
+  cutoff: string;
+  /** Due */
+  due: Record<string, number>;
+  /** Updated At */
+  updated_at: string | null;
+  /** Updated By Email */
+  updated_by_email: string | null;
+  /** Last Run At */
+  last_run_at: string | null;
+  /** Last Run Result */
+  last_run_result: Record<string, any> | null;
+}
+
+/** RetentionRunResult */
+export interface RetentionRunResult {
+  /** Years */
+  years: number;
+  /** Cutoff */
+  cutoff: string;
+  /** Removed */
+  removed: Record<string, number>;
+}
+
+/** RetentionUpdate */
+export interface RetentionUpdate {
+  /**
+   * Years
+   * @min 1
+   * @max 50
+   */
+  years: number;
 }
 
 /** RoleCreate */
@@ -5732,6 +5790,23 @@ export class Api<
         ...params,
       }),
   };
+  jobs = {
+    /**
+     * No description
+     *
+     * @tags jobs
+     * @name JobsDataRetention
+     * @summary Remove business data older than the retention period (R25; run monthly)
+     * @request POST:/api/v1/jobs/data-retention
+     */
+    jobsDataRetention: (params: RequestParams = {}) =>
+      this.request<RetentionRunResult, ErrorResponse | HTTPValidationError>({
+        path: `/api/v1/jobs/data-retention`,
+        method: "POST",
+        format: "json",
+        ...params,
+      }),
+  };
   adminExports = {
     /**
      * No description
@@ -6428,6 +6503,45 @@ export class Api<
         path: `/api/v1/admin/activity/${activityId}`,
         method: "GET",
         secure: true,
+        format: "json",
+        ...params,
+      }),
+  };
+  adminRetention = {
+    /**
+     * No description
+     *
+     * @tags admin-retention
+     * @name AdminRetentionGet
+     * @summary Retention period, longest warranty and what the next run removes
+     * @request GET:/api/v1/admin/settings/retention
+     * @secure
+     */
+    adminRetentionGet: (params: RequestParams = {}) =>
+      this.request<RetentionRead, ErrorResponse>({
+        path: `/api/v1/admin/settings/retention`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-retention
+     * @name AdminRetentionUpdate
+     * @summary Change the retention period (refused below the longest warranty)
+     * @request PUT:/api/v1/admin/settings/retention
+     * @secure
+     */
+    adminRetentionUpdate: (data: RetentionUpdate, params: RequestParams = {}) =>
+      this.request<RetentionRead, ErrorResponse>({
+        path: `/api/v1/admin/settings/retention`,
+        method: "PUT",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
         format: "json",
         ...params,
       }),
