@@ -11,7 +11,7 @@
 | Bid accepted + 30% deposit | Client | M1 onwards (M0 was built ahead) |
 | Add Iwan's user to the `docker` group | Iwan | Claude running and debugging the stack itself. For now Iwan starts it with `sudo` |
 | D11: transactional email provider (Brevo or Mailchimp) | Client | **M3 login** (D21: no email, no login), R19, M8 |
-| SUPERADMIN email (open question 9) | Client | Production start (D22) |
+| SUPERADMIN email (open question 10) | Client | Production start (D22) |
 | Open questions 1–8 in `requirements.md` §12 | Client | Product import, design; Q1 origin answered (Cakung, Jakarta Timur), warehouse count still open |
 | Midtrans and KiriminAja sandbox accounts (in the client's name) | Client | M4 |
 | Render demo: an S3 bucket (`S3_*`) (D34) | Iwan | Image uploads on Render. The site is live at https://petshop-frontend-ei1r.onrender.com (backend https://petshop-backend-0qpm.onrender.com), and admin login by emailed code works. The free database expires 30 days after 2026-11-05 |
@@ -29,6 +29,7 @@
 | M5 | Admin dashboard: products, categories, inventory, orders, payments, customers, vouchers, content, reports + best sellers (continuous aggregates), Excel export, Menu Builder + Roles & Permissions with usednd-menu, SUPERADMIN adds/suspends staff by email, Roles/Permissions/RBAC per action, API permission checks, admin activity log (hypertable, SUPERADMIN-only, 18 months), D3 charts, admin data live on the storefront, store branding (versioned, CSS variables) | 8–10 | A1–A17, R22, D19, D20, D24–D29, D31 | Not started |
 | M6 | Marketing + SEO: meta, JSON-LD, sitemap, GA4 + Pixel events, Search Console, WhatsApp, Instagram, newsletter | 9–10 | M1–M8 | Not started |
 | M7 | Hardening + launch: Lighthouse ≥ 90, security pass (ZAP scan, CSP enforced, headers, CORS refusals), backups + restore drill, prod compose + Caddy + SSL, user manual, runbook, training | 11–12 | N1–N8, D30 | Not started |
+| M8 | Marketplace channels (P2, quoted separately): price calculator (A18), platform connections, order import, stock sync, replenishment dates (A19), data retention (A20) | Not estimated | R23–R25, D40 | Not started; waiting on open questions 11–14 |
 
 ## Requirement tracker
 
@@ -93,6 +94,9 @@ Only the items that are started, done or at risk go here. Everything else is "No
 
 ## Risks to watch
 
+- **Marketplace APIs (R24, D40).** Each of the five platforms approves API access separately, and that can take weeks. Tokopedia's seller API may now be TikTok Shop's. Find out before quoting.
+- **Marketplace fees change often (R23).** Rates are dated data in A18; someone has to keep them current, or the prices drift.
+
 - **KiriminAja tiers.** Same-day and next-day availability depends on the courier, route and account. Confirm the client's account before promising four tiers (D10).
 - **Pickup booking and tracking** (D10, open question 9). KiriminAja can book pickups, but the client hasn't chosen whether to use it. It may only track parcels booked through it, so a hand-entered resi might not be trackable. Check in the sandbox in M4.
 - **Midtrans method codes** (QRIS = `other_qris`, GoPay, ShopeePay, Mandiri = `echannel`) are used as D8 says, but not yet confirmed in a sandbox run. The 15-minute window for QRIS and e-wallets is enforced on our side (D36), because Snap has one expiry per token. Also check that the client's Midtrans account has the e-wallets enabled (R15, D8).
@@ -101,6 +105,7 @@ Only the items that are started, done or at risk go here. Everything else is "No
 - **Product data.** If the client has no clean spreadsheet, entering the content will eat the timeline. Product entry isn't in the quote.
 
 ## Session log
+- **2026-11-19 (marketplace requirements), branch `docs/marketplace-requirements`:** added R23 (selling-price calculator for TikTok Shop, Shopee, Tokopedia, Blibli and Lazada, with a real Shopee order as the acceptance example), R24 (marketplace orders, one stock balance, replenishment dates) and R25 (data retention of at least N years, never shorter than the longest warranty), admin A18–A20, proposed D40, open questions 11–14. Nothing built.
 - **2026-11-15 (order history, P10), branch `feat/order-history`:**
   - **Backend:** `GET /api/v1/orders?group=&page=&page_size=` lists only the caller's orders, newest first. Groups: `unpaid` (pending_payment), `processing` (paid, processing), `shipped`, `done` (delivered, completed), `cancelled` (cancelled, expired, refunded). Before listing it settles up to 5 of the caller's overdue unpaid orders, so none shows as payable (D9, D36). `GET /orders/{id}` now also returns `resi`, the shipped/delivered/completed/cancelled/refunded times and a `timeline` (status and time only; staff notes and who made the change stay internal). No migration.
   - **Frontend:** `/akun/pesanan` (tabs in `?status=`, pages in `?hal=`, row per order: number, status badge, date, first product + count, resi, total, Bayar for unpaid, Lihat detail) and `/akun/pesanan/:id` (status, pay-before time and Lanjutkan pembayaran when unpaid, timeline, courier and resi with Salin, then the same items/totals/address block as the payment page, now `components/orders/OrderSummary.tsx`). `/akun` links to it; the payment page's result panel links to the order. Logged-out visitors go to `/masuk?next=…`.

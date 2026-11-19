@@ -1,6 +1,6 @@
 # Petshop E-commerce
 
-A direct-to-customer online shop for an Indonesian business that sells snacks, treats and supplies for **dogs and cats**. It has a mobile-first storefront and an admin dashboard. The point is to get the client off Shopee and Tokopedia: sell direct, own the customer list, and win repeat orders.
+A direct-to-customer online shop for an Indonesian business that sells snacks, treats and supplies for **dogs and cats**. It has a mobile-first storefront and an admin dashboard. The point is to make the client less dependent on Shopee and Tokopedia: sell direct, own the customer list, and win repeat orders. The client also keeps selling on five marketplaces (TikTok Shop, Shopee, Tokopedia, Blibli, Lazada), so the admin will price for them and keep one stock across all channels (R23–R25, D40, planned for M8).
 
 Read these before writing code:
 
@@ -84,6 +84,9 @@ One client-rendered route tree (D2) under `app/routes/admin/`, with its own layo
 | A14 | Roles & Permissions | `/admin/roles`, `/admin/permissions` | `roles` | Roles CRUD, the Permissions list, and the usednd-menu RBAC table (see "Roles, Permissions and RBAC") |
 | A16 | Activity log | `/admin/activity` | **SUPERADMIN only** | Every staff action, the SUPERADMIN's included, kept 18 months, filterable and exportable. Read-only (D27) |
 | A15 | Admin users | `/admin/users` | **SUPERADMIN only** | Add staff by email, assign roles, suspend, reactivate and remove staff (see "Admin access") |
+| A18 | Marketplace pricing (planned, R23) | `/admin/marketplace/pricing` | `marketplace` | Recommended selling price per variant and platform from HPP, target profit and the platform's dated fee rates, worked backwards, since fees are a % of the price. Breakdown like the platform's own |
+| A19 | Marketplace channels & stock (planned, R24) | `/admin/marketplace` | `marketplace` | Platform connections, daily orders per platform, one stock balance pushed to every platform, SKU mapping, reorder dates from sales speed and lead time |
+| A20 | Data retention (planned, R25) | `/admin/settings/retention` | **SUPERADMIN only** | Keep business data at least N years. N can't be shorter than the longest product warranty. Changes are logged |
 
 ### Rules
 - **Pages follow one pattern:** a list with URL-driven filters (`?status=paid&from=…`, so a reload or shared link keeps them), server-side pagination and sorting, and a detail or edit page. Filters live in the URL, not in Zustand.

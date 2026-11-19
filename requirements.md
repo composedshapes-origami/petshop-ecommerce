@@ -146,6 +146,41 @@ Separate route tree with an admin-only layout. Reuses the same API with admin sc
   - Logos are PNG, JPEG or WebP (no SVG, N2). The brand also applies to emails, the favicon and the web manifest.
 - **A12 Dashboard home:** today's and this month's revenue, orders waiting to be processed, low-stock count, a 30-day sales chart.
 
+## 6A. Marketplace channels and data retention (added 2026-11-19)
+
+The shop also sells on the five biggest Indonesian marketplaces: **TikTok Shop, Shopee, Tokopedia, Blibli and Lazada**. These features help the client price for each one and keep one stock across all of them. They're P2 (quoted separately, section 11) unless the client moves them into launch (open question 11). D40 has the proposed design.
+
+- **R23 Marketplace selling-price calculator** (admin A18). For each product variant and each platform, estimate the selling price that leaves the target profit after every cost the platform takes.
+  - **Costs, in the order the platforms list them** (Shopee's "Rincian Penghasilan" names in brackets):
+    1. Cost of goods sold (HPP, from the variant's cost price).
+    2. Target net profit (Rp or % of HPP).
+    3. Promotion cost (*Biaya Layanan Promo XTRA+*).
+    4. Vouchers and subsidies borne by the seller (*Voucher Toko yang ditanggung Penjual*).
+    5. Basic delivery cost: paid by the buyer, paid to the courier, and the platform's shipping discount (*Estimasi Subtotal Ongkos Kirim*). Usually nets to 0.
+    6. Free-shipping extra cost (*Biaya Gratis Ongkir XTRA*, by size category).
+    7. Platform service cost (*Biaya Platform*: *Biaya Administrasi* plus the flat *Biaya Proses Pesanan*).
+    8. Misc cost (*Biaya Lainnya*), plus the seller's own costs such as packaging.
+    9. Tax (*Pajak*, e.g. PPh 22).
+    10. Additional service cost (*Subtotal Biaya Layanan Tambahan*).
+    11. Adjusted cost (*Biaya Penyesuaian*): corrections the platform makes after the estimate, positive or negative. It's applied last: *Estimasi Total Penghasilan* − adjustment = *Penghasilan Akhir* (final payout). For pricing it's an expected amount (default 0); for real orders it comes from the platform.
+  - **Each cost is a fixed Rp amount, a % of a base, or both.** Most platform fees are a percentage of the price, so the price is **worked backwards**, not added up. With `V` = seller voucher, `F` = all fixed Rp costs, `r` = the sum of percentage rates and `N` = HPP + target profit + seller's own costs:
+    `price = V + (N + F) / (1 − r)`, rounded up to whole rupiah. Rounding up to a tidier step (Rp 100, Rp 500) is an option per platform, off by default. Refuse if `r ≥ 100%`.
+  - **Base for percentages:** the price after the seller's voucher, which is how Shopee charges (see the example). Each platform's rule is configurable, since they differ.
+  - **Rates are data, not code.** Kept per platform, per category (and seller program, e.g. Gratis Ongkir XTRA, Promo XTRA+) with an effective date, edited in A18, because platforms change them often. A price shows which rate set it used.
+  - **Output per variant:** recommended price per platform, a line-by-line breakdown like the platform's own, the estimated payout, the final payout after adjustment, profit in Rp and margin %, and a warning when the current listed price is below the recommendation. Exportable to Excel (A10 rules).
+  - **Acceptance example (real Shopee order, 2026-11-19):** price Rp138.250, seller voucher Rp2.250, administrasi 9.5%, Gratis Ongkir XTRA 5.5%, Promo XTRA+ 6.5% (all on Rp136.000), proses pesanan Rp1.250, ongkir net Rp0, PPh 22 Rp0, additional services Rp0 → Estimasi Total Penghasilan **Rp105.510**; Biaya Penyesuaian Rp0 → Penghasilan Akhir **Rp105.510**. Going backwards, a required payout of Rp105.510 with those rates must give a price of **Rp138.250** (no rounding step).
+- **R24 Marketplace inventory management** (admin A19). Connect each platform's seller API.
+  - **Connections:** each platform is linked once by the SUPERADMIN through the platform's own authorisation flow. Tokens are stored encrypted, refreshed automatically, and the connection status is shown (connected, expired, error).
+  - **Daily selling transactions:** import every order and its line items from each platform at least daily (and live through the platform's webhooks where it has them), shown per day and per platform next to our own shop's orders. They also feed reports (A8, A9) as separate channels.
+  - **One stock balance:** our `stock` (R4, D9) is the single source of truth. A sale on any platform reduces it with a `stock_movements` row (reason `marketplace_sale`, with the platform and its order ID), and the new balance is pushed to every other platform. The admin sees the overall balance and each platform's listed stock, and mismatches are flagged.
+  - **Replenishment schedule:** per variant, a minimum stock level (the reorder point) and a supplier lead time in days. From average daily sales across all channels (last 28 days, configurable), show the date stock will hit the minimum and the **date to reorder** (that date minus the lead time). Reminders appear in the dashboard (A12) and by email a set number of days before. A variant with no sales has no date.
+  - Mapping: each of our variants links to the platform's product/SKU ID. Unmapped platform SKUs are listed for the admin to link.
+- **R25 Data retention** (admin A20, SUPERADMIN only). Keep business data for **at least N years**, with N set in the Admin Dashboard.
+  - **Covers:** orders, payments, marketplace transactions, stock movements and sales events.
+  - **N can't be shorter than the longest product warranty.** Products get a warranty period (months, 0 = none); saving N below the longest warranty in the catalog, or a warranty longer than N, is refused with an explanation.
+  - **Nothing is deleted before N years.** After that a monthly job removes or anonymises the data. Changing N is logged in the activity log (D27). Backups (N4) follow their own schedule.
+  - Not covered unless decided otherwise: the admin activity log keeps its fixed 18 months (D27).
+
 ## 7. Marketing and SEO
 
 - **M1 SEO.** Server-rendered public pages (D2). Unique `<title>` and meta description, canonical URLs, Open Graph and Twitter cards, JSON-LD (`Product` with offers and aggregateRating, `BreadcrumbList`, `Article`, `Organization`), `sitemap.xml` generated from the database, `robots.txt`, clean Indonesian slugs.
@@ -219,7 +254,7 @@ Live website · admin dashboard · source code · database access · domain and 
 ## 11. Priorities
 
 - **P1 (launch):** everything above unless marked P2.
-- **P2 (after launch, quoted separately):** Google/Facebook login, WhatsApp Business API notifications, Meta Conversions API, English language, Shopee/Tokopedia stock sync, abandoned-cart emails.
+- **P2 (after launch, quoted separately):** Google/Facebook login, WhatsApp Business API notifications, Meta Conversions API, English language, marketplace channels (R23–R25: pricing calculator, stock sync and replenishment, data retention), abandoned-cart emails.
 
 ## 12. Open questions for the client
 
@@ -227,10 +262,15 @@ Live website · admin dashboard · source code · database access · domain and 
    - **Answered 2026-11-13 (address):** Perum Metland Menteng Tahap 1, Jl. Menteng Kejora 6 Blok C3 No. 19, Ujung Menteng, Cakung, Jakarta Timur 13960. Still open: whether there's more than one warehouse (we build for one).
 2. How many products and variants at launch? Who uploads them, and is there a spreadsheet to import?
 3. Will they keep selling on Shopee/Tokopedia? If yes, do they need stock synced (P2)?
+   - **Answered 2026-11-19 (Iwan):** yes, on five marketplaces, with pricing, stock sync and replenishment (R23–R25). Timing is open question 11.
 4. Brevo or Mailchimp for email marketing?
 5. Instagram Business account available for the Graph API?
 6. Do they have a brand guide (logo, colors, fonts), or does the design start from the template mood? Either way they can change it later in A17. We need the logo as a PNG (transparent, ≥ 1000 px wide) since SVG uploads are blocked (D30).
 7. Which couriers should be enabled in KiriminAja? Does their account cover same-day or instant couriers from the store's area (the `sameday` tier)?
 8. Do they accept returns for opened food or treats? This sets the Shipping & Return policy text and the refund flow.
 9. Should pickups be booked through KiriminAja (automatically after payment, or by the admin from A4), or will they keep shipping their own way and type in the resi? KiriminAja may only track parcels booked through it, so this also decides how R17 tracking works.
-9. Which email should be the SUPERADMIN (R21)? It has to be an inbox they actually check, since every login goes through it.
+10. Which email should be the SUPERADMIN (R21)? It has to be an inbox they actually check, since every login goes through it.
+11. Marketplace channels (R23–R25): are they needed at launch, or after (P2)? Which of TikTok Shop, Shopee, Tokopedia, Blibli and Lazada do they sell on today, and can they register as developers or partners on each (each platform approves API access separately)?
+12. Which products have a warranty, and how long? Food and treats usually have an expiry date, not a warranty, so for most of the catalog the warranty would be 0 (R25).
+13. What should N be at minimum? Ask their accountant: Indonesian tax rules require keeping bookkeeping records for years (commonly cited as 10), which may be longer than any warranty (R25).
+14. Which seller programs are they in on each platform (e.g. Shopee Gratis Ongkir XTRA, Promo XTRA+), and what fees does each charge for their categories? The calculator needs these rates (R23).
