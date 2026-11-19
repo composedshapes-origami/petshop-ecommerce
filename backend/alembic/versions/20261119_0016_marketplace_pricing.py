@@ -4,8 +4,9 @@
   from a date. Rates are data, edited in A18. No rates are seeded (open question 14).
 - `marketplace_listings`: our variant on a platform, with its listed price (R24 adds the SKU
   mapping and stock columns).
-- Admin menu: a "Marketplace" group (key `marketplace`) at the end of the top level, with
-  "Harga Jual" (`/admin/marketplace/pricing`).
+- Admin menu: a "Marketplace" group (key `marketplace`) on the top level, just before the
+  group that holds Staf (`/admin/users`, "Pengaturan Admin"), with "Harga Jual"
+  (`/admin/marketplace/pricing`).
 
 Revision ID: 0016
 Revises: 0015
@@ -26,8 +27,10 @@ down_revision: str | None = "0015"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-# Same shape as 0015 (tests/factories.py seeds from here): top level, one group.
+# Same shape as 0015 (tests/factories.py seeds from here): top level, one group, placed
+# before the top-level group that holds BEFORE_GROUP_OF.
 SIBLING_URL: str | None = None
+BEFORE_GROUP_OF = "/admin/users"
 ADMIN_NODES: list[Any] = [
     (
         "Marketplace",
@@ -39,14 +42,18 @@ ADMIN_NODES: list[Any] = [
 ]
 
 
-def _insert(parent: uuid.UUID | None, nodes: list[Any]) -> None:
+def _insert(parent: uuid.UUID | None, nodes: list[Any], at: int | None = None) -> None:
     bind = op.get_bind()
-    pos = bind.execute(
-        sa.text(
-            "SELECT coalesce(max(position), -1) + 1 FROM menu_nodes "
-            "WHERE menu_key = 'admin' AND parent_id IS NOT DISTINCT FROM :p"
-        ).bindparams(p=parent)
-    ).scalar()
+    pos = (
+        at
+        if at is not None
+        else bind.execute(
+            sa.text(
+                "SELECT coalesce(max(position), -1) + 1 FROM menu_nodes "
+                "WHERE menu_key = 'admin' AND parent_id IS NOT DISTINCT FROM :p"
+            ).bindparams(p=parent)
+        ).scalar()
+    )
     for i, (text, url, icon, key, *children) in enumerate(nodes):
         node_id = uuid.uuid7()
         op.execute(
@@ -69,7 +76,23 @@ def _insert(parent: uuid.UUID | None, nodes: list[Any]) -> None:
 
 
 def _seed_menu() -> None:
-    _insert(None, ADMIN_NODES)
+    bind = op.get_bind()
+    before = bind.execute(
+        sa.text(
+            "SELECT g.position FROM menu_nodes c JOIN menu_nodes g ON g.id = c.parent_id "
+            "WHERE c.menu_key = 'admin' AND c.url = :u AND g.parent_id IS NULL LIMIT 1"
+        ).bindparams(u=BEFORE_GROUP_OF)
+    ).scalar()
+    if before is None:
+        _insert(None, ADMIN_NODES)
+        return
+    op.execute(
+        sa.text(
+            "UPDATE menu_nodes SET position = position + :n "
+            "WHERE menu_key = 'admin' AND parent_id IS NULL AND position >= :p"
+        ).bindparams(n=len(ADMIN_NODES), p=before)
+    )
+    _insert(None, ADMIN_NODES, at=before)
 
 
 def _unseed_menu() -> None:
@@ -79,12 +102,22 @@ def _unseed_menu() -> None:
             "DELETE FROM menu_nodes WHERE menu_key = 'admin' AND url = '/admin/marketplace/pricing'"
         )
     )
-    op.execute(
+    bind = op.get_bind()
+    gone = bind.execute(
         sa.text(
             "DELETE FROM menu_nodes n WHERE n.menu_key = 'admin' AND n.text = 'Marketplace' "
-            "AND n.is_parent AND NOT EXISTS (SELECT 1 FROM menu_nodes c WHERE c.parent_id = n.id)"
+            "AND n.parent_id IS NULL AND n.is_parent "
+            "AND NOT EXISTS (SELECT 1 FROM menu_nodes c WHERE c.parent_id = n.id) "
+            "RETURNING n.position"
         )
-    )
+    ).scalar()
+    if gone is not None:
+        op.execute(
+            sa.text(
+                "UPDATE menu_nodes SET position = position - 1 "
+                "WHERE menu_key = 'admin' AND parent_id IS NULL AND position > :p"
+            ).bindparams(p=gone)
+        )
 
 
 def upgrade() -> None:

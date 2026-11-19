@@ -82,12 +82,20 @@ async def seed_rbac(session: AsyncSession) -> None:
     add("footer", _SEED.FOOTER_MENU)
     await session.flush()
     for module in _LATER_NODES:
-        await _add_later_nodes(session, module.SIBLING_URL, module.ADMIN_NODES)
+        await _add_later_nodes(
+            session,
+            module.SIBLING_URL,
+            module.ADMIN_NODES,
+            getattr(module, "BEFORE_GROUP_OF", None),
+        )
     await session.commit()
 
 
 async def _add_later_nodes(
-    session: AsyncSession, sibling_url: str | None, nodes: list[Any]
+    session: AsyncSession,
+    sibling_url: str | None,
+    nodes: list[Any],
+    before_group_of: str | None = None,
 ) -> None:
     """What migrations 0015+ do: append nodes to the group that holds `sibling_url` (top level
     when None). A node is (text, url, icon, permission_key) or, for a group, the same plus a
@@ -100,10 +108,36 @@ async def _add_later_nodes(
             )
         ).first()
         parent = sibling.parent_id if sibling else None
-    await _append_nodes(session, parent, nodes)
+    at: int | None = None
+    if before_group_of is not None:
+        child = (
+            await session.exec(
+                select(MenuNode).where(
+                    MenuNode.menu_key == "admin", MenuNode.url == before_group_of
+                )
+            )
+        ).first()
+        group = await session.get(MenuNode, child.parent_id) if child and child.parent_id else None
+        if group is not None and group.parent_id is None:
+            at = group.position
+            later = (
+                await session.exec(
+                    select(MenuNode).where(
+                        MenuNode.menu_key == "admin",
+                        col(MenuNode.parent_id).is_(None),
+                        col(MenuNode.position) >= at,
+                    )
+                )
+            ).all()
+            for n in later:
+                n.position += len(nodes)
+            await session.flush()
+    await _append_nodes(session, parent, nodes, at)
 
 
-async def _append_nodes(session: AsyncSession, parent: uuid.UUID | None, nodes: list[Any]) -> None:
+async def _append_nodes(
+    session: AsyncSession, parent: uuid.UUID | None, nodes: list[Any], at: int | None = None
+) -> None:
     siblings = (
         await session.exec(
             select(MenuNode.position).where(
@@ -112,7 +146,7 @@ async def _append_nodes(session: AsyncSession, parent: uuid.UUID | None, nodes: 
             )
         )
     ).all()
-    pos = max(siblings, default=-1) + 1
+    pos = at if at is not None else max(siblings, default=-1) + 1
     for i, (text, url, icon, key, *children) in enumerate(nodes):
         node = MenuNode(
             id=uuid.uuid7(),
