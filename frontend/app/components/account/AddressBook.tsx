@@ -14,7 +14,6 @@ import {
   type AddressForm,
 } from "~/lib/checkoutRules";
 import { useFormErrors } from "~/lib/useFormErrors";
-import { toast } from "~/stores/toast";
 
 const a = t.account;
 
@@ -40,6 +39,8 @@ export function AddressBook() {
   const [editing, setEditing] = useState<Editing | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const remove = useDeleteAddress();
+  // The storefront has no toasts (they're admin-only), so results show right here.
+  const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
 
   return (
     <section className="rounded-card bg-card p-6">
@@ -56,6 +57,13 @@ export function AddressBook() {
           {a.addAddress}
         </button>
       </div>
+
+      <p
+        role="status"
+        className={`mt-3 min-h-6 text-sm ${notice?.ok === false ? "text-red-700" : "text-green-800"}`}
+      >
+        {notice?.text ?? ""}
+      </p>
 
       {list.isPending ? (
         <p className="mt-4 text-muted" role="status">
@@ -99,9 +107,9 @@ export function AddressBook() {
                         remove.mutate(addr.id, {
                           onSuccess: () => {
                             setRemoving(null);
-                            toast.ok(a.addressRemoved);
+                            setNotice({ ok: true, text: a.addressRemoved });
                           },
-                          onError: () => toast.error(a.addressFailed),
+                          onError: () => setNotice({ ok: false, text: a.removeFailed }),
                         })
                       }
                       className="min-h-11 rounded-full bg-red-700 px-4 font-semibold text-white"
@@ -132,12 +140,24 @@ export function AddressBook() {
         </ul>
       )}
 
-      <AddressDialog editing={editing} onClose={() => setEditing(null)} />
+      <AddressDialog
+        editing={editing}
+        onClose={() => setEditing(null)}
+        onSaved={() => setNotice({ ok: true, text: a.addressSaved })}
+      />
     </section>
   );
 }
 
-function AddressDialog({ editing, onClose }: { editing: Editing | null; onClose: () => void }) {
+function AddressDialog({
+  editing,
+  onClose,
+  onSaved,
+}: {
+  editing: Editing | null;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
   return (
     <Dialog.Root open={editing !== null} onOpenChange={(open) => !open && onClose()}>
       <Dialog.Portal>
@@ -148,7 +168,12 @@ function AddressDialog({ editing, onClose }: { editing: Editing | null; onClose:
         >
           {/* A fresh form each time it opens (key), so nothing carries over between addresses. */}
           {editing ? (
-            <AddressForm key={editing.id ?? "new"} editing={editing} onClose={onClose} />
+            <AddressForm
+              key={editing.id ?? "new"}
+              editing={editing}
+              onClose={onClose}
+              onSaved={onSaved}
+            />
           ) : null}
         </Dialog.Content>
       </Dialog.Portal>
@@ -156,12 +181,21 @@ function AddressDialog({ editing, onClose }: { editing: Editing | null; onClose:
   );
 }
 
-function AddressForm({ editing, onClose }: { editing: Editing; onClose: () => void }) {
+function AddressForm({
+  editing,
+  onClose,
+  onSaved,
+}: {
+  editing: Editing;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
   const [form, setForm] = useState<AddressForm>(editing.form);
   const [isDefault, setIsDefault] = useState(editing.isDefault);
   const create = useCreateAddress();
   const update = useUpdateAddress();
   const pending = create.isPending || update.isPending;
+  const [failure, setFailure] = useState<string | null>(null);
   const errors = useFormErrors(
     addressErrors(form),
     { form, isDefault },
@@ -185,13 +219,20 @@ function AddressForm({ editing, onClose }: { editing: Editing; onClose: () => vo
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
-        void errors.submit(async () => {
+        setFailure(null);
+        if (!errors.check()) return;
+        void (async () => {
           const body = { ...addressBody(form), is_default: isDefault };
-          if (editing.id) await update.mutateAsync({ id: editing.id, body });
-          else await create.mutateAsync(body);
-          toast.ok(a.addressSaved);
-          onClose();
-        });
+          try {
+            if (editing.id) await update.mutateAsync({ id: editing.id, body });
+            else await create.mutateAsync(body);
+            onSaved();
+            onClose();
+          } catch (err) {
+            // A rejected field shows under it; anything else shows here, inside the dialog.
+            if (!errors.applyApi(err)) setFailure(a.addressFailed);
+          }
+        })();
       }}
     >
       <div className="mb-5 flex items-start justify-between gap-4">
@@ -217,6 +258,11 @@ function AddressForm({ editing, onClose }: { editing: Editing; onClose: () => vo
         />
         {a.makeDefault}
       </label>
+      {failure ? (
+        <p role="alert" className="mt-4 rounded-lg bg-card p-3 text-red-700">
+          {failure}
+        </p>
+      ) : null}
       <div className="mt-5 flex flex-wrap gap-3">
         <button
           type="submit"

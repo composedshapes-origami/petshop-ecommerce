@@ -522,6 +522,7 @@ export const id = {
     close: "Tutup",
     addressSaved: "Alamat tersimpan.",
     addressRemoved: "Alamat dihapus.",
+    removeFailed: "Alamat gagal dihapus. Coba lagi.",
     addressFailed: "Alamat gagal disimpan. Periksa isian lalu coba lagi.",
   },
   system: {

@@ -59,7 +59,7 @@ export default function Account() {
                 ›
               </span>
             </Link>
-            <ProfileCard me={me.data} key={`${me.data.name}|${me.data.phone}`} />
+            <ProfileCard me={me.data} />
             <EmailCard me={me.data} />
             <AddressBook />
             <div>
