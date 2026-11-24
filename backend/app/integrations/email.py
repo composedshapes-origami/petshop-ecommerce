@@ -20,6 +20,7 @@ class OutgoingEmail:
     subject: str
     text: str
     html: str | None = None
+    reply_to: str | None = None
 
 
 class EmailSender(Protocol):
@@ -35,6 +36,8 @@ class SmtpEmailSender:
         msg["From"] = self._s.mail_from
         msg["To"] = message.to
         msg["Subject"] = message.subject
+        if message.reply_to:
+            msg["Reply-To"] = message.reply_to
         msg.set_content(message.text)
         if message.html:
             msg.add_alternative(message.html, subtype="html")

@@ -2,17 +2,20 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from sqlmodel import col, select
 
 from app.core.db import SessionDep
 from app.core.errors import AppError
+from app.integrations.email import EmailSender, get_email_sender
 from app.integrations.storage import ObjectStorage, get_storage
 from app.models.base import utcnow
 from app.models.content import BlogPost, Page
 from app.schemas.common import Page as PageOf
 from app.schemas.common import PageParams
+from app.schemas.contact import ContactIn
 from app.schemas.content import BannerRead, BlogPostRead, FaqRead, PageRead, PublicStoreSettings
+from app.services import contact as contact_service
 from app.services import content as content_service
 
 router = APIRouter(prefix="/content", tags=["content"])
@@ -141,3 +144,20 @@ async def get_settings(session: SessionDep, response: Response) -> PublicStoreSe
         meta_pixel_id=d.meta_pixel_id,
         google_site_verification=d.google_site_verification,
     )
+
+
+@router.post(
+    "/contact",
+    status_code=202,
+    summary="Send a message from the contact form (P12)",
+    name="send_contact",
+)
+async def send_contact(
+    body: ContactIn,
+    request: Request,
+    session: SessionDep,
+    sender: Annotated[EmailSender, Depends(get_email_sender)],
+) -> Response:
+    ip = request.client.host if request.client else None
+    await contact_service.submit(session, sender, body, ip)
+    return Response(status_code=202)
