@@ -61,7 +61,17 @@ function sendError(err: unknown): string {
     : errors.generic;
 }
 
+// The hooks live below the boundary: a useQuery beside it runs before it hydrates the
+// prefetched data, so on the server it would render the page empty.
 export default function Contact({ loaderData }: Route.ComponentProps) {
+  return (
+    <HydrationBoundary state={loaderData.dehydratedState}>
+      <ContactForm />
+    </HydrationBoundary>
+  );
+}
+
+function ContactForm() {
   const { data: s } = useQuery(storeSettingsQuery());
   const [form, setForm] = useState<Form>(EMPTY);
   const [attempted, setAttempted] = useState(false);
@@ -131,7 +141,7 @@ export default function Contact({ loaderData }: Route.ComponentProps) {
   );
 
   return (
-    <HydrationBoundary state={loaderData.dehydratedState}>
+    <>
       <PageHero title={t.contact.title} crumbs={[{ label: t.contact.title }]} />
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 md:py-16 lg:grid-cols-[1fr_22rem]">
         <section>
@@ -277,6 +287,6 @@ export default function Contact({ loaderData }: Route.ComponentProps) {
           />
         </section>
       ) : null}
-    </HydrationBoundary>
+    </>
   );
 }

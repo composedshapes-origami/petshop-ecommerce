@@ -96,6 +96,7 @@ petshop-ecommerce/
 - Put every query in `api/queries/<resource>.ts`, with a key factory (`productKeys.list(filters)`, `productKeys.detail(slug)`) and a hook (`useProducts(filters)`).
 - Mutations invalidate exact keys and don't refetch the world.
 - SSR routes prefetch through the route `loader` into a per-request `QueryClient` and pass it to the client with `HydrationBoundary`. Don't fetch the same data twice.
+- The route's default export renders only the `<HydrationBoundary>`; an inner component under it holds the `useQuery` calls (`Product` → `ProductView`). A hook beside the boundary runs before it hydrates, so SSR renders that section empty.
 - **Zustand only for browser state** (D4). One store per file in `stores/`, using selectors (`useGuestCart((s) => s.items)`), never the whole store. Persist with the `persist` middleware and a `version` field so the shape can change later.
 
 ### Components and UI

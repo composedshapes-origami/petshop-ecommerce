@@ -50,7 +50,17 @@ export function meta({ matches, data, location }: Route.MetaArgs) {
   ];
 }
 
-export default function Shop({ loaderData }: Route.ComponentProps) {
+// The hooks live below the boundary: a useQuery beside it runs before it hydrates the
+// prefetched data, so on the server it would render the page empty.
+export default function Shop(props: Route.ComponentProps) {
+  return (
+    <HydrationBoundary state={props.loaderData.dehydratedState}>
+      <ShopView {...props} />
+    </HydrationBoundary>
+  );
+}
+
+function ShopView({ loaderData }: Route.ComponentProps) {
   const path = loaderData.path;
   const pet = fixedPet(path);
   const [sp] = useSearchParams();
@@ -177,7 +187,7 @@ export default function Shop({ loaderData }: Route.ComponentProps) {
   );
 
   return (
-    <HydrationBoundary state={loaderData.dehydratedState}>
+    <>
       <PageHero
         title={title}
         crumbs={
@@ -273,7 +283,7 @@ export default function Shop({ loaderData }: Route.ComponentProps) {
           <Pagination page={query.page ?? 1} pages={pages} params={sp} />
         </section>
       </div>
-    </HydrationBoundary>
+    </>
   );
 }
 

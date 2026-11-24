@@ -31,7 +31,17 @@ const plain = (html: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
+// The hooks live below the boundary: a useQuery beside it runs before it hydrates the
+// prefetched data, so on the server it would render the page empty.
 export default function Faq({ loaderData }: Route.ComponentProps) {
+  return (
+    <HydrationBoundary state={loaderData.dehydratedState}>
+      <FaqList />
+    </HydrationBoundary>
+  );
+}
+
+function FaqList() {
   const { data } = useQuery(faqsQuery());
   const faqs = [...(data ?? [])].sort((a, b) => a.position - b.position);
   const groups = new Map<string, typeof faqs>();
@@ -41,7 +51,7 @@ export default function Faq({ loaderData }: Route.ComponentProps) {
   }
 
   return (
-    <HydrationBoundary state={loaderData.dehydratedState}>
+    <>
       {faqs.length > 0 ? (
         <JsonLd
           data={{
@@ -87,6 +97,6 @@ export default function Faq({ loaderData }: Route.ComponentProps) {
           ))
         )}
       </div>
-    </HydrationBoundary>
+    </>
   );
 }
