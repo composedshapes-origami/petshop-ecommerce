@@ -114,6 +114,7 @@ Only the items that are started, done or at risk go here. Everything else is "No
 - **Product data.** If the client has no clean spreadsheet, entering the content will eat the timeline. Product entry isn't in the quote.
 
 ## Session log
+- **2026-11-24 (shipping and returns policy, P14), branch `docs/shipping-returns-policy`:** wrote the page content in `docs/content/kebijakan-pengiriman.html` (shipping options and pricing, processing, tracking, payment methods and windows, returns, refunds). It is **not published**: the returns terms and the 15.00 WIB cut-off are proposals the client must confirm (open question 8). The shipping and payment facts come from how the shop works. Checked by sanitising it with the backend's own rules (unchanged) and rendering it on `/kebijakan-pengiriman` locally. To publish: paste into Admin > Konten > Halaman with the slug `kebijakan-pengiriman`.
 
 - **2026-11-24 (blog and wishlist, P15, P16), branch `feat/blog-wishlist`:**
   - **Built:** `/blog` (category chips with counts, tag filter, URL paging, noindex when filtered), `/blog/:slug` (cover, rich body, tags, share buttons, BlogPosting JSON-LD, more posts), `/wishlist`. Backend: server wishlist for customers (`wishlist_items`, migration 0021; add, remove, list, merge), `POST /catalog/products/by-ids` for the wishlist page, blog `category` filter and `GET /content/blog/facets`. Hearts and the header count use the server list when logged in and the browser's when not; the guest list merges into the account at login (R7).

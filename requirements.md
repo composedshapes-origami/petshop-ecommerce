@@ -285,7 +285,7 @@ Live website · admin dashboard · source code · database access · domain and 
 5. Instagram Business account available for the Graph API?
 6. Do they have a brand guide (logo, colors, fonts), or does the design start from the template mood? Either way they can change it later in A17. We need the logo as a PNG (transparent, ≥ 1000 px wide) since SVG uploads are blocked (D30).
 7. Which couriers should be enabled in KiriminAja? Does their account cover same-day or instant couriers from the store's area (the `sameday` tier)?
-8. Do they accept returns for opened food or treats? This sets the Shipping & Return policy text and the refund flow.
+8. Do they accept returns for opened food or treats? This sets the Shipping & Return policy text and the refund flow. **Draft written** in `docs/content/kebijakan-pengiriman.html`; it proposes: report damage, wrong item or expiry within 2 x 24 hours with photo/video; no returns on opened food or for change of mind; refund to the original payment method; same-day packing before 15.00 WIB. The client must confirm each before the page is published.
 9. Should pickups be booked through KiriminAja (automatically after payment, or by the admin from A4), or will they keep shipping their own way and type in the resi? KiriminAja may only track parcels booked through it, so this also decides how R17 tracking works.
 10. Which email should be the SUPERADMIN (R21)? It has to be an inbox they actually check, since every login goes through it.
 11. Marketplace channels (R23–R25): are they needed at launch, or after (P2)? Which of TikTok Shop, Shopee, Tokopedia, Blibli and Lazada do they sell on today, and can they register as developers or partners on each (each platform approves API access separately)?
