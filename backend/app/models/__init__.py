@@ -6,6 +6,7 @@ from app.models.base import IdMixin, TimestampMixin
 from app.models.brand import BrandVersion
 from app.models.cart import Cart, CartItem, RateEvent
 from app.models.catalog import Category, Product, ProductVariant, StockMovement
+from app.models.contact import ContactMessage
 from app.models.content import (
     Banner,
     BlogPost,
@@ -38,6 +39,7 @@ __all__ = [
     "Cart",
     "CartItem",
     "Category",
+    "ContactMessage",
     "Faq",
     "IdMixin",
     "LoginCode",

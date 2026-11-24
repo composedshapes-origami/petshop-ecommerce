@@ -954,6 +954,39 @@ export interface CheckoutRead {
   payment: PaymentSession;
 }
 
+/** ContactIn */
+export interface ContactIn {
+  /**
+   * Name
+   * @minLength 2
+   * @maxLength 100
+   */
+  name: string;
+  /**
+   * Email
+   * @format email
+   */
+  email: string;
+  /**
+   * Phone
+   * @default ""
+   * @pattern ^(\+?\d[\d ]{7,17})?$
+   */
+  phone?: string;
+  /**
+   * Message
+   * @minLength 10
+   * @maxLength 2000
+   */
+  message: string;
+  /**
+   * Website
+   * @maxLength 200
+   * @default ""
+   */
+  website?: string;
+}
+
 /**
  * ContrastCheck
  * One WCAG 2.2 AA text-contrast pair (N3).
@@ -2427,6 +2460,8 @@ export interface PublicStoreSettings {
   business_hours: string;
   /** City */
   city: string;
+  /** Address */
+  address: string;
   social: SocialLinks;
   /** Ga4 Measurement Id */
   ga4_measurement_id: string;
@@ -5336,6 +5371,24 @@ export class Api<
       this.request<PublicStoreSettings, any>({
         path: `/api/v1/content/settings`,
         method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags content
+     * @name ContentSendContact
+     * @summary Send a message from the contact form (P12)
+     * @request POST:/api/v1/content/contact
+     */
+    contentSendContact: (data: ContactIn, params: RequestParams = {}) =>
+      this.request<any, HTTPValidationError>({
+        path: `/api/v1/content/contact`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
         format: "json",
         ...params,
       }),
