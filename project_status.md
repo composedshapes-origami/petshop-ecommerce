@@ -107,7 +107,7 @@ Only the items that are started, done or at risk go here. Everything else is "No
 - **UTM discipline.** A21 is only as good as the ad links. Untagged Meta/TikTok links show as facebook/tiktok via the click ID but without a campaign name, and inconsistent spellings split rows. `docs/ga4-setup.md` has the templates.
 - **CSP with PR #6.** PR #6's `server.js` now allows Google's hosts when `GA_MEASUREMENT_ID` is set (6f7e4a8). Merge both PRs before enforcing the CSP, and check `/csp-report` while it's report-only on Render.
 - **Marketplace fees change often (R23).** Rates are dated data in A18; someone has to keep them current, or the prices drift. Caps, bases and rounding per platform must be checked against real orders (open question 14).
-- **Retention deletes data (R25).** The default N = 10 years is a guess until the client's accountant answers open question 13. The job is live wherever the worker or the scheduler runs it.
+- **Retention deletes data (R25).** The default N = 10 years is a guess until the client's accountant answers open question 13. On Render it runs as the cron job `petshop-data-retention` (monthly, 03:30 WIB on the 2nd); in compose, the worker runs it.
 
 - **KiriminAja tiers.** Same-day and next-day availability depends on the courier, route and account. Confirm the client's account before promising four tiers (D10).
 - **Pickup booking and tracking** (D10, open question 9). KiriminAja can book pickups, but the client hasn't chosen whether to use it. It may only track parcels booked through it, so a hand-entered resi might not be trackable. Check in the sandbox in M4.

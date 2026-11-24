@@ -64,7 +64,7 @@ Caddy gets the HTTPS certificate automatically. Backups run nightly at 02:00 WIB
 
 ## Deploy on Render (demo)
 
-`render.yaml` defines `petshop-backend`, `petshop-frontend` and `petshop-db` (D34). The backend is on **Starter ($7/month) with a 1 GB Render Disk ($0.25/month)** for images (D43); the rest is free. In Render: **New → Blueprint**, then pick this repo.
+`render.yaml` defines `petshop-backend`, `petshop-frontend`, `petshop-db` and the cron job `petshop-data-retention` (D34, R25). The backend is on **Starter ($7/month) with a 1 GB Render Disk ($0.25/month)** for images (D43); the rest is free. In Render: **New → Blueprint**, then pick this repo.
 
 After the first sync, set these to the real URLs and redeploy:
 
@@ -75,6 +75,7 @@ After the first sync, set these to the real URLs and redeploy:
 | `petshop-backend` | `MEDIA_PUBLIC_URL` | `https://<backend>.onrender.com/media` |
 | `petshop-frontend` | `API_INTERNAL_URL` | `https://<backend>.onrender.com` |
 | `petshop-frontend` | `IMAGE_ORIGINS` | `https://<backend>.onrender.com` (CSP img-src, so images load) |
+| `petshop-data-retention` | `BACKEND_URL` | `https://<backend>.onrender.com` (the public URL; plain http gets a 308) |
 | `petshop-frontend` | `GA_MEASUREMENT_ID` | The shop's `G-XXXXXXXXXX` GA4 ID. Leave empty for no analytics (R26, D42; owner how-to: `docs/ga4-setup.md`) |
 
 Also needed on the backend:
@@ -91,6 +92,11 @@ Security (D39), already in `render.yaml`:
 - `IMAGE_ORIGINS` on the frontend must be the backend's origin, because images load from its `/media` (D43). If they ever move to a bucket, use the bucket's origin instead.
 
 Check after a deploy: `curl -sI https://<frontend>.onrender.com/` should show `Strict-Transport-Security`, `Content-Security-Policy(-Report-Only)`, `X-Frame-Options` and friends.
+
+Scheduled jobs (no worker on Render):
+
+- **Data retention (R25)** is the cron job `petshop-data-retention`, monthly at 03:30 WIB on the 2nd. It runs `deploy/render/run_job.py data-retention`, which POSTs `/api/v1/jobs/data-retention` with the backend's `JOBS_SECRET` (copied by `fromService`). To test it: **petshop-data-retention → Trigger Run**, then check the log line and **Retensi Data → Terakhir dijalankan** in the admin. Render bills cron jobs per running minute, with a small monthly minimum.
+- The same script can drive the other job endpoints later (`expire-orders`, `marketplace-sync`) as more cron entries.
 
 The free database expires after 30 days, so don't keep real customer data on it.
 
