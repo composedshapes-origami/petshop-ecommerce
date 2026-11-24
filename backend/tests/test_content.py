@@ -320,3 +320,86 @@ async def test_content_permission(client: httpx.AsyncClient, session: AsyncSessi
             f"{API}/content/faq", json={"question": "Boleh?", "answer": "x"}, headers=h
         )
     ).status_code == 403
+
+
+# ---------------------------------------------------------------- Beranda hero photo
+
+
+async def test_hero_photo_needs_a_wide_enough_image(
+    client: httpx.AsyncClient, session: AsyncSession
+) -> None:
+    h = bearer(await superadmin(session))
+    ok = await upload(client, h, image_bytes("JPEG", (1600, 700)), "hero", "h.jpg")
+    assert ok.status_code == 201, ok.text
+    assert ok.json()["purpose"] == "hero"
+    for size in ((1100, 700), (2000, 400)):
+        r = await upload(client, h, image_bytes("JPEG", size), "hero", "h.jpg")
+        assert r.status_code == 422
+        assert r.json()["error"]["code"] == "IMAGE_TOO_SMALL"
+
+
+async def test_hero_photo_reaches_the_homepage_and_falls_back(
+    client: httpx.AsyncClient, session: AsyncSession
+) -> None:
+    h = bearer(await superadmin(session))
+    home = (await client.get("/api/v1/content/home")).json()
+    assert home["hero_image"] is None
+    assert home["hero_alt"] == "Anjing dan kucing peliharaan yang sehat dan bahagia"
+
+    hero = (await upload(client, h, image_bytes("JPEG", (2400, 1000)), "hero", "h.jpg")).json()
+    current = (await client.get(f"{API}/content/settings", headers=h)).json()
+    assert current["home_hero_image"] is None
+    data = {**current["data"], "home_hero_image": hero["id"], "home_hero_alt": "Kucing oranye"}
+    saved = await client.put(f"{API}/content/settings", json=data, headers=h)
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["home_hero_image"]["id"] == hero["id"]
+
+    r = await client.get("/api/v1/content/home")
+    assert r.headers["cache-control"].startswith("public")
+    home = r.json()
+    assert home["hero_alt"] == "Kucing oranye"
+    assert (home["hero_image"]["width"], home["hero_image"]["height"]) == (2400, 1000)
+    assert sorted(home["hero_image"]["urls"], key=int) == ["400", "800", "1600"]
+
+    # Blank alt falls back to the default; removing the photo brings back the plain hero.
+    data |= {"home_hero_image": None, "home_hero_alt": ""}
+    assert (await client.put(f"{API}/content/settings", json=data, headers=h)).status_code == 200
+    home = (await client.get("/api/v1/content/home")).json()
+    assert home["hero_image"] is None
+    assert home["hero_alt"] == "Anjing dan kucing peliharaan yang sehat dan bahagia"
+
+
+async def test_hero_photo_must_be_a_hero_image(
+    client: httpx.AsyncClient, session: AsyncSession
+) -> None:
+    h = bearer(await superadmin(session))
+    banner = (await upload(client, h, image_bytes(), "banner")).json()["id"]
+    r = await client.put(f"{API}/content/settings", json={"home_hero_image": banner}, headers=h)
+    assert r.json()["error"]["code"] == "WRONG_MEDIA_PURPOSE"
+    missing = {"home_hero_image": "0190a0b0-0000-7000-8000-000000000000"}
+    r = await client.put(f"{API}/content/settings", json=missing, headers=h)
+    assert r.status_code == 404
+
+
+async def test_hero_photo_in_use_cant_be_deleted(
+    client: httpx.AsyncClient, session: AsyncSession, storage: MemoryStorage
+) -> None:
+    h = bearer(await superadmin(session))
+    hero = (await upload(client, h, image_bytes(), "hero")).json()["id"]
+    await client.put(f"{API}/content/settings", json={"home_hero_image": hero}, headers=h)
+    r = await client.delete(f"{API}/media/{hero}", headers=h)
+    assert r.status_code == 409
+    assert r.json()["error"]["code"] == "MEDIA_IN_USE"
+    await client.put(f"{API}/content/settings", json={"home_hero_image": None}, headers=h)
+    assert (await client.delete(f"{API}/media/{hero}", headers=h)).status_code == 204
+    assert storage.objects == {}
+
+
+async def test_hero_photo_needs_content_update(
+    client: httpx.AsyncClient, session: AsyncSession
+) -> None:
+    await superadmin(session)
+    creator = bearer(await staff(session, {"content": ["view", "create"]}))
+    assert (await upload(client, creator, image_bytes(), "hero")).status_code == 403
+    editor = bearer(await staff(session, {"content": ["update"]}, email="cms@toko.id"))
+    assert (await upload(client, editor, image_bytes(), "hero")).status_code == 201

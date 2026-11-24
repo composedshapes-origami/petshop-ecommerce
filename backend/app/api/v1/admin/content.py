@@ -335,9 +335,9 @@ async def delete_page(
     summary="Store settings",
     name="get_settings",
 )
-async def get_settings(session: SessionDep, _: CanView) -> StoreSettingsRead:
+async def get_settings(session: SessionDep, _: CanView, storage: StorageDep) -> StoreSettingsRead:
     return await content_service.settings_read(
-        session, await content_service.get_settings_row(session)
+        session, await content_service.get_settings_row(session), storage
     )
 
 
@@ -349,13 +349,17 @@ async def get_settings(session: SessionDep, _: CanView) -> StoreSettingsRead:
     name="update_settings",
 )
 async def update_settings(
-    session: SessionDep, user: CanUpdate, audit: AuditDep, body: StoreSettingsData
+    session: SessionDep,
+    user: CanUpdate,
+    audit: AuditDep,
+    storage: StorageDep,
+    body: StoreSettingsData,
 ) -> StoreSettingsRead:
     row = await content_service.get_settings_row(session)
     before = dict(row.data)
     row = await content_service.save_settings(session, body, user.id)
     audit.record("store_settings", "1", before=before, after=dict(row.data))
-    return await content_service.settings_read(session, row)
+    return await content_service.settings_read(session, row, storage)
 
 
 @router.post(

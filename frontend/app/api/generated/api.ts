@@ -510,7 +510,7 @@ export interface BodyAdminMediaCreate {
   /** File */
   file: File | Blob;
   /** Purpose */
-  purpose: "product" | "banner" | "blog" | "page" | "brand";
+  purpose: "product" | "banner" | "blog" | "page" | "brand" | "hero";
   /**
    * Alt
    * @maxLength 200
@@ -1399,6 +1399,16 @@ export interface HealthRead {
   version: string;
 }
 
+/**
+ * HomeContent
+ * What the Beranda (homepage) needs from A11 besides banners, products and posts.
+ */
+export interface HomeContent {
+  hero_image: MediaRead | null;
+  /** Hero Alt */
+  hero_alt: string;
+}
+
 /** InventoryItem */
 export interface InventoryItem {
   /**
@@ -1555,7 +1565,7 @@ export interface MediaRead {
    */
   id: string;
   /** Purpose */
-  purpose: "product" | "banner" | "blog" | "page" | "brand";
+  purpose: "product" | "banner" | "blog" | "page" | "brand" | "hero";
   /** Width */
   width: number;
   /** Height */
@@ -3206,12 +3216,21 @@ export interface StoreSettingsData {
    * @default 10000
    */
   cargo_min_weight_grams?: number;
+  /** Home Hero Image */
+  home_hero_image?: string | null;
+  /**
+   * Home Hero Alt
+   * @maxLength 200
+   * @default "Anjing dan kucing peliharaan yang sehat dan bahagia"
+   */
+  home_hero_alt?: string;
 }
 
 /** StoreSettingsRead */
 export interface StoreSettingsRead {
   /** A11 store settings. The store name and look live in Store branding (A17, D31). */
   data: StoreSettingsData;
+  home_hero_image?: MediaRead | null;
   /** Updated At */
   updated_at: string | null;
   /** Updated By Email */
@@ -4814,7 +4833,7 @@ export interface AdminMediaListParams {
    */
   page_size?: number;
   /** Purpose */
-  purpose?: "product" | "banner" | "blog" | "page" | "brand" | null;
+  purpose?: "product" | "banner" | "blog" | "page" | "brand" | "hero" | null;
 }
 
 export interface AdminMediaUpdateParams {
@@ -5338,6 +5357,22 @@ export class Api<
     contentListBanners: (params: RequestParams = {}) =>
       this.request<BannerRead[], any>({
         path: `/api/v1/content/banners`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags content
+     * @name ContentGetHome
+     * @summary Beranda content: the hero photo
+     * @request GET:/api/v1/content/home
+     */
+    contentGetHome: (params: RequestParams = {}) =>
+      this.request<HomeContent, any>({
+        path: `/api/v1/content/home`,
         method: "GET",
         format: "json",
         ...params,

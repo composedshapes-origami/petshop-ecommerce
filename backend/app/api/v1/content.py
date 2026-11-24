@@ -20,6 +20,7 @@ from app.schemas.content import (
     BlogFacets,
     BlogPostRead,
     FaqRead,
+    HomeContent,
     PageRead,
     PublicStoreSettings,
 )
@@ -53,6 +54,18 @@ async def list_banners(
         await content_service.banner_read(session, storage, b)
         for b in await content_service.list_banners(session, live_only=True)
     ]
+
+
+@router.get(
+    "/home",
+    response_model=HomeContent,
+    status_code=200,
+    summary="Beranda content: the hero photo",
+    name="get_home",
+)
+async def get_home(session: SessionDep, storage: StorageDep, response: Response) -> HomeContent:
+    response.headers["Cache-Control"] = CACHE
+    return await content_service.home_content(session, storage)
 
 
 @router.get(

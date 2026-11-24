@@ -226,6 +226,9 @@ class SocialLinks(BaseModel):
     tokopedia: SafeUrl | None = None
 
 
+DEFAULT_HERO_ALT = "Anjing dan kucing peliharaan yang sehat dan bahagia"
+
+
 class StoreSettingsData(BaseModel):
     """A11 store settings. The store name and look live in Store branding (A17, D31)."""
 
@@ -248,12 +251,25 @@ class StoreSettingsData(BaseModel):
     ] = ""
     cargo_min_weight_grams: Annotated[int, Field(ge=0, le=1_000_000)] = 10_000
     """R16: show the cargo tier from this cart weight."""
+    home_hero_image: uuid.UUID | None = None
+    """The Beranda hero photo: a `media` row with purpose `hero`. None keeps the plain hero."""
+    home_hero_alt: Alt = DEFAULT_HERO_ALT
+    """Alt text for the hero photo; blank falls back to the default."""
 
 
 class StoreSettingsRead(BaseModel):
     data: StoreSettingsData
+    home_hero_image: MediaRead | None = None
+    """`data.home_hero_image` with its URLs and size, for the admin thumbnail."""
     updated_at: datetime | None
     updated_by_email: str | None
+
+
+class HomeContent(BaseModel):
+    """What the Beranda (homepage) needs from A11 besides banners, products and posts."""
+
+    hero_image: MediaRead | None
+    hero_alt: str
 
 
 class PublicStoreSettings(BaseModel):
