@@ -4,7 +4,7 @@ import type { MediaRead } from "~/api/generated/api";
 import { BrandLogo } from "~/components/brand/BrandLogo";
 import { SearchOverlay } from "~/components/layout/SearchOverlay";
 import { t } from "~/i18n/id";
-import { useGuestWishlist } from "~/stores/guestWishlist";
+import { useWishlist } from "~/api/queries/wishlist";
 import { useCartCount } from "~/api/queries/cart";
 import { useSession } from "~/stores/session";
 
@@ -22,7 +22,7 @@ const NAV = [
 
 export function SiteHeader({ storeName, logo }: { storeName: string; logo: MediaRead | null }) {
   const count = useCartCount();
-  const saved = useGuestWishlist((s) => s.ids.length);
+  const { count: saved } = useWishlist();
   const loggedIn = useSession((s) => s.status === "authenticated");
   return (
     <header className="sticky top-0 z-40 border-b border-navy-900/10 bg-white/80 backdrop-blur-xl">
@@ -67,6 +67,14 @@ export function SiteHeader({ storeName, logo }: { storeName: string; logo: Media
           >
             <path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" />
           </svg>
+          {saved > 0 ? (
+            <span
+              data-testid="wishlist-count"
+              className="absolute -top-0.5 -right-0.5 min-w-5 rounded-full bg-red-600 px-1 text-center text-xs leading-5 font-semibold text-white"
+            >
+              {saved}
+            </span>
+          ) : null}
         </Link>
         <Link
           to={loggedIn ? "/akun" : "/masuk"}

@@ -1,5 +1,5 @@
 import { t } from "~/i18n/id";
-import { useGuestWishlist } from "~/stores/guestWishlist";
+import { useWishlist } from "~/api/queries/wishlist";
 
 /** The heart on cards and the product page (P16, R7). */
 export function WishlistButton({
@@ -9,8 +9,8 @@ export function WishlistButton({
   productId: string;
   className?: string;
 }) {
-  const saved = useGuestWishlist((s) => s.ids.includes(productId));
-  const toggle = useGuestWishlist((s) => s.toggle);
+  const { has, toggle } = useWishlist();
+  const saved = has(productId);
   return (
     <button
       type="button"

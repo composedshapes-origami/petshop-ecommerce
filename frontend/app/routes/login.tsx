@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from "react-router";
 
 import type { Route } from "./+types/login";
 import { cartKeys, mergeGuestCart } from "~/api/queries/cart";
+import { mergeGuestWishlist, wishlistKeys } from "~/api/queries/wishlist";
 import { CodeStep, EmailStep, shopLoginUi } from "~/components/auth/LoginSteps";
 import { t } from "~/i18n/id";
 import { storeNameFrom } from "~/lib/meta";
@@ -34,8 +35,10 @@ export default function Login() {
   async function finish() {
     setMerging(true);
     const res = await mergeGuestCart();
+    await mergeGuestWishlist();
     setNotice(res.adjustments, !res.ok);
     await queryClient.invalidateQueries({ queryKey: cartKeys.all });
+    await queryClient.invalidateQueries({ queryKey: wishlistKeys.all });
     void navigate(next, { replace: true });
   }
 

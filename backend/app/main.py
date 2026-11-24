@@ -17,6 +17,7 @@ from app.api.v1 import (
     payments,
     shipping,
     system,
+    wishlist,
 )
 from app.api.v1.admin import activity as admin_activity
 from app.api.v1.admin import branding as admin_branding
@@ -106,6 +107,7 @@ def create_app() -> FastAPI:
     app.include_router(catalog.router, prefix=API_PREFIX)
     app.include_router(shipping.router, prefix=API_PREFIX)
     app.include_router(cart.router, prefix=API_PREFIX)
+    app.include_router(wishlist.router, prefix=API_PREFIX)
     app.include_router(addresses.router, prefix=API_PREFIX)
     app.include_router(checkout.router, prefix=API_PREFIX)
     app.include_router(payments.router, prefix=API_PREFIX)

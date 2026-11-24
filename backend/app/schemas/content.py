@@ -136,6 +136,16 @@ class BlogPostRead(BaseModel):
     updated_at: datetime
 
 
+class BlogCount(BaseModel):
+    name: str
+    count: int
+
+
+class BlogFacets(BaseModel):
+    categories: list[BlogCount]
+    tags: list[BlogCount]
+
+
 # ---------------------------------------------------------------- FAQ, pages
 
 

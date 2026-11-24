@@ -14,7 +14,15 @@ from app.models.content import BlogPost, Page
 from app.schemas.common import Page as PageOf
 from app.schemas.common import PageParams
 from app.schemas.contact import ContactIn
-from app.schemas.content import BannerRead, BlogPostRead, FaqRead, PageRead, PublicStoreSettings
+from app.schemas.content import (
+    BannerRead,
+    BlogCount,
+    BlogFacets,
+    BlogPostRead,
+    FaqRead,
+    PageRead,
+    PublicStoreSettings,
+)
 from app.services import contact as contact_service
 from app.services import content as content_service
 
@@ -22,6 +30,12 @@ router = APIRouter(prefix="/content", tags=["content"])
 
 StorageDep = Annotated[ObjectStorage, Depends(get_storage)]
 CACHE = "public, max-age=0, s-maxage=60, stale-while-revalidate=300"
+
+
+async def _public_post(session: SessionDep, storage: ObjectStorage, post: BlogPost) -> BlogPostRead:
+    """A post as the public sees it: never the staff author's email (D29)."""
+    read = await content_service.post_read(session, storage, post)
+    return read.model_copy(update={"author_email": None})
 
 
 @router.get(
@@ -54,14 +68,33 @@ async def list_posts(
     response: Response,
     q: Annotated[PageParams, Query()],
     tag: str | None = None,
+    category: str | None = None,
 ) -> PageOf[BlogPostRead]:
     response.headers["Cache-Control"] = CACHE
-    rows, total = await content_service.list_posts(session, q, tag=tag, live_only=True)
+    rows, total = await content_service.list_posts(
+        session, q, tag=tag, category=category, live_only=True
+    )
     return PageOf(
-        items=[await content_service.post_read(session, storage, p) for p in rows],
+        items=[await _public_post(session, storage, p) for p in rows],
         total=total,
         page=q.page,
         page_size=q.page_size,
+    )
+
+
+@router.get(
+    "/blog/facets",
+    response_model=BlogFacets,
+    status_code=200,
+    summary="Blog categories and tags with counts",
+    name="get_blog_facets",
+)
+async def get_blog_facets(session: SessionDep, response: Response) -> BlogFacets:
+    response.headers["Cache-Control"] = CACHE
+    cats, tags = await content_service.blog_facets(session)
+    return BlogFacets(
+        categories=[BlogCount(name=n, count=c) for n, c in cats],
+        tags=[BlogCount(name=n, count=c) for n, c in tags],
     )
 
 
@@ -88,7 +121,7 @@ async def get_post(
     if post is None:
         raise AppError("NOT_FOUND", "Artikel tidak ditemukan.", 404)
     response.headers["Cache-Control"] = CACHE
-    return await content_service.post_read(session, storage, post)
+    return await _public_post(session, storage, post)
 
 
 @router.get(

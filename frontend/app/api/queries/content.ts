@@ -1,6 +1,9 @@
 import { queryOptions } from "@tanstack/react-query";
 
 import { api } from "../client";
+import type { ContentListPostsParams } from "../generated/api";
+
+export type BlogQuery = ContentListPostsParams;
 
 export const contentKeys = {
   all: ["content"] as const,
@@ -9,6 +12,9 @@ export const contentKeys = {
   page: (slug: string) => [...contentKeys.all, "page", slug] as const,
   settings: () => [...contentKeys.all, "settings"] as const,
   posts: (page: number, tag: string | null) => [...contentKeys.all, "posts", page, tag] as const,
+  blog: (q: BlogQuery) => [...contentKeys.all, "blog", q] as const,
+  post: (slug: string) => [...contentKeys.all, "post", slug] as const,
+  blogFacets: () => [...contentKeys.all, "blog-facets"] as const,
 };
 
 export const bannersQuery = () =>
@@ -37,4 +43,19 @@ export const storeSettingsQuery = () =>
     queryKey: contentKeys.settings(),
     queryFn: () => api.content.contentGetSettings(),
     staleTime: 60_000,
+  });
+
+export const blogQuery = (q: BlogQuery) =>
+  queryOptions({ queryKey: contentKeys.blog(q), queryFn: () => api.content.contentListPosts(q) });
+
+export const postQuery = (slug: string) =>
+  queryOptions({
+    queryKey: contentKeys.post(slug),
+    queryFn: () => api.content.contentGetPost({ slug }),
+  });
+
+export const blogFacetsQuery = () =>
+  queryOptions({
+    queryKey: contentKeys.blogFacets(),
+    queryFn: () => api.content.contentGetBlogFacets(),
   });
