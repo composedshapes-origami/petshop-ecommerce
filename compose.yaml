@@ -55,6 +55,7 @@ services:
     environment:
       API_PROXY_TARGET: http://backend:8000  # browser /api → Vite proxy → backend
       API_INTERNAL_URL: http://backend:8000  # SSR loaders → backend directly
+      GA_MEASUREMENT_ID: ${GA_MEASUREMENT_ID:-}  # empty in dev: no GA4 (D42)
     ports: ["127.0.0.1:${FRONTEND_PORT:-3000}:3000"]
     volumes: [./frontend/app:/app/app, ./frontend/public:/app/public]
     depends_on: { backend: { condition: service_started } }

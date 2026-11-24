@@ -97,3 +97,6 @@ services:
       # The backend's public URL: free services can't receive private network traffic.
       - key: API_INTERNAL_URL # https://<backend>.onrender.com
         sync: false
+      # GA4 (R26, D42): the shop's G-XXXXXXXXXX ID. Empty = no analytics. docs/ga4-setup.md
+      - key: GA_MEASUREMENT_ID
+        sync: false

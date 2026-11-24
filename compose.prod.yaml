@@ -33,6 +33,7 @@ services:
     build: { context: ./frontend, target: prod }
     environment:
       API_INTERNAL_URL: http://backend:8000
+      GA_MEASUREMENT_ID: ${GA_MEASUREMENT_ID:-}  # the shop's G-… ID; empty = no GA4 (D42)
     ports: !reset []
     volumes: !reset []
     restart: unless-stopped
