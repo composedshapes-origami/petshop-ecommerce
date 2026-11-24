@@ -1,13 +1,13 @@
 # Petshop E-commerce
 
-A direct-to-customer online shop for an Indonesian business that sells snacks, treats and supplies for **dogs and cats**. It has a mobile-first storefront and an admin dashboard. The point is to make the client less dependent on Shopee and Tokopedia: sell direct, own the customer list, and win repeat orders. The client also keeps selling on five marketplaces (TikTok Shop, Shopee, Tokopedia, Blibli, Lazada), so the admin will price for them and keep one stock across all channels (R23–R25, D40, planned for M8).
+A direct-to-customer online shop for an Indonesian business that sells snacks, treats and supplies for **dogs and cats**. It has a mobile-first storefront and an admin dashboard. The point is to make the client less dependent on Shopee and Tokopedia: sell direct, own the customer list, and win repeat orders. The client also keeps selling on five marketplaces (TikTok Shop, Shopee, Tokopedia, Blibli, Lazada), so the admin will price for them and keep one stock across all channels (R23–R25, D40, planned for M8). To see which ads (Meta, TikTok, Google) bring visitors and sales, the storefront runs GA4 behind a consent banner and stores each order's first-touch ad source itself (R26, D42).
 
 Read these before writing code:
 
 | File | What it holds |
 |---|---|
 | `requirements.md` | Every page and feature, with IDs (P*, R*, A*, M*, V*, N*). **The spec.** |
-| `decisions.md` | Why the stack and architecture are what they are (D1–D33). Check it before changing anything structural. |
+| `decisions.md` | Why the stack and architecture are what they are (D1–D42). Check it before changing anything structural. |
 | `coding_style.md` | How code is written: layout, layers, naming, tests. |
 | `project_status.md` | What's done, what's next and what's blocked. **Update it at the end of every work session.** |
 | `docs/design-references/` | Screenshots of the Petly template, which is the visual reference only (D12). |
@@ -56,7 +56,7 @@ Read these before writing code:
 11. **No passwords anywhere.** Everyone logs in by email + 6-digit code (see below). There is no register page for anyone: customers sign up by their first code login, and staff are added by the SUPERADMIN (D25). Never add a password field or a "forgot password" flow (D21).
 12. **The first user is the SUPERADMIN from `.env`.** It's the first account with Admin Dashboard access, and the only one that can add, suspend or remove other admin users. Never hard-code an admin email or seed an admin in a migration (D22, D25).
 13. **Admin access = added by the SUPERADMIN + active + role + action.** Nobody can make themselves an admin. Every admin API call checks the user is active staff, then `(menu, action)` against their roles (D20, D25, D26).
-14. **Everything added in the Admin Dashboard shows up in the shop** (R22). The storefront has no hard-coded catalog, banners, menus or page text. See "Admin data on the storefront".
+14. **Everything added in the Admin Dashboard shows up in the shop** (R22). Exception: the GA4 ID is server config (`GA_MEASUREMENT_ID`), not the A11 field (D42). The storefront has no hard-coded catalog, banners, menus or page text. See "Admin data on the storefront".
 15. **Security is part of done** (N2, D30). Frontend and backend are HTTPS only, CORS lets only our frontend in, all SQL is parameterised and all user content is escaped or sanitised. See "Security".
 
 ## Admin Dashboard (`/admin`, A1–A17)
@@ -87,6 +87,7 @@ One client-rendered route tree (D2) under `app/routes/admin/`, with its own layo
 | A18 | Marketplace pricing (planned, R23) | `/admin/marketplace/pricing` | `marketplace` | Recommended selling price per variant and platform from HPP, target profit and the platform's dated fee rates, worked backwards, since fees are a % of the price. Breakdown like the platform's own |
 | A19 | Marketplace channels & stock (planned, R24) | `/admin/marketplace` | `marketplace` | Platform connections, daily orders per platform, one stock balance pushed to every platform, SKU mapping, reorder dates from sales speed and lead time |
 | A20 | Data retention (planned, R25) | `/admin/settings/retention` | **SUPERADMIN only** | Keep business data at least N years. N can't be shorter than the longest product warranty. Changes are logged |
+| A21 | Ad sources (R26) | `/admin/reports/attribution` | `reports` | Paid orders and revenue by first-touch source / medium / campaign for a WIB date range. Reads `orders`, not the aggregates (D42). A4 order detail shows the same source |
 
 ### Rules
 - **Pages follow one pattern:** a list with URL-driven filters (`?status=paid&from=…`, so a reload or shared link keeps them), server-side pagination and sorting, and a detail or edit page. Filters live in the URL, not in Zustand.
@@ -94,7 +95,7 @@ One client-rendered route tree (D2) under `app/routes/admin/`, with its own layo
 - **Order status changes go through one transition table** in `services/orders.py`. Staff can't set `paid`. Only the Midtrans webhook can (D8). Cancelling an unpaid order releases stock. "Refunded" is marked by hand after the refund is done in the Midtrans dashboard, and it writes negative `sales_events` rows.
 - **Payments is a monitor, not a control panel.** No buttons that change money. It shows what Midtrans told us, including signature failures and duplicate notifications.
 - **Vouchers:** the same `services/vouchers.py` validates at checkout and computes the admin usage stats. Usage counts are locked with `FOR UPDATE`. A voucher that has been used can be deactivated but not deleted.
-- **Reports read only the continuous aggregates** (`sales_daily`, `sales_by_variant_daily`), never a `GROUP BY` over `orders` (D5). Dates are picked and shown in **WIB**, sent to the API as UTC. Today's numbers come from real-time aggregation, so they're live.
+- **Reports read only the continuous aggregates** (`sales_daily`, `sales_by_variant_daily`), never a `GROUP BY` over `orders` (D5). The one exception is A21, which groups paid orders by their attribution label (D42). Dates are picked and shown in **WIB**, sent to the API as UTC. Today's numbers come from real-time aggregation, so they're live.
 - **Excel export is generated by the backend** (D24): `GET /api/v1/admin/<key>/export.xlsx` takes the same query params as the list endpoint and streams the file with `openpyxl` in write-only mode. Money goes in as numbers with an `"Rp" #,##0` format, not text, so the client can sum it. File name: `<section>-<YYYYMMDD-HHmm>-WIB.xlsx`. Cap it at 50,000 rows and return `422 EXPORT_TOO_LARGE` beyond that.
 - **Every staff activity is logged, the SUPERADMIN's included** (D27). See "Admin activity log" below.
 - **Admin requests have one transaction boundary: `AuditDep`** (`app/core/audit.py`, D32). Every admin router is created with `admin_router()`, which wraps each route in it. Admin services only `flush()`. On success `AuditDep` adds the activity row and commits both together. On any error it rolls back, then commits a row recording the refused or failed attempt. Describe changes with `audit.record(entity, id, before=…, after=…)`. Never `commit()` inside an admin service.
@@ -330,7 +331,7 @@ There is **no password**, and **customers have no register page**. The same code
   - `<JsonLd>` serialises with `JSON.stringify` and escapes `<`, `>` and `&` as `\u003c` etc., so a product name can't close the `<script>` tag.
 - **URLs from admin input** (menu items, banner links, social links) must be `https:`, `http:`, `mailto:`, `tel:` or a relative `/path`. This is validated in Pydantic and again at render, so `javascript:` and `data:` links are rejected.
 - **Content-Security-Policy**, set by the SSR server with a per-request nonce (`entry.server.tsx` passes it to `<Scripts nonce>`):
-  `default-src 'self'; script-src 'self' 'nonce-…' https://www.googletagmanager.com https://connect.facebook.net https://app.midtrans.com https://app.sandbox.midtrans.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://<S3 public host> https://www.google-analytics.com https://www.facebook.com; connect-src 'self' https://*.google-analytics.com https://*.midtrans.com; frame-src https://app.midtrans.com https://app.sandbox.midtrans.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`.
+  `default-src 'self'; script-src 'self' 'nonce-…' https://www.googletagmanager.com https://connect.facebook.net https://app.midtrans.com https://app.sandbox.midtrans.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://<S3 public host> https://*.google-analytics.com https://www.googletagmanager.com https://www.facebook.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.midtrans.com; frame-src https://app.midtrans.com https://app.sandbox.midtrans.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`.
   Ship it as `Content-Security-Policy-Report-Only` in staging first, then enforce it. Add any new third party to the CSP deliberately.
   Checkout (P8) injects Midtrans `snap.js` at runtime (`lib/snap.ts`, only from `app.midtrans.com` or `app.sandbox.midtrans.com`), so the CSP nonce can't cover it: keep those two hosts in `script-src`, `https://*.midtrans.com` in `connect-src` and both in `frame-src`. Snap renders inside its own iframe, so its images don't need `img-src`.
 - **Other headers** (Caddy): `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, `Cross-Origin-Opener-Policy: same-origin`.
@@ -342,6 +343,14 @@ There is **no password**, and **customers have no register page**. The same code
 ### Checks
 - CI runs `uv run pip-audit` and `bun audit` on every push. A high or critical finding fails the build.
 - Before launch: an OWASP ZAP baseline scan against staging, plus a manual check of the headers, the CSP and the CORS refusals (`curl -H "Origin: https://evil.example"` must get no `Access-Control-Allow-Origin`).
+
+## Analytics and ad attribution (R26, M2, D42)
+
+- **GA4, storefront only.** `GA_MEASUREMENT_ID` (frontend env: Render, compose) → `root.tsx` loader (`gaIdFrom()` validates `G-…`) → `<StorefrontAnalytics>` in `routes/shop-layout.tsx`. Empty = no gtag.js, no banner. Admin pages never mount it. Owner set-up: `docs/ga4-setup.md`.
+- **Consent first (UU PDP).** Banner "Terima" / "Tolak". gtag.js is added from our bundle only after "Terima", with Consent Mode v2 defaults pushed as denied first, then analytics and ad measurement granted (`ad_personalization` stays denied). "Pengaturan cookie" in the footer asks again. Never load gtag.js, set `_ga` cookies or call Google before consent.
+- **Events go through `lib/analytics.ts`** (`track()`, `trackPageView()`, `trackPurchaseOnce()`), never `gtag` directly: page views on every route change, `view_item` (product page), `add_to_cart`, `begin_checkout` (checkout page), `purchase` (payment page, paid only, once per order, within 24 h of payment). Items carry catalog data only. **Never send names, emails, phones, addresses or user IDs to GA.**
+- **First-party attribution (`lib/attribution.ts`).** First link with `utm_*` or `gclid`/`fbclid`/`ttclid` wins for 30 days, kept in `localStorage`, sent as `attribution` with `POST /checkout`, cleaned by `schemas/attribution.py` (never refused), stored on `orders` (migration 0018), cleared after the order. No consent needed (D42 explains why); don't use it for anything but per-order reporting.
+- **CSP:** no inline GA snippet, so GA needs hosts, not a nonce: `script-src https://www.googletagmanager.com`, `connect-src https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com`, `img-src https://*.google-analytics.com https://www.googletagmanager.com`. Add them to `server/security.js` when PR #6 (D39) merges (D42).
 
 ## Commands
 
