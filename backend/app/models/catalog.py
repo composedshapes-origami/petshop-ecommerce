@@ -21,7 +21,9 @@ from sqlmodel import Field
 from app.models.base import IdMixin, TimestampMixin, utcnow
 
 PetType = Literal["dog", "cat", "both"]
-StockReason = Literal["restock", "adjustment", "reserve", "release", "sale", "return", "cancel"]
+StockReason = Literal[
+    "restock", "adjustment", "reserve", "release", "sale", "return", "cancel", "marketplace_sale"
+]
 
 
 def _tz() -> DateTime:
@@ -60,6 +62,9 @@ class Product(IdMixin, TimestampMixin, table=True):
         Index("ix_products_brand", "brand"),
         Index("ix_products_tags", "tags", postgresql_using="gin"),
         CheckConstraint("pet_type IN ('dog', 'cat', 'both')", name="ck_products_pet_type"),
+        CheckConstraint(
+            "warranty_months >= 0 AND warranty_months <= 600", name="ck_products_warranty_months"
+        ),
     )
 
     name: str = Field(max_length=160)
@@ -81,6 +86,8 @@ class Product(IdMixin, TimestampMixin, table=True):
     meta_description: str | None = Field(default=None, max_length=160)
     is_active: bool = False
     """False = draft."""
+    warranty_months: int = Field(default=0, sa_column_kwargs={"server_default": "0"})
+    """0 = no warranty. Data retention can't be shorter than the longest one (R25)."""
     deleted_at: datetime | None = Field(default=None, sa_type=_tz())  # pyright: ignore[reportArgumentType]
 
 
@@ -113,6 +120,10 @@ class ProductVariant(IdMixin, TimestampMixin, table=True):
     weight_grams: int
     stock: int = 0
     low_stock_threshold: int = 5
+    reorder_point: int | None = None
+    """Minimum stock to reorder at (R24). None = use `low_stock_threshold`."""
+    lead_time_days: int | None = None
+    """Supplier lead time in days (R24). None = reorder on the day stock hits the minimum."""
     position: int = 0
     is_active: bool = True
     image_id: uuid.UUID | None = Field(
@@ -134,7 +145,8 @@ class StockMovement(IdMixin, table=True):
         Index("ix_stock_movements_variant_id_created_at", "variant_id", "created_at"),
         Index("ix_stock_movements_created_at", "created_at"),
         CheckConstraint(
-            "reason IN ('restock', 'adjustment', 'reserve', 'release', 'sale', 'return', 'cancel')",
+            "reason IN ('restock', 'adjustment', 'reserve', 'release', 'sale', 'return', 'cancel', "
+            "'marketplace_sale')",
             name="ck_stock_movements_reason",
         ),
     )
@@ -160,4 +172,18 @@ class StockMovement(IdMixin, table=True):
             index=True,
         ),
     )
+    marketplace_order_id: uuid.UUID | None = Field(
+        default=None,
+        sa_column=Column(
+            Uuid,
+            ForeignKey(
+                "marketplace_orders.id",
+                ondelete="SET NULL",
+                name="fk_stock_movements_marketplace_order_id_marketplace_orders",
+            ),
+            nullable=True,
+            index=True,
+        ),
+    )
+    """Set on `marketplace_sale` and its cancel/return (R24)."""
     created_at: datetime = Field(default_factory=utcnow, sa_type=_tz())  # pyright: ignore[reportArgumentType]

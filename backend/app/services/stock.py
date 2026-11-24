@@ -46,6 +46,7 @@ async def apply(
     *,
     user_id: uuid.UUID | None = None,
     order_id: uuid.UUID | None = None,
+    marketplace_order_id: uuid.UUID | None = None,
     note: str = "",
 ) -> list[StockMovement]:
     variants = await lock_variants(session, [c.variant_id for c in changes])
@@ -79,6 +80,7 @@ async def apply(
             note=note,
             user_id=user_id,
             order_id=order_id,
+            marketplace_order_id=marketplace_order_id,
         )
         session.add(m)
         movements.append(m)

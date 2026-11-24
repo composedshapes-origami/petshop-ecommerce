@@ -22,10 +22,12 @@ from app.core.db import SessionDep
 from app.core.excel import MAX_ROWS, Col, build_xlsx, check_size, xlsx_response
 from app.core.permissions import require_permission, require_superadmin
 from app.models.auth import User
+from app.models.marketplace import PLATFORM_LABELS
 from app.schemas.common import PageParams
+from app.schemas.marketplace import PlatformPrice, PricingParams, VariantPricing
 from app.schemas.orders import PaymentRead
 from app.services import activity as activity_service
-from app.services import catalog
+from app.services import catalog, marketplace_pricing
 from app.services import customers as customer_service
 from app.services import orders as order_service
 from app.services import payments as payment_service
@@ -335,3 +337,65 @@ async def activity(
     ]
     _log(audit, "activity", len(rows), q.model_dump(mode="json"))
     return xlsx_response("log-aktivitas", build_xlsx("Aktivitas", cols, rows))
+
+
+# ---------------------------------------------------------------- A18 marketplace pricing (R23)
+
+_PRICING_ERRORS = {
+    "NO_COST_PRICE": "Harga modal (HPP) belum diisi",
+    "NO_FEE_SET": "Belum ada tarif untuk tanggal ini",
+    "RATE_TOO_HIGH": "Total potongan 100% atau lebih",
+}
+
+
+@_route("/marketplace/pricing/export.xlsx", "marketplace_pricing", "Marketplace prices (.xlsx)")
+async def marketplace_pricing_export(
+    session: SessionDep,
+    _user: Annotated[User, Depends(require_permission("marketplace", "export"))],
+    audit: AuditDep,
+    q: Annotated[PricingParams, Query()],
+) -> Response:
+    """One row per variant and platform, so the client can filter and sum per platform."""
+    _, total = await marketplace_pricing.list_pricing(
+        session, q.model_copy(update={"page_size": 1})
+    )
+    check_size(total * (1 if q.platform else len(PLATFORM_LABELS)))
+    items, _ = await marketplace_pricing.list_pricing(session, q, limit=MAX_ROWS)
+    rows: list[tuple[VariantPricing, PlatformPrice]] = [(v, p) for v in items for p in v.platforms]
+    check_size(len(rows))
+    cols = [
+        Col("Produk", lambda r: r[0].product_name, width=32),
+        Col("Varian", lambda r: r[0].variant_name, width=18),
+        Col("SKU", lambda r: r[0].sku, width=18),
+        Col("Kategori", lambda r: r[0].category_name, width=18),
+        Col("Platform", lambda r: PLATFORM_LABELS[r[1].platform], width=14),
+        Col("Tarif dipakai", lambda r: r[1].fee_set.name if r[1].fee_set else None, width=28),
+        Col(
+            "Program",
+            lambda r: r[1].fee_set.seller_program if r[1].fee_set else None,
+            width=24,
+        ),
+        Col(
+            "Tarif berlaku",
+            lambda r: r[1].fee_set.effective_from if r[1].fee_set else None,
+            "date",
+            width=12,
+        ),
+        Col("Harga toko", lambda r: r[0].shop_price, "money", width=14),
+        Col("HPP", lambda r: r[0].hpp, "money", width=14),
+        Col("Target penghasilan", lambda r: r[0].target_payout, "money", width=16),
+        Col("Harga rekomendasi", lambda r: r[1].recommended_price, "money", width=16),
+        Col("Estimasi penghasilan", lambda r: r[1].estimated_payout, "money", width=18),
+        Col("Penghasilan akhir", lambda r: r[1].final_payout, "money", width=16),
+        Col("Laba", lambda r: r[1].profit, "money", width=14),
+        Col(
+            "Margin %",
+            lambda r: None if r[1].margin_bp is None else f"{r[1].margin_bp / 100:.2f}",
+            width=10,
+        ),
+        Col("Harga tayang", lambda r: r[1].listed_price, "money", width=14),
+        Col("Di bawah rekomendasi", lambda r: r[1].below_recommendation, "bool", width=12),
+        Col("Catatan", lambda r: _PRICING_ERRORS.get(r[1].error or ""), width=28),
+    ]
+    _log(audit, "marketplace_pricing", len(rows), q.model_dump(mode="json"))
+    return xlsx_response("harga-marketplace", build_xlsx("Harga marketplace", cols, rows))

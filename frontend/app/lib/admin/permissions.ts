@@ -1,7 +1,7 @@
 import { useMe } from "~/api/queries/auth";
 
 export type Action = "list" | "view" | "create" | "update" | "delete" | "export";
-export type SuperSection = "users" | "roles" | "activity";
+export type SuperSection = "users" | "roles" | "activity" | "settings";
 
 /**
  * What the current staff member may do, from /auth/me (D26). This only shows or

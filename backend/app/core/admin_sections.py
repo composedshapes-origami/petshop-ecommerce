@@ -20,6 +20,7 @@ RBAC_SECTIONS: Final[dict[str, str]] = {
     "content": "Konten",
     "menus": "Menu",
     "branding": "Tampilan Toko",
+    "marketplace": "Marketplace",
 }
 
 # Hard-coded SUPERADMIN checks, never RBAC grants (D25, D26, D27).
@@ -27,6 +28,7 @@ SUPERADMIN_SECTIONS: Final[dict[str, str]] = {
     "users": "Staf",
     "roles": "Peran & Izin",
     "activity": "Log Aktivitas",
+    "settings": "Retensi Data",
 }
 
 ALL_SECTIONS: Final[dict[str, str]] = {**RBAC_SECTIONS, **SUPERADMIN_SECTIONS}

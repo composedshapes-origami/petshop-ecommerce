@@ -236,6 +236,9 @@ async def dashboard(session: AsyncSession, now: dt.datetime | None = None) -> Da
         )
     )
     today_point = last30.points[-1]
+    from app.services.marketplace import reorder_reminders  # import cycle: marketplace uses WIB
+
+    reorder_due, reminders = await reorder_reminders(session)
     return Dashboard(
         today_revenue=today_point.revenue,
         today_orders=today_point.orders,
@@ -245,6 +248,8 @@ async def dashboard(session: AsyncSession, now: dt.datetime | None = None) -> Da
         pending_payment=pending,
         low_stock_variants=low,
         last_30_days=last30.points,
+        reorder_due=reorder_due,
+        reorder_reminders=reminders,
     )
 
 
