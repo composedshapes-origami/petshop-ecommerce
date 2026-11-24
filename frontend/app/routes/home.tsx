@@ -33,7 +33,7 @@ export async function loader() {
 }
 
 const primary =
-  "inline-flex min-h-12 items-center rounded-full bg-navy-900 px-7 font-semibold text-white transition-transform hover:bg-navy-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy-900";
+  "inline-flex min-h-12 items-center rounded-full bg-sun-400 px-7 font-semibold text-navy-900 transition-transform hover:bg-sun-500 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy-900";
 
 export default function Home({ loaderData }: Route.ComponentProps) {
   const featured = useQuery(productsQuery(FEATURED)).data?.items ?? [];
