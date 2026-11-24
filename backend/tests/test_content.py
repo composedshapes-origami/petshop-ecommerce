@@ -216,6 +216,10 @@ async def test_blog_sanitised_scheduled_and_public(
     public = (await client.get("/api/v1/content/blog")).json()
     assert [p["title"] for p in public["items"]] == ["Cara Memilih Camilan Anjing"]
     assert (await client.get(f"/api/v1/content/blog/{post['slug']}")).status_code == 200
+    assert post["author_email"]  # staff see who wrote it...
+    assert public["items"][0]["author_email"] is None  # ...the public never does
+    one = (await client.get(f"/api/v1/content/blog/{post['slug']}")).json()
+    assert one["author_email"] is None
     assert (await client.get("/api/v1/content/blog/nanti")).status_code == 404
     assert (await client.get("/api/v1/content/blog?tag=anjing")).json()["total"] == 1
     assert (await client.get("/api/v1/content/blog?tag=kucing")).json()["total"] == 0

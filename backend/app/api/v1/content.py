@@ -32,6 +32,12 @@ StorageDep = Annotated[ObjectStorage, Depends(get_storage)]
 CACHE = "public, max-age=0, s-maxage=60, stale-while-revalidate=300"
 
 
+async def _public_post(session: SessionDep, storage: ObjectStorage, post: BlogPost) -> BlogPostRead:
+    """A post as the public sees it: never the staff author's email (D29)."""
+    read = await content_service.post_read(session, storage, post)
+    return read.model_copy(update={"author_email": None})
+
+
 @router.get(
     "/banners",
     response_model=list[BannerRead],
@@ -69,7 +75,7 @@ async def list_posts(
         session, q, tag=tag, category=category, live_only=True
     )
     return PageOf(
-        items=[await content_service.post_read(session, storage, p) for p in rows],
+        items=[await _public_post(session, storage, p) for p in rows],
         total=total,
         page=q.page,
         page_size=q.page_size,
@@ -115,7 +121,7 @@ async def get_post(
     if post is None:
         raise AppError("NOT_FOUND", "Artikel tidak ditemukan.", 404)
     response.headers["Cache-Control"] = CACHE
-    return await content_service.post_read(session, storage, post)
+    return await _public_post(session, storage, post)
 
 
 @router.get(
