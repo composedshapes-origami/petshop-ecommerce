@@ -1,4 +1,4 @@
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { useLocation, useRouteLoaderData } from "react-router";
 
 import { t } from "~/i18n/id";
@@ -36,7 +36,9 @@ export function StorefrontAnalytics() {
     () => null,
   );
 
-  useEffect(() => {
+  // A layout effect runs before every page's passive effects (children's included), so
+  // gtag is ready when the payment page checks for `purchase` on its first render.
+  useLayoutEffect(() => {
     configureAnalytics(gaId);
   }, [gaId]);
 
