@@ -6,6 +6,11 @@
 		reverse_proxy backend:8000
 	}
 
+	# Uploaded images on the `media` volume, served by the backend (D43).
+	handle /media/* {
+		reverse_proxy backend:8000
+	}
+
 	handle {
 		reverse_proxy frontend:3000
 	}

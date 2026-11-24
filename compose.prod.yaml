@@ -1,7 +1,8 @@
 # Production overlay (D14):
 #   docker compose -f compose.yaml -f compose.prod.yaml up -d --build
 # Adds Caddy (HTTPS), a migrate step and nightly backups; drops dev ports, bind mounts,
-# Mailpit and the dev S3 (SeaweedFS).
+# Mailpit and the dev S3 (SeaweedFS). Images live on the `media` volume and Caddy serves
+# them from /media on the same domain, like the Render Disk in render.yaml (D43).
 
 # One production environment for everything built from ./backend (migrate, backend,
 # worker), so they can't drift: the settings refuse to start in production without
@@ -17,6 +18,10 @@ x-backend-prod-env: &backend-prod-env
   PROXY_SECRET: ${PROXY_SECRET:?set PROXY_SECRET in .env}
   SMTP_HOST: ${SMTP_HOST:?set SMTP_HOST in .env}
   SMTP_PORT: ${SMTP_PORT:-587}
+  # Images on the `media` volume, served at https://DOMAIN/media (D43, as render.yaml).
+  STORAGE_BACKEND: local
+  MEDIA_DIR: /var/data/media
+  MEDIA_PUBLIC_URL: https://${DOMAIN}/media
 
 services:
   db:
@@ -41,7 +46,7 @@ services:
       db: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
     ports: !reset []
-    volumes: !reset []
+    volumes: !override [media:/var/data/media]
     restart: unless-stopped
 
   worker:
@@ -60,8 +65,9 @@ services:
       GA_MEASUREMENT_ID: ${GA_MEASUREMENT_ID:-}  # the shop's G-… ID; empty = no GA4 (D42)
       PROXY_SECRET: ${PROXY_SECRET:?set PROXY_SECRET in .env}
       TRUST_PROXY: "1"  # Caddy (D39)
-      # CSP img-src: product images come from S3 (D18). Only the URL's origin is used.
-      IMAGE_ORIGINS: ${S3_PUBLIC_URL:?set S3_PUBLIC_URL in .env} ${IMAGE_ORIGINS:-}
+      # CSP img-src: images are on this domain under /media ('self', D43).
+      # Extra origins only, space-separated.
+      IMAGE_ORIGINS: ${IMAGE_ORIGINS:-}
     ports: !reset []
     volumes: !reset []
     depends_on: !override
@@ -78,7 +84,7 @@ services:
     profiles: ["dev-only"]  # prod sends through the real provider's SMTP (D11)
 
   s3:
-    profiles: ["dev-only"]  # prod uses external S3-compatible storage (D18)
+    profiles: ["dev-only"]  # prod keeps images on the `media` volume (D43)
 
   proxy:
     image: caddy:2
@@ -98,10 +104,11 @@ services:
     env_file: [.env]
     environment:
       PGHOST: db
-    volumes: [backup-data:/backups]
+    volumes: [backup-data:/backups, media:/media:ro]
     depends_on: [db]
     restart: unless-stopped
 
 volumes:
   caddy-data:
   backup-data:
+  media:  # uploaded images (D43), = the Render Disk

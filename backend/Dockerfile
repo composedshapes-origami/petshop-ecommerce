@@ -18,7 +18,9 @@ RUN uv sync --frozen --no-install-project --no-dev
 
 COPY . .
 
-RUN useradd --system --uid 10001 app && chown -R app /app
+# /var/data/media: image files with STORAGE_BACKEND=local (D43). A fresh named
+# volume mounted there (compose.prod) copies this owner.
+RUN useradd --system --uid 10001 app && mkdir -p /var/data/media && chown -R app /app /var/data/media
 USER app
 
 EXPOSE 8000
@@ -32,5 +34,8 @@ RUN uv sync --frozen --no-install-project
 USER app
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
 
-# Production. Keep this stage last: Render builds the last stage and has no target option.
+# Production on Render. Keep this stage last: Render builds the last stage and has no
+# target option. It starts as root only so render-start.sh can hand the Render Disk
+# (mounted root-owned) to `app`; everything then runs as `app` (D43).
 FROM base AS prod
+USER root

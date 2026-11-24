@@ -14,7 +14,7 @@
 | SUPERADMIN email (open question 10)                                            | Client                                                                        | Production start (D22)                                                                                                                                                                                                                 |
 | Open questions 1–8 in `requirements.md` §12                                    | Client                                                                        | Product import, design; Q1 origin answered (Cakung, Jakarta Timur), warehouse count still open                                                                                                                                         |
 | Midtrans and KiriminAja sandbox accounts (in the client's name)                | Client                                                                        | M4                                                                                                                                                                                                                                     |
-| Render demo: an S3 bucket (`S3_*`) (D34)                                       | Iwan                                                                          | Image uploads on Render. The site is live at https://petshop-frontend-ei1r.onrender.com (backend https://petshop-backend-0qpm.onrender.com), and admin login by emailed code works. The free database expires 30 days after 2026-11-05 |
+| Render demo: set `STORAGE_BACKEND=local` on `petshop-backend` after PR #10 deploys (Starter, disk, `MEDIA_*` and `IMAGE_ORIGINS` done 2026-11-24, D43) | Iwan | Image uploads on Render. The site is live at https://petshop-frontend-ei1r.onrender.com (backend https://petshop-backend-0qpm.onrender.com), and admin login by emailed code works. The free database expires 30 days after 2026-11-05 |
 | Laptop disk is full (4 GB free of 461 GB), which made SeaweedFS refuse uploads | Iwan: free disk space, then recreate `s3` (compose now reserves only 256 MiB) | Real uploads in Docker dev. `STORAGE_BACKEND=local` works meanwhile                                                                                                                                                                    |
 
 ## Milestones (12-week plan from the proposal)
@@ -114,6 +114,16 @@ Only the items that are started, done or at risk go here. Everything else is "No
 - **Product data.** If the client has no clean spreadsheet, entering the content will eat the timeline. Product entry isn't in the quote.
 
 ## Session log
+- **2026-11-24 (images on a Render Disk, D43), branch `feat/render-disk-media` off `main` 52c4b5a, PR #10:**
+  - **Done:**
+    - `STORAGE_BACKEND=local` is allowed in production with an absolute `MEDIA_DIR` and https `MEDIA_PUBLIC_URL`.
+    - `/media` is served with immutable caching, and the app refuses to start if `MEDIA_DIR` isn't writable.
+    - `render.yaml`: backend on Starter with the `petshop-media` 1 GB disk, S3 variables replaced by the media settings, plus `IMAGE_ORIGINS` on the frontend.
+    - `render-start.sh` hands the disk to `app`, then drops root.
+    - `compose.prod.yaml` matches: `media` volume, Caddy `/media/*` to the backend, and the backup tars the volume.
+    - Tests: `tests/test_media_disk.py`. The backend suite passes (315), and ruff and pyright are clean.
+  - **Not done:** no Docker access here, so the image, compose and Caddy weren't run. On Render the `chown`/`setpriv` start is untested until the first deploy with the disk.
+  - **Render:** Iwan moved the backend to Starter, added the 1 GB `petshop-media` disk and set `MEDIA_DIR`, `MEDIA_PUBLIC_URL` and `IMAGE_ORIGINS` before merge ($7.25/month).
 
 - **2026-11-24 (info pages, P11–P14), branch `feat/info-pages`:**
   - **Built:** `/faq` (Radix accordion, grouped, FAQPage JSON-LD), `/tentang-kami` and `/kebijakan-pengiriman` (one route that shows the admin page with that slug; a short note while it's unwritten), `/kontak` (form, WhatsApp button, details, map). Backend: `POST /content/contact` (stored in `contact_messages`, migration 0020, emailed to the store with Reply-To; 3/h per sender, 5/h per IP, honeypot; message kept if the email fails), public `address` (district, city, province only) in store settings. CSP `frame-src` allows `https://www.google.com/maps/` only.
