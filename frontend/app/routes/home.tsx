@@ -2,8 +2,9 @@ import { dehydrate, HydrationBoundary, QueryClient, useQuery } from "@tanstack/r
 import { Link } from "react-router";
 
 import type { Route } from "./+types/home";
-import { bannersQuery, latestPostsQuery } from "~/api/queries/content";
+import { bannersQuery, homeContentQuery, latestPostsQuery } from "~/api/queries/content";
 import { productsQuery } from "~/api/queries/catalog";
+import { HeroPhoto } from "~/components/home/HeroPhoto";
 import { ProductCard } from "~/components/product/ProductCard";
 import { t } from "~/i18n/id";
 import { storeNameFrom } from "~/lib/meta";
@@ -28,6 +29,7 @@ export async function loader() {
     queryClient.prefetchQuery(productsQuery(FEATURED)),
     queryClient.prefetchQuery(bannersQuery()),
     queryClient.prefetchQuery(latestPostsQuery(3)),
+    queryClient.prefetchQuery(homeContentQuery()),
   ]);
   return { dehydratedState: dehydrate(queryClient) };
 }
@@ -39,6 +41,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
   const featured = useQuery(productsQuery(FEATURED)).data?.items ?? [];
   const promo = (useQuery(bannersQuery()).data ?? []).find((b) => b.placement === "promo");
   const posts = useQuery(latestPostsQuery(3)).data?.items ?? [];
+  const home = useQuery(homeContentQuery()).data;
 
   return (
     <HydrationBoundary state={loaderData.dehydratedState}>
@@ -52,6 +55,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
               {t.home.cta}
             </Link>
           </div>
+          <HeroPhoto image={home?.hero_image ?? null} alt={home?.hero_alt ?? ""} />
           <ul className="mt-12 grid w-full max-w-3xl gap-3 sm:grid-cols-2">
             {(
               [

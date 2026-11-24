@@ -476,6 +476,7 @@ export function validateSettings(d: StoreSettingsData): FieldErrors {
       pattern: /^[A-Za-z0-9_-]+$/,
       patternMessage: r.searchConsole,
     }),
+    home_hero_alt: textError(d.home_hero_alt, f.homeHeroAlt, { max: 200 }),
   };
   for (const key of SOCIAL_KEYS)
     errors[`social.${key}`] = urlError(d.social?.[key], ta.social[key]);
@@ -499,6 +500,8 @@ export const settingsApi: ApiFieldMap = {
     ga4_measurement_id: f.ga4,
     meta_pixel_id: f.metaPixel,
     google_site_verification: f.searchConsole,
+    home_hero_image: ta.homeHero.label,
+    home_hero_alt: f.homeHeroAlt,
     ...Object.fromEntries(SOCIAL_KEYS.map((key) => [`social.${key}`, ta.social[key]])),
   },
 };

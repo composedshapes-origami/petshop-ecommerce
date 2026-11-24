@@ -8,6 +8,7 @@ export type BlogQuery = ContentListPostsParams;
 export const contentKeys = {
   all: ["content"] as const,
   banners: () => [...contentKeys.all, "banners"] as const,
+  home: () => [...contentKeys.all, "home"] as const,
   faqs: () => [...contentKeys.all, "faqs"] as const,
   page: (slug: string) => [...contentKeys.all, "page", slug] as const,
   settings: () => [...contentKeys.all, "settings"] as const,
@@ -22,6 +23,10 @@ export const bannersQuery = () =>
     queryKey: contentKeys.banners(),
     queryFn: () => api.content.contentListBanners(),
   });
+
+/** Beranda content from A11: the hero photo and its alt text. */
+export const homeContentQuery = () =>
+  queryOptions({ queryKey: contentKeys.home(), queryFn: () => api.content.contentGetHome() });
 
 export const latestPostsQuery = (n = 3) =>
   queryOptions({
