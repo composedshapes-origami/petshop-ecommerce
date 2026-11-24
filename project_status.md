@@ -117,6 +117,7 @@ Only the items that are started, done or at risk go here. Everything else is "No
 - **Product data.** If the client has no clean spreadsheet, entering the content will eat the timeline. Product entry isn't in the quote.
 
 ## Session log
+- **2026-11-24 (shipping and returns policy, P14), branch `docs/shipping-returns-policy`:** wrote the page content in `docs/content/kebijakan-pengiriman.html` (shipping options and pricing, processing, tracking, payment methods and windows, returns, refunds). It is **not published**: the returns terms and the 15.00 WIB cut-off are proposals the client must confirm (open question 8). The shipping and payment facts come from how the shop works. Checked by sanitising it with the backend's own rules (unchanged) and rendering it on `/kebijakan-pengiriman` locally. To publish: paste into Admin > Konten > Halaman with the slug `kebijakan-pengiriman`.
 
 - **2026-11-19 (marketplace R23–R25, M8), branch `feat/marketplace`, PR #7 (merged with `main` 2026-11-24; migrations renumbered 0022–0024 on top of 0021):**
   - **R25 / A20** (`9f9de43`): `products.warranty_months`, `data_retention` (N = 10 by default), `/admin/settings/retention` (SUPERADMIN only, new hard-coded section `settings`), both-way guard, AuditDep log, `services/retention.purge()` from the worker (1st, 03:30 WIB) and `POST /api/v1/jobs/data-retention`. Migration 0022.
