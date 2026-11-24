@@ -61,3 +61,33 @@ class Dashboard(BaseModel):
     pending_payment: int
     low_stock_variants: int
     last_30_days: list[SalesPoint]
+
+
+class AttributionRow(BaseModel):
+    """Paid orders from one source / medium / campaign (A21, R26)."""
+
+    source: str
+    """`utm_source`, else the click ID's network (gclid → google), else `(direct)`."""
+    medium: str
+    """`utm_medium`, else `cpc` / `paid_social` from the click ID, else `(none)`."""
+    campaign: str | None
+    orders: int
+    revenue: int
+    """Order totals incl. shipping. Refunded orders are left out."""
+    average_order_value: int
+    share: float
+    """This row's part of the range's revenue, 0-1."""
+
+
+class AttributionTotals(BaseModel):
+    orders: int
+    revenue: int
+    attributed_orders: int
+    """Orders that came with UTM tags or a click ID (not direct)."""
+
+
+class AttributionReport(BaseModel):
+    date_from: dt.date
+    date_to: dt.date
+    rows: list[AttributionRow]
+    totals: AttributionTotals

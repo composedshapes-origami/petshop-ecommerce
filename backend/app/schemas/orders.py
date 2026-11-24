@@ -7,6 +7,7 @@ from typing import Annotated, Any, Literal
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from app.models.orders import OrderStatus
+from app.schemas.attribution import AttributionRead
 
 Note = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
 AdminOrderStatus = Literal["processing", "delivered", "completed"]
@@ -132,6 +133,8 @@ class OrderRead(BaseModel):
     history: list[StatusHistoryRead]
     payments: list[PaymentRead]
     allowed_actions: list[str]
+    attribution: AttributionRead | None = None
+    """Where the customer first came from (R26); None for direct or older orders."""
     """What staff can do next: processing, ship, delivered, completed, cancel, refund."""
 
 

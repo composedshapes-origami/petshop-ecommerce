@@ -1,8 +1,10 @@
 """Sales reports from the continuous aggregates only (A8, A9, A12, D5).
 
 Never GROUP BY over orders here: `sales_daily` and `sales_by_variant_daily`
-(migration 0008) are the source. Inputs are WIB dates, turned into UTC
-instants for the bucket comparison.
+(migration 0008) are the source. The one exception is the ads attribution
+report (A21, D42): attribution is a per-order label the aggregates don't carry,
+so it groups paid `orders` by `paid_at` (indexed), capped at 2 years like the rest.
+Inputs are WIB dates, turned into UTC instants for the bucket comparison.
 """
 
 import datetime as dt
@@ -10,13 +12,17 @@ from typing import Any
 
 import sqlalchemy as sa
 from sqlalchemy import func
+from sqlmodel import col
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.db import fetch_rows, fetch_scalar
 from app.core.errors import AppError
 from app.models.catalog import Product, ProductVariant
-from app.models.orders import Order
+from app.models.orders import PAID_STATUSES, Order
 from app.schemas.reports import (
+    AttributionReport,
+    AttributionRow,
+    AttributionTotals,
     BestBy,
     BestLevel,
     BestSeller,
@@ -26,6 +32,7 @@ from app.schemas.reports import (
     SalesPoint,
     SalesReport,
 )
+from app.services import attribution
 
 WIB = dt.timezone(dt.timedelta(hours=7), "WIB")
 MAX_DAYS = 731
@@ -229,4 +236,63 @@ async def dashboard(session: AsyncSession, now: dt.datetime | None = None) -> Da
         pending_payment=pending,
         low_stock_variants=low,
         last_30_days=last30.points,
+    )
+
+
+ATTRIBUTION_ROWS = 200
+
+
+async def attribution_report(
+    session: AsyncSession, date_from: dt.date, date_to: dt.date
+) -> AttributionReport:
+    """Paid orders and revenue by first-touch source / medium / campaign (A21, R26, D42)."""
+    start, end = wib_range(date_from, date_to)
+    source = attribution.source_expr().label("source")
+    medium = attribution.medium_expr().label("medium")
+    campaign: sa.Label[str | None] = col(Order.utm_campaign).label("campaign")  # pyright: ignore[reportUnknownMemberType]
+    stmt = (
+        sa.select(
+            source,
+            medium,
+            campaign,
+            func.count().label("orders"),
+            func.coalesce(func.sum(col(Order.total)), 0).label("revenue"),
+        )
+        .where(
+            col(Order.status).in_(PAID_STATUSES),
+            col(Order.paid_at) >= start,
+            col(Order.paid_at) < end,
+        )
+        .group_by(source, medium, campaign)
+    )
+    rows = [r._mapping for r in await fetch_rows(session, stmt)]  # pyright: ignore[reportPrivateUsage]
+    total_orders = sum(int(m["orders"]) for m in rows)
+    total_revenue = sum(int(m["revenue"]) for m in rows)
+    direct = sum(
+        int(m["orders"])
+        for m in rows
+        if m["source"] == attribution.DIRECT and m["campaign"] is None
+    )
+    out = sorted(
+        (
+            AttributionRow(
+                source=m["source"],
+                medium=m["medium"],
+                campaign=m["campaign"],
+                orders=int(m["orders"]),
+                revenue=int(m["revenue"]),
+                average_order_value=int(m["revenue"]) // int(m["orders"]),
+                share=int(m["revenue"]) / total_revenue if total_revenue else 0.0,
+            )
+            for m in rows
+        ),
+        key=lambda r: (-r.revenue, -r.orders, r.source, r.medium, r.campaign or ""),
+    )
+    return AttributionReport(
+        date_from=date_from,
+        date_to=date_to,
+        rows=out[:ATTRIBUTION_ROWS],
+        totals=AttributionTotals(
+            orders=total_orders, revenue=total_revenue, attributed_orders=total_orders - direct
+        ),
     )

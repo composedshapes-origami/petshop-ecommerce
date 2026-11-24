@@ -89,6 +89,7 @@ class Order(IdMixin, TimestampMixin, table=True):
         Index("ix_orders_user_id_created_at", "user_id", "created_at"),
         Index("ix_orders_created_at", "created_at"),
         Index("ix_orders_payment_method", "payment_method"),
+        Index("ix_orders_paid_at", "paid_at"),
         CheckConstraint(
             "status IN ('pending_payment', 'paid', 'processing', 'shipped', 'delivered', "
             "'completed', 'cancelled', 'expired', 'refunded')",
@@ -142,6 +143,19 @@ class Order(IdMixin, TimestampMixin, table=True):
     completed_at: datetime | None = Field(default=None, sa_type=_tz())  # pyright: ignore[reportArgumentType]
     cancelled_at: datetime | None = Field(default=None, sa_type=_tz())  # pyright: ignore[reportArgumentType]
     refunded_at: datetime | None = Field(default=None, sa_type=_tz())  # pyright: ignore[reportArgumentType]
+    # First-party ad attribution (R26, D42): the first UTM / click-ID landing of the last
+    # 30 days, sent by the browser at checkout. For the owner's ads report only.
+    utm_source: str | None = Field(default=None, max_length=100)
+    utm_medium: str | None = Field(default=None, max_length=100)
+    utm_campaign: str | None = Field(default=None, max_length=100)
+    utm_term: str | None = Field(default=None, max_length=100)
+    utm_content: str | None = Field(default=None, max_length=100)
+    gclid: str | None = Field(default=None, max_length=255)
+    fbclid: str | None = Field(default=None, max_length=255)
+    ttclid: str | None = Field(default=None, max_length=255)
+    landing_path: str | None = Field(default=None, max_length=200)
+    attributed_at: datetime | None = Field(default=None, sa_type=_tz())  # pyright: ignore[reportArgumentType]
+    """When the browser first landed with these tags."""
 
 
 class OrderItem(IdMixin, table=True):
