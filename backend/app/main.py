@@ -43,6 +43,7 @@ from app.core.limits import BodyLimitMiddleware, RateLimitMiddleware
 from app.core.openapi import operation_id
 from app.core.origin import OriginCheckMiddleware
 from app.core.proxy import ProxyMiddleware
+from app.integrations.storage import MediaFiles, media_root
 
 API_PREFIX = "/api/v1"
 
@@ -95,13 +96,8 @@ def create_app() -> FastAPI:
     app.add_middleware(ProxyMiddleware, settings=settings)
     install_error_handlers(app)
     if settings.storage_backend == "local":
-        # Dev-only image hosting (D18). WebP files written by LocalStorage.
-        from pathlib import Path
-
-        from fastapi.staticfiles import StaticFiles
-
-        Path(settings.media_dir).mkdir(parents=True, exist_ok=True)
-        app.mount("/media", StaticFiles(directory=settings.media_dir), name="media")
+        # Image hosting from disk (D18, D43). WebP files written by LocalStorage.
+        app.mount("/media", MediaFiles(directory=media_root(settings.media_dir)), name="media")
     app.include_router(system.router, prefix=API_PREFIX)
     app.include_router(auth.router, prefix=API_PREFIX)
     app.include_router(brand.router, prefix=API_PREFIX)

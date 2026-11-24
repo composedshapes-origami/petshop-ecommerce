@@ -1,10 +1,12 @@
 # Render Blueprint (D34): https://render.com/docs/blueprint-spec
-# Free plan, for demos only: the database expires after 30 days, services sleep after
-# 15 idle minutes, and there's no background worker. See README "Deploy on Render".
+# The backend is on Starter ($7/month) with a 1 GB Render Disk ($0.25/GB/month) for
+# uploaded images (D43); free services can't have a disk. Everything else is free, for
+# demos only: the database expires after 30 days, the frontend sleeps after 15 idle
+# minutes, and there's no background worker. See README "Deploy on Render".
 #
 # After the first sync, set these to the real onrender.com URLs and redeploy:
-#   petshop-backend:  APP_URL, CORS_ORIGINS
-#   petshop-frontend: API_INTERNAL_URL
+#   petshop-backend:  APP_URL, CORS_ORIGINS, MEDIA_PUBLIC_URL
+#   petshop-frontend: API_INTERNAL_URL, IMAGE_ORIGINS
 
 databases:
   - name: petshop-db
@@ -18,13 +20,19 @@ services:
   - type: web
     name: petshop-backend
     runtime: docker
-    plan: free
+    plan: starter # a disk needs a paid instance (D43)
     region: singapore
     branch: main
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
     dockerCommand: sh render-start.sh
     healthCheckPath: /api/v1/health
+    # Uploaded images (D43). Only files under mountPath survive a deploy or restart.
+    # Can grow later, never shrink. Daily snapshots, kept 7 days.
+    disk:
+      name: petshop-media
+      mountPath: /var/data/media
+      sizeGB: 1
     envVars:
       - key: APP_ENV
         value: production
@@ -57,15 +65,12 @@ services:
         sync: false
       - key: MAIL_FROM # Petshop <no-reply@your-verified-domain>
         sync: false
-      - key: S3_ENDPOINT
-        sync: false
-      - key: S3_BUCKET
-        sync: false
-      - key: S3_ACCESS_KEY
-        sync: false
-      - key: S3_SECRET_KEY
-        sync: false
-      - key: S3_PUBLIC_URL
+      # Images on the Render Disk, served by the backend at /media (D43).
+      - key: STORAGE_BACKEND
+        value: local
+      - key: MEDIA_DIR # = disk.mountPath
+        value: /var/data/media
+      - key: MEDIA_PUBLIC_URL # https://<backend>.onrender.com/media
         sync: false
       # Shipping (D10). KiriminAja also sends it back on webhooks.
       - key: KIRIMINAJA_API_KEY
@@ -120,3 +125,6 @@ services:
       # D30: report-only first. Set to "false" once the logs show no CSP reports.
       - key: CSP_REPORT_ONLY
         value: "true"
+      # CSP img-src: images come from the backend's /media (D43). Origin only.
+      - key: IMAGE_ORIGINS # https://<backend>.onrender.com
+        sync: false

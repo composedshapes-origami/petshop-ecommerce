@@ -1,11 +1,15 @@
 """Object storage behind one small interface (D18). Services depend on ObjectStorage."""
 
 import logging
+import os
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Protocol
 
 import anyio
+from starlette.responses import Response
+from starlette.staticfiles import StaticFiles
+from starlette.types import Scope
 
 from app.core.config import Settings, get_settings
 from app.core.errors import AppError
@@ -84,9 +88,10 @@ class S3Storage:
 
 
 class LocalStorage:
-    """Development only: files on disk, served by the backend at /media (D18).
+    """Files on disk, served by the backend at /media (D18, D43).
 
-    Production refuses STORAGE_BACKEND=local (config.py)."""
+    Dev writes to ./var/media. Production needs a persistent disk mounted at
+    MEDIA_DIR (Render Disk), or every restart loses the images."""
 
     def __init__(self, root: str, public_base: str) -> None:
         self.root = Path(root).resolve()
@@ -143,7 +148,35 @@ def get_storage() -> ObjectStorage:
     if _storage is None:
         settings = get_settings()
         if settings.storage_backend == "local":
-            _storage = LocalStorage(settings.media_dir, settings.s3_public_url)
+            _storage = LocalStorage(
+                settings.media_dir, settings.media_public_url or settings.s3_public_url
+            )
         else:
             _storage = S3Storage(settings)
     return _storage
+
+
+def media_root(media_dir: str) -> str:
+    """Create MEDIA_DIR and fail at startup, not on the first upload, if it can't be written."""
+    root = Path(media_dir)
+    try:
+        root.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        raise RuntimeError(f"MEDIA_DIR {media_dir!r} can't be created: {exc}") from exc
+    if not os.access(root, os.W_OK | os.X_OK):
+        raise RuntimeError(
+            f"MEDIA_DIR {media_dir!r} isn't writable by this user. On Render the start "
+            "script hands the disk to the app user (render-start.sh)."
+        )
+    return str(root)
+
+
+class MediaFiles(StaticFiles):
+    """/media from disk. Every upload gets new keys, so a file never changes (D18)."""
+
+    async def get_response(self, path: str, scope: Scope) -> Response:
+        response = await super().get_response(path, scope)
+        if response.status_code == 200:
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+            response.headers["Content-Disposition"] = "inline"  # D30, like S3Storage
+        return response
