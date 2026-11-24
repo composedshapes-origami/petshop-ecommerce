@@ -25,7 +25,7 @@ export function SiteHeader({ storeName, logo }: { storeName: string; logo: Media
   const saved = useGuestWishlist((s) => s.ids.length);
   const loggedIn = useSession((s) => s.status === "authenticated");
   return (
-    <header className="sticky top-0 z-40 border-b border-navy-900/10 bg-white/95 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-navy-900/10 bg-white/80 backdrop-blur-xl">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4">
         <Link to="/" className="shrink-0 font-display text-2xl font-bold text-navy-900">
           <BrandLogo
@@ -36,14 +36,14 @@ export function SiteHeader({ storeName, logo }: { storeName: string; logo: Media
           />
         </Link>
         <nav aria-label="Utama" className="hidden flex-1 md:block">
-          <ul className="flex gap-6">
+          <ul className="flex gap-7">
             {NAV.map((item) => (
               <li key={item.to}>
                 <NavLink
                   to={item.to}
                   end
                   className={({ isActive }) =>
-                    `font-medium ${isActive ? "text-navy-900" : "text-navy-700 hover:text-navy-900"}`
+                    `text-sm ${isActive ? "font-semibold text-navy-900" : "text-muted hover:text-navy-900"}`
                   }
                 >
                   {item.label}

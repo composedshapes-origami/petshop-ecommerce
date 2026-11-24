@@ -39,15 +39,52 @@
   h2,
   h3 {
     font-family: var(--font-display);
-    font-weight: 700;
-    letter-spacing: -0.01em;
+    font-weight: 600;
+    letter-spacing: -0.02em;
   }
 }
 
-/* Inner-page hero: aqua gradient with a wave bottom edge (V4). */
+/* Inner-page hero (V4): a flat, quiet ground. Whitespace and type carry it, not a gradient. */
 @utility hero-wave {
-  background: linear-gradient(120deg, var(--color-aqua-100), var(--color-aqua-300));
-  clip-path: ellipse(140% 100% at 40% 0%);
+  background: var(--color-card);
+}
+
+/* Alternating section bands: white, then the soft card tint. No dividers, no shadows. */
+@utility band {
+  background: var(--color-card);
+}
+
+/* One big-type scale for headlines (display), tight like a product page. */
+@utility text-display {
+  font-size: clamp(2.5rem, 7vw, 5rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+@utility text-headline {
+  font-size: clamp(1.75rem, 4vw, 2.75rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+/* Motion: a linked card lifts 2px and its photo zooms inside the frame; both rest under reduced motion. */
+@utility lift {
+  transition: transform 200ms ease;
+  &:hover {
+    transform: translateY(-2px);
+  }
+  & img {
+    transition: transform 400ms ease;
+  }
+  &:hover img {
+    transform: scale(1.03);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:hover,
+    &:hover img {
+      transform: none;
+    }
+  }
 }
 
 /* Admin-written rich text (sanitised by the backend, D30): product and article bodies. */
