@@ -849,6 +849,40 @@
         }
       }
     },
+    "/api/v1/catalog/search-log": {
+      "post": {
+        "tags": [
+          "catalog"
+        ],
+        "summary": "Log a submitted storefront search (term and result count only, R26)",
+        "operationId": "catalog_log_search",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchLogIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/catalog/products/{slug}": {
       "get": {
         "tags": [
@@ -10701,6 +10735,106 @@
         }
       }
     },
+    "/api/v1/admin/reports/search-terms": {
+      "get": {
+        "tags": [
+          "admin-reports"
+        ],
+        "summary": "Top storefront search terms and zero-result terms (A22, R26)",
+        "operationId": "admin-reports_search_terms",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date From"
+            }
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Date To"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchTermsReport"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
     "/api/v1/admin/dashboard": {
       "get": {
         "tags": [
@@ -19333,6 +19467,90 @@
           "totals"
         ],
         "title": "SalesReport"
+      },
+      "SearchLogIn": {
+        "properties": {
+          "term": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Term"
+          }
+        },
+        "type": "object",
+        "required": [
+          "term"
+        ],
+        "title": "SearchLogIn"
+      },
+      "SearchTermRow": {
+        "properties": {
+          "term": {
+            "type": "string",
+            "title": "Term"
+          },
+          "searches": {
+            "type": "integer",
+            "title": "Searches"
+          },
+          "last_result_count": {
+            "type": "integer",
+            "title": "Last Result Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "term",
+          "searches",
+          "last_result_count"
+        ],
+        "title": "SearchTermRow",
+        "description": "One normalised search term in the range (A22)."
+      },
+      "SearchTermsReport": {
+        "properties": {
+          "date_from": {
+            "type": "string",
+            "format": "date",
+            "title": "Date From"
+          },
+          "date_to": {
+            "type": "string",
+            "format": "date",
+            "title": "Date To"
+          },
+          "total_searches": {
+            "type": "integer",
+            "title": "Total Searches"
+          },
+          "zero_result_searches": {
+            "type": "integer",
+            "title": "Zero Result Searches"
+          },
+          "top": {
+            "items": {
+              "$ref": "#/components/schemas/SearchTermRow"
+            },
+            "type": "array",
+            "title": "Top"
+          },
+          "zero_results": {
+            "items": {
+              "$ref": "#/components/schemas/SearchTermRow"
+            },
+            "type": "array",
+            "title": "Zero Results"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date_from",
+          "date_to",
+          "total_searches",
+          "zero_result_searches",
+          "top",
+          "zero_results"
+        ],
+        "title": "SearchTermsReport"
       },
       "ShipBody": {
         "properties": {

@@ -2612,6 +2612,50 @@ export interface SalesReport {
   totals: SalesPoint;
 }
 
+/** SearchLogIn */
+export interface SearchLogIn {
+  /**
+   * Term
+   * @maxLength 200
+   */
+  term: string;
+}
+
+/**
+ * SearchTermRow
+ * One normalised search term in the range (A22).
+ */
+export interface SearchTermRow {
+  /** Term */
+  term: string;
+  /** Searches */
+  searches: number;
+  /** Last Result Count */
+  last_result_count: number;
+}
+
+/** SearchTermsReport */
+export interface SearchTermsReport {
+  /**
+   * Date From
+   * @format date
+   */
+  date_from: string;
+  /**
+   * Date To
+   * @format date
+   */
+  date_to: string;
+  /** Total Searches */
+  total_searches: number;
+  /** Zero Result Searches */
+  zero_result_searches: number;
+  /** Top */
+  top: SearchTermRow[];
+  /** Zero Results */
+  zero_results: SearchTermRow[];
+}
+
 /** ShipBody */
 export interface ShipBody {
   /**
@@ -4642,6 +4686,26 @@ export interface AdminReportsAttributionParams {
   date_to: string;
 }
 
+export interface AdminReportsSearchTermsParams {
+  /**
+   * Date From
+   * @format date
+   */
+  date_from: string;
+  /**
+   * Date To
+   * @format date
+   */
+  date_to: string;
+  /**
+   * Limit
+   * @min 1
+   * @max 200
+   * @default 50
+   */
+  limit?: number;
+}
+
 export interface AdminMediaListParams {
   /**
    * Page
@@ -5294,6 +5358,23 @@ export class Api<
         method: "GET",
         query: query,
         format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags catalog
+     * @name CatalogLogSearch
+     * @summary Log a submitted storefront search (term and result count only, R26)
+     * @request POST:/api/v1/catalog/search-log
+     */
+    catalogLogSearch: (data: SearchLogIn, params: RequestParams = {}) =>
+      this.request<void, HTTPValidationError>({
+        path: `/api/v1/catalog/search-log`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
         ...params,
       }),
 
@@ -7519,6 +7600,28 @@ export class Api<
     ) =>
       this.request<AttributionReport, ErrorResponse>({
         path: `/api/v1/admin/reports/attribution`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-reports
+     * @name AdminReportsSearchTerms
+     * @summary Top storefront search terms and zero-result terms (A22, R26)
+     * @request GET:/api/v1/admin/reports/search-terms
+     * @secure
+     */
+    adminReportsSearchTerms: (
+      query: AdminReportsSearchTermsParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<SearchTermsReport, ErrorResponse>({
+        path: `/api/v1/admin/reports/search-terms`,
         method: "GET",
         query: query,
         secure: true,

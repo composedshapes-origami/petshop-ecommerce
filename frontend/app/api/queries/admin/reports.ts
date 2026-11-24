@@ -3,6 +3,7 @@ import type {
   AdminReportsAttributionParams,
   AdminReportsBestSellersParams,
   AdminReportsSalesParams,
+  AdminReportsSearchTermsParams,
 } from "~/api/generated/api";
 
 import { adminKey, useAdminQuery } from "./common";
@@ -19,4 +20,9 @@ export const useBestSellers = (q: AdminReportsBestSellersParams) =>
 export const useAttributionReport = (q: AdminReportsAttributionParams) =>
   useAdminQuery(adminKey("reports", "attribution", q), () =>
     api.adminReports.adminReportsAttribution(q),
+  );
+
+export const useSearchTermsReport = (q: AdminReportsSearchTermsParams) =>
+  useAdminQuery(adminKey("reports", "search-terms", q), () =>
+    api.adminReports.adminReportsSearchTerms(q),
   );

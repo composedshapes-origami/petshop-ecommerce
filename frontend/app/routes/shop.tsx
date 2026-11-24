@@ -1,5 +1,5 @@
 import { dehydrate, HydrationBoundary, QueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 
 import type { Route } from "./+types/shop";
@@ -9,6 +9,8 @@ import { PageHero } from "~/components/layout/PageHero";
 import { ProductCard } from "~/components/product/ProductCard";
 import { Pagination } from "~/components/ui/Pagination";
 import { t } from "~/i18n/id";
+import { api } from "~/api/client";
+import { searchTermOf, track } from "~/lib/analytics";
 import { storeNameFrom } from "~/lib/meta";
 import { PAGE_SIZE, parseShopParams, SORTS, withParams } from "~/lib/shopParams";
 
@@ -59,6 +61,17 @@ export default function Shop({ loaderData }: Route.ComponentProps) {
   const { data, isError, isFetching, refetch } = useProducts(query);
   const facets = useQuery(facetsQuery(query.pet_type ?? null)).data;
   const title = path === "/shop" ? t.shop.title : TITLES[path as keyof typeof TITLES];
+
+  // One `search` per submitted term (R26): to GA4 (with consent) and to our own anonymous
+  // log for "Kata kunci populer" (A22). Paging, sorting or filtering the same term doesn't count.
+  const searched = useRef<string | null>(null);
+  useEffect(() => {
+    const term = query.q ? searchTermOf(query.q) : null;
+    if (!term || searched.current === term) return;
+    searched.current = term;
+    track("search", { search_term: term });
+    api.catalog.catalogLogSearch({ term }).catch(() => undefined); // best effort
+  }, [query.q]);
 
   const go = (patch: Parameters<typeof withParams>[1], keepPage = false) => {
     const qs = withParams(sp, patch, keepPage).toString();

@@ -300,3 +300,23 @@ describe("first-touch ad attribution (R26)", () => {
     expect(currentAttribution(t0)).toBeNull();
   });
 });
+
+describe("search terms (R26, A22)", () => {
+  it("normalises and refuses personal-looking terms", async () => {
+    const { searchTermOf } = await import("~/lib/analytics");
+    expect(searchTermOf("  Snack   KUCING ")).toBe("snack kucing");
+    expect(searchTermOf("x")).toBeNull();
+    expect(searchTermOf("budi@example.com")).toBeNull();
+    expect(searchTermOf("0812 3456 7890")).toBeNull();
+    expect(searchTermOf("royal canin 2 kg")).toBe("royal canin 2 kg");
+  });
+
+  it("sends search to GA only with consent", () => {
+    configureAnalytics(ID);
+    track("search", { search_term: "snack kucing" });
+    expect(window.dataLayer).toBeUndefined();
+    setConsent("granted");
+    track("search", { search_term: "snack kucing" });
+    expect(events("search")).toEqual([{ search_term: "snack kucing" }]);
+  });
+});

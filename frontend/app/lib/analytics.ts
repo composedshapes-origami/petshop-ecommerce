@@ -41,6 +41,7 @@ export type GaEvents = {
   add_to_cart: Money;
   begin_checkout: Money & { coupon?: string };
   purchase: Money & { transaction_id: string; shipping: number; coupon?: string };
+  search: { search_term: string };
 };
 
 type Gtag = (...args: unknown[]) => void;
@@ -217,6 +218,29 @@ export function trackPageView(href: string, title: string): boolean {
 export function track<E extends keyof GaEvents>(name: E, params: GaEvents[E]): void {
   if (!loaded) return;
   gtag("event", name, params);
+}
+
+const EMAIL = /\S+@\S+/;
+const LONG_NUMBER = /\d[\d\s().+-]{6,}\d/;
+// eslint-disable-next-line no-control-regex
+const CONTROL = /[\u0000-\u001f\u007f]/g;
+
+/**
+ * A search term as it may leave the browser (GA4 and our own log): trimmed,
+ * lowercased, single spaces, at most 100 chars. Null when it looks like personal
+ * data (an email, a phone or any long number), so it's sent nowhere. Same rule
+ * as the backend's `search_log.normalize()`.
+ */
+export function searchTermOf(raw: string): string | null {
+  const term = raw
+    .replace(CONTROL, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase()
+    .slice(0, 100)
+    .trim();
+  if (term.length < 2 || EMAIL.test(term) || LONG_NUMBER.test(term)) return null;
+  return term;
 }
 
 type PaidOrder = {
