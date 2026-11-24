@@ -1,8 +1,10 @@
-import { dehydrate, HydrationBoundary, QueryClient } from "@tanstack/react-query";
+import { dehydrate, HydrationBoundary, QueryClient, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 
 import type { Route } from "./+types/home";
-import { healthQuery, useHealth } from "~/api/queries/system";
+import { bannersQuery, latestPostsQuery } from "~/api/queries/content";
+import { productsQuery } from "~/api/queries/catalog";
+import { ProductCard } from "~/components/product/ProductCard";
 import { t } from "~/i18n/id";
 import { storeNameFrom } from "~/lib/meta";
 
@@ -16,54 +18,167 @@ export function meta({ matches }: Route.MetaArgs) {
   ];
 }
 
-// SSR pattern (coding_style.md): prefetch into a per-request QueryClient and hand
-// the cache to the browser, so the client never refetches what the server sent.
+const FEATURED = { page: 1, page_size: 8, sort: "best_selling" } as const;
+
+// SSR pattern (coding_style.md): prefetch into a per-request QueryClient. A failing
+// section just stays out; the page never 500s because one list is down.
 export async function loader() {
   const queryClient = new QueryClient();
-  await queryClient.prefetchQuery(healthQuery());
+  await Promise.allSettled([
+    queryClient.prefetchQuery(productsQuery(FEATURED)),
+    queryClient.prefetchQuery(bannersQuery()),
+    queryClient.prefetchQuery(latestPostsQuery(3)),
+  ]);
   return { dehydratedState: dehydrate(queryClient) };
 }
 
+const primary =
+  "inline-flex min-h-12 items-center rounded-full bg-navy-900 px-7 font-semibold text-white transition-transform hover:bg-navy-700 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy-900";
+
 export default function Home({ loaderData }: Route.ComponentProps) {
+  const featured = useQuery(productsQuery(FEATURED)).data?.items ?? [];
+  const promo = (useQuery(bannersQuery()).data ?? []).find((b) => b.placement === "promo");
+  const posts = useQuery(latestPostsQuery(3)).data?.items ?? [];
+
   return (
     <HydrationBoundary state={loaderData.dehydratedState}>
-      <section className="hero-wave pb-24">
-        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 pt-14 md:pt-24">
-          <h1 className="max-w-xl text-4xl leading-tight text-navy-900 md:text-6xl">
-            {t.home.title}
-          </h1>
-          <p className="max-w-lg text-lg text-navy-700">{t.home.lead}</p>
-          <div>
-            <Link
-              to="/keranjang"
-              className="inline-flex min-h-11 items-center rounded-full bg-sun-400 px-6 font-semibold text-navy-900 hover:bg-sun-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy-900"
-            >
+      {/* 1. Hero: one idea, one action. */}
+      <section className="hero-wave">
+        <div className="mx-auto flex max-w-6xl flex-col items-center px-4 pt-16 pb-12 text-center md:pt-24 md:pb-16">
+          <h1 className="text-display max-w-3xl text-navy-900">{t.home.title}</h1>
+          <p className="mt-5 max-w-xl text-lg text-muted md:text-xl">{t.home.lead}</p>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-5">
+            <Link to="/shop" className={primary}>
               {t.home.cta}
             </Link>
           </div>
+          <ul className="mt-12 grid w-full max-w-3xl gap-3 sm:grid-cols-2">
+            {(
+              [
+                ["/anjing", t.home.forDog, t.home.forDogLead],
+                ["/kucing", t.home.forCat, t.home.forCatLead],
+              ] as const
+            ).map(([to, title, lead]) => (
+              <li key={to}>
+                <Link
+                  to={to}
+                  className="lift flex min-h-32 flex-col justify-end rounded-card bg-white p-6 text-left"
+                >
+                  <span className="font-display text-2xl text-navy-900">{title}</span>
+                  <span className="text-muted">{lead}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
-      <section className="mx-auto max-w-6xl px-4 py-10">
-        <ApiStatus />
-      </section>
-    </HydrationBoundary>
-  );
-}
 
-/** M0 smoke check: proves SSR → generated client → FastAPI → TimescaleDB. Removed in M3. */
-function ApiStatus() {
-  const { data } = useHealth();
-  const ok = data?.status === "ok";
-  return (
-    <p
-      data-testid="api-status"
-      className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm ${
-        ok ? "bg-sage text-navy-900" : "bg-lavender text-navy-900"
-      }`}
-    >
-      <span aria-hidden className={`size-2 rounded-full ${ok ? "bg-green-700" : "bg-red-700"}`} />
-      {ok ? t.system.apiUp : t.system.apiDown}
-      {data ? ` · database ${data.database}, timescaledb ${data.timescaledb ?? "missing"}` : null}
-    </p>
+      {/* 2. Featured products. */}
+      {featured.length > 0 ? (
+        <section className="mx-auto max-w-6xl px-4 py-16 md:py-24">
+          <div className="mb-8 flex items-end justify-between gap-4">
+            <h2 className="text-headline text-navy-900">{t.home.featured}</h2>
+            <Link
+              to="/shop?sort=best_selling"
+              className="min-h-11 py-2 font-medium text-navy-700 underline-offset-4 hover:underline"
+            >
+              {t.home.seeAll} ›
+            </Link>
+          </div>
+          <ul className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+            {featured.map((p) => (
+              <li key={p.id}>
+                <ProductCard product={p} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {/* 3. Promo: only when staff publish one (A11). */}
+      {promo ? (
+        <section className="band">
+          <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-16 md:grid-cols-2 md:py-24">
+            <div>
+              <h2 className="text-headline text-navy-900">{promo.title}</h2>
+              {promo.subtitle ? <p className="mt-4 text-lg text-muted">{promo.subtitle}</p> : null}
+              {promo.link_url ? (
+                <Link to={promo.link_url} className={`${primary} mt-8`}>
+                  {promo.cta_label || t.home.seeAll}
+                </Link>
+              ) : null}
+            </div>
+            <img
+              src={promo.image.src}
+              srcSet={Object.entries(promo.image.urls)
+                .sort(([a], [b]) => Number(a) - Number(b))
+                .map(([w, u]) => `${u} ${w}w`)
+                .join(", ")}
+              sizes="(min-width: 768px) 50vw, 100vw"
+              alt={promo.image.alt || promo.title}
+              width={800}
+              height={600}
+              loading="lazy"
+              className="aspect-[4/3] w-full rounded-card object-cover"
+            />
+          </div>
+        </section>
+      ) : null}
+
+      {/* 4. Why here: four plain facts. */}
+      <section className={promo ? "mx-auto max-w-6xl px-4 py-16 md:py-24" : "band"}>
+        <div className={promo ? "" : "mx-auto max-w-6xl px-4 py-16 md:py-24"}>
+          <h2 className="text-headline mb-10 text-navy-900">{t.home.why}</h2>
+          <ul className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+            {t.home.whyItems.map((item) => (
+              <li key={item.title}>
+                <h3 className="text-xl text-navy-900">{item.title}</h3>
+                <p className="mt-2 text-muted">{item.text}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* 5. Latest posts. */}
+      {posts.length > 0 ? (
+        <section className="mx-auto max-w-6xl px-4 py-16 md:py-24">
+          <div className="mb-8 flex items-end justify-between gap-4">
+            <h2 className="text-headline text-navy-900">{t.home.latest}</h2>
+            <Link
+              to="/blog"
+              className="min-h-11 py-2 font-medium text-navy-700 underline-offset-4 hover:underline"
+            >
+              {t.home.allPosts} ›
+            </Link>
+          </div>
+          <ul className="grid gap-5 md:grid-cols-3">
+            {posts.map((post) => (
+              <li key={post.id}>
+                <Link
+                  to={`/blog/${post.slug}`}
+                  className="lift block overflow-hidden rounded-card bg-card"
+                >
+                  {post.cover ? (
+                    <img
+                      src={post.cover.src}
+                      alt={post.cover.alt || post.title}
+                      width={800}
+                      height={500}
+                      loading="lazy"
+                      className="aspect-[8/5] w-full object-cover"
+                    />
+                  ) : null}
+                  <div className="p-5">
+                    <h3 className="text-xl text-navy-900">{post.title}</h3>
+                    <p className="mt-2 line-clamp-3 text-muted">{post.excerpt}</p>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+    </HydrationBoundary>
   );
 }

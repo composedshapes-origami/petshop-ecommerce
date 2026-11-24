@@ -10,10 +10,10 @@ export interface Crumb {
 /** V4: big centered title + breadcrumb on the aqua wave, on every inner page. */
 export function PageHero({ title, crumbs }: { title: string; crumbs: Crumb[] }) {
   return (
-    <section className="hero-wave pb-16 text-center md:pb-20">
-      <div className="mx-auto max-w-6xl px-4 pt-10 md:pt-14">
-        <h1 className="text-3xl text-navy-900 md:text-5xl">{title}</h1>
-        <nav aria-label={t.shop.breadcrumb} className="mt-3 text-sm text-navy-700">
+    <section className="hero-wave pb-10 text-center md:pb-14">
+      <div className="mx-auto max-w-6xl px-4 pt-10 md:pt-16">
+        <h1 className="text-headline text-navy-900">{title}</h1>
+        <nav aria-label={t.shop.breadcrumb} className="mt-4 text-sm text-muted">
           <ol className="flex flex-wrap items-center justify-center gap-x-2">
             <li>
               <Link to="/" className="underline-offset-2 hover:underline">

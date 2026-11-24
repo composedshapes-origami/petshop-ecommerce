@@ -17,7 +17,7 @@ export function ProductCard({
   const row = layout === "list";
   return (
     <article
-      className={`relative overflow-hidden rounded-card bg-card ${row ? "flex gap-4 sm:items-stretch" : ""}`}
+      className={`lift relative overflow-hidden rounded-card bg-card ${row ? "flex gap-4 sm:items-stretch" : ""}`}
     >
       <Link
         to={`/produk/${p.slug}`}
@@ -49,9 +49,9 @@ export function ProductCard({
         ) : null}
       </div>
       <WishlistButton productId={p.id} className="absolute top-1 right-1" />
-      <div className={`flex flex-col gap-1 p-3 ${row ? "flex-1 py-4" : ""}`}>
+      <div className={`flex flex-col gap-1 p-4 pt-3 ${row ? "flex-1 py-5" : ""}`}>
         {p.brand ? <p className="text-xs tracking-wide text-muted uppercase">{p.brand}</p> : null}
-        <h3 className="text-base leading-snug text-navy-900">
+        <h3 className="text-base leading-snug font-semibold text-navy-900">
           <Link to={`/produk/${p.slug}`} className="after:absolute after:inset-0 hover:underline">
             {p.name}
           </Link>
