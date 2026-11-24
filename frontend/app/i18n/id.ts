@@ -1,6 +1,13 @@
 // UI strings, Bahasa Indonesia (CLAUDE.md rule 10). English is P2: add en.ts with the same keys.
 export const id = {
   // The store name is data now (A17, D31): use useActiveBrand() / storeNameFrom(matches).
+  consent: {
+    label: "Persetujuan cookie",
+    text: "Kami memakai cookie Google Analytics untuk memahami kunjungan dan mengukur iklan kami. Boleh?",
+    accept: "Terima",
+    reject: "Tolak",
+    settings: "Pengaturan cookie",
+  },
   brandPreview: {
     banner: "Pratinjau draf tampilan toko. Hanya Anda yang melihat ini.",
     back: "Kembali ke pengaturan",

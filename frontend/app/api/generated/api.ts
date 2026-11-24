@@ -165,6 +165,108 @@ export interface AreaRead {
   postal_code?: string | null;
 }
 
+/**
+ * AttributionIn
+ * What the browser captured on landing. Unknown keys are ignored, never refused.
+ */
+export interface AttributionIn {
+  /** Utm Source */
+  utm_source?: string | null;
+  /** Utm Medium */
+  utm_medium?: string | null;
+  /** Utm Campaign */
+  utm_campaign?: string | null;
+  /** Utm Term */
+  utm_term?: string | null;
+  /** Utm Content */
+  utm_content?: string | null;
+  /** Gclid */
+  gclid?: string | null;
+  /** Fbclid */
+  fbclid?: string | null;
+  /** Ttclid */
+  ttclid?: string | null;
+  /** Landing Path */
+  landing_path?: string | null;
+  /** First Seen At */
+  first_seen_at?: string | null;
+}
+
+/**
+ * AttributionRead
+ * On admin order detail (A4). `source` / `medium` fall back to the click ID's network.
+ */
+export interface AttributionRead {
+  /** Source */
+  source: string;
+  /** Medium */
+  medium: string;
+  /** Campaign */
+  campaign: string | null;
+  /** Utm Term */
+  utm_term: string | null;
+  /** Utm Content */
+  utm_content: string | null;
+  /** Gclid */
+  gclid: string | null;
+  /** Fbclid */
+  fbclid: string | null;
+  /** Ttclid */
+  ttclid: string | null;
+  /** Landing Path */
+  landing_path: string | null;
+  /** First Seen At */
+  first_seen_at: string | null;
+}
+
+/** AttributionReport */
+export interface AttributionReport {
+  /**
+   * Date From
+   * @format date
+   */
+  date_from: string;
+  /**
+   * Date To
+   * @format date
+   */
+  date_to: string;
+  /** Rows */
+  rows: AttributionRow[];
+  totals: AttributionTotals;
+}
+
+/**
+ * AttributionRow
+ * Paid orders from one source / medium / campaign (A21, R26).
+ */
+export interface AttributionRow {
+  /** Source */
+  source: string;
+  /** Medium */
+  medium: string;
+  /** Campaign */
+  campaign: string | null;
+  /** Orders */
+  orders: number;
+  /** Revenue */
+  revenue: number;
+  /** Average Order Value */
+  average_order_value: number;
+  /** Share */
+  share: number;
+}
+
+/** AttributionTotals */
+export interface AttributionTotals {
+  /** Orders */
+  orders: number;
+  /** Revenue */
+  revenue: number;
+  /** Attributed Orders */
+  attributed_orders: number;
+}
+
 /** BannerIn */
 export interface BannerIn {
   /**
@@ -841,6 +943,7 @@ export interface CheckoutIn {
    * @default ""
    */
   note?: string;
+  attribution?: AttributionIn | null;
 }
 
 /** CheckoutRead */
@@ -1703,6 +1806,7 @@ export interface OrderRead {
   payments: PaymentRead[];
   /** Allowed Actions */
   allowed_actions: string[];
+  attribution?: AttributionRead | null;
 }
 
 /**
@@ -4523,6 +4627,19 @@ export interface AdminReportsBestSellersParams {
    * @default 20
    */
   limit?: number;
+}
+
+export interface AdminReportsAttributionParams {
+  /**
+   * Date From
+   * @format date
+   */
+  date_from: string;
+  /**
+   * Date To
+   * @format date
+   */
+  date_to: string;
 }
 
 export interface AdminMediaListParams {
@@ -7380,6 +7497,28 @@ export class Api<
     ) =>
       this.request<BestSellersReport, ErrorResponse>({
         path: `/api/v1/admin/reports/best-sellers`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-reports
+     * @name AdminReportsAttribution
+     * @summary Paid orders and revenue by ad source, medium and campaign (A21, R26)
+     * @request GET:/api/v1/admin/reports/attribution
+     * @secure
+     */
+    adminReportsAttribution: (
+      query: AdminReportsAttributionParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<AttributionReport, ErrorResponse>({
+        path: `/api/v1/admin/reports/attribution`,
         method: "GET",
         query: query,
         secure: true,

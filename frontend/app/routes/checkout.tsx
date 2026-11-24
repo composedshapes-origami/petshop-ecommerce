@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
 import type { Route } from "./+types/checkout";
@@ -17,6 +17,8 @@ import {
   voucherMessage,
   type AddressForm,
 } from "~/lib/checkoutRules";
+import { track } from "~/lib/analytics";
+import { clearAttribution, currentAttribution } from "~/lib/attribution";
 import { formatRupiah } from "~/lib/formatRupiah";
 import { storeNameFrom } from "~/lib/meta";
 import { useFormErrors } from "~/lib/useFormErrors";
@@ -49,6 +51,24 @@ export default function Checkout() {
   }, [status, navigate]);
 
   const cart = cartQuery.data;
+  // GA4 begin_checkout, once per visit to this page (M2, R26); a no-op without consent.
+  const began = useRef(false);
+  useEffect(() => {
+    if (began.current || status !== "authenticated" || !cart?.ready || !cart.lines.length) return;
+    began.current = true;
+    track("begin_checkout", {
+      currency: "IDR",
+      value: cart.subtotal,
+      items: cart.lines.map((l) => ({
+        item_id: l.sku,
+        item_name: l.product_name,
+        item_variant: l.variant_name,
+        price: l.unit_price,
+        quantity: l.quantity,
+      })),
+    });
+  }, [cart, status]);
+
   return (
     <>
       <section className="hero-wave pb-20 text-center">
@@ -165,7 +185,9 @@ function CheckoutForm({
         shipping: currentShipping,
         voucher_code: voucher && !voucherError ? voucher : null,
         note: note.trim(),
+        attribution: currentAttribution(),
       });
+      clearAttribution(); // stored on the order now (R26)
       void navigate(`/checkout/bayar/${res.order.id}`, { state: { openSnap: true } });
     } catch (err) {
       if (!errors.applyApi(err)) setFailure(errorText(apiErrorCode(err)));

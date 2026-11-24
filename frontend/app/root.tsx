@@ -15,6 +15,7 @@ import { NotFound } from "./components/layout/NotFound";
 import { BrandStyle } from "./components/brand/BrandStyle";
 import { refreshSession } from "./api/client";
 import { fetchPublishedBrand } from "./api/queries/brand";
+import { gaIdFrom } from "./lib/analytics";
 import { brandFontFiles, logosOf, normalizeBrand } from "./lib/brand";
 import { usePublishedBrand } from "./lib/useBrand";
 import { useGuestCart } from "./stores/guestCart";
@@ -26,6 +27,8 @@ export const links: LinksFunction = () => [{ rel: "manifest", href: "/manifest.w
 /**
  * The published store brand (A17, D31), on every SSR request. If the API is
  * down the page still renders, with the theme.css defaults (never a 500).
+ * `gaId` is the GA4 measurement ID from the server's env (D42); null when unset
+ * or malformed, and then the storefront loads no analytics at all.
  */
 export async function loader() {
   const published = await fetchPublishedBrand();
@@ -33,6 +36,7 @@ export async function loader() {
     brand: normalizeBrand(published?.data),
     logos: logosOf(published),
     brandVersion: published?.version ?? null,
+    gaId: gaIdFrom(process.env.GA_MEASUREMENT_ID),
   };
 }
 

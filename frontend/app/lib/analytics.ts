@@ -1,0 +1,281 @@
+/**
+ * GA4 for the storefront (M2, R26, D42). Components call `track()` and friends,
+ * never `gtag` directly (coding_style.md).
+ *
+ * - Nothing loads without a measurement ID (`GA_MEASUREMENT_ID`, read by the root
+ *   loader) **and** the visitor's "Terima" in the cookie banner (UU PDP). Until
+ *   then there is no gtag.js, no request to Google and no `_ga` cookie.
+ * - Google Consent Mode v2: the defaults are pushed as *denied* before gtag.js
+ *   loads, then updated to granted for analytics and ad measurement. Ad
+ *   personalisation (remarketing) stays denied: the shop doesn't do it.
+ * - No inline snippet: gtag.js is added from this bundle, so the CSP needs only
+ *   googletagmanager.com in script-src, not a nonce (D42).
+ * - Events carry catalog data only: never names, emails, phones or addresses.
+ */
+import { sessionTouch, type Tags } from "./attribution";
+
+export const GA_ID_PATTERN = /^G-[A-Z0-9]{4,20}$/;
+export const CONSENT_KEY = "petshop.consent.v1";
+export const PURCHASES_KEY = "petshop.ga.purchases.v1";
+export const GTAG_ORIGIN = "https://www.googletagmanager.com";
+/** A paid order older than this doesn't send `purchase` (another device, an old link). */
+export const PURCHASE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const PURCHASES_KEPT = 50;
+const PAID = new Set(["paid", "processing", "shipped", "delivered", "completed"]);
+
+export type Consent = "granted" | "denied";
+
+export type GaItem = {
+  item_id: string;
+  item_name: string;
+  item_variant?: string;
+  item_brand?: string;
+  item_category?: string;
+  price: number;
+  quantity: number;
+};
+
+type Money = { currency: "IDR"; value: number; items: GaItem[] };
+export type GaEvents = {
+  view_item: Money;
+  add_to_cart: Money;
+  begin_checkout: Money & { coupon?: string };
+  purchase: Money & { transaction_id: string; shipping: number; coupon?: string };
+};
+
+type Gtag = (...args: unknown[]) => void;
+declare global {
+  interface Window {
+    dataLayer?: unknown[];
+    gtag?: Gtag;
+  }
+}
+
+let measurementId: string | null = null;
+let loaded = false;
+let firstHitSent = false;
+
+/** The env value as the storefront may use it: a valid `G-…` ID, else null (nothing loads). */
+export function gaIdFrom(raw: string | undefined | null): string | null {
+  const id = (raw ?? "").trim().toUpperCase();
+  return GA_ID_PATTERN.test(id) ? id : null;
+}
+
+function local(): Storage | null {
+  try {
+    return typeof window === "undefined" ? null : window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+const CONSENT_EVENT = "petshop:consent";
+
+/** For useSyncExternalStore: the banner re-renders when the choice changes or is reset. */
+export function subscribeConsent(onChange: () => void): () => void {
+  window.addEventListener(CONSENT_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(CONSENT_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
+function consentChanged(): void {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(CONSENT_EVENT));
+}
+
+export function readConsent(): Consent | null {
+  try {
+    const v = local()?.getItem(CONSENT_KEY);
+    return v === "granted" || v === "denied" ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Whether gtag.js has been added to the page (consent given and an ID set). */
+export function isLoaded(): boolean {
+  return loaded;
+}
+
+function gtag(...args: unknown[]): void {
+  window.gtag?.(...args);
+}
+
+function loadGtag(id: string): void {
+  if (loaded || typeof document === "undefined") return;
+  loaded = true;
+  const dataLayer = window.dataLayer ?? [];
+  window.dataLayer = dataLayer;
+  window.gtag = function gtagShim() {
+    // gtag.js reads the `arguments` object itself, not an array.
+    // eslint-disable-next-line prefer-rest-params
+    dataLayer.push(arguments);
+  };
+  gtag("consent", "default", {
+    ad_storage: "denied",
+    ad_user_data: "denied",
+    ad_personalization: "denied",
+    analytics_storage: "denied",
+  });
+  gtag("consent", "update", {
+    ad_storage: "granted",
+    ad_user_data: "granted",
+    analytics_storage: "granted",
+  });
+  gtag("js", new Date());
+  gtag("config", id, { send_page_view: false });
+  const s = document.createElement("script");
+  s.async = true;
+  s.src = `${GTAG_ORIGIN}/gtag/js?id=${encodeURIComponent(id)}`;
+  document.head.appendChild(s);
+}
+
+/** From the storefront layout. Loads gtag.js only with an ID and a stored "Terima". */
+export function configureAnalytics(id: string | null): void {
+  measurementId = id;
+  if (id && readConsent() === "granted") loadGtag(id);
+}
+
+/** The banner's buttons. "Tolak" after an earlier "Terima" also removes GA's cookies. */
+export function setConsent(choice: Consent): void {
+  try {
+    local()?.setItem(CONSENT_KEY, choice);
+  } catch {
+    // the choice holds for this page view at least
+  }
+  if (choice === "granted") {
+    if (measurementId) loadGtag(measurementId);
+    consentChanged();
+    return;
+  }
+  if (loaded) {
+    gtag("consent", "update", {
+      ad_storage: "denied",
+      ad_user_data: "denied",
+      analytics_storage: "denied",
+    });
+  }
+  deleteGaCookies();
+  consentChanged();
+}
+
+/** "Pengaturan cookie" in the footer: forget the choice so the banner asks again. */
+export function resetConsent(): void {
+  try {
+    local()?.removeItem(CONSENT_KEY);
+  } catch {
+    // ignore
+  }
+  consentChanged();
+}
+
+function deleteGaCookies(): void {
+  if (typeof document === "undefined") return;
+  const host = window.location.hostname;
+  const parts = host.split(".");
+  const domains = ["", host, ...parts.slice(1).map((_, i) => "." + parts.slice(i + 1).join("."))];
+  for (const c of document.cookie.split(";")) {
+    const name = c.split("=")[0]?.trim() ?? "";
+    if (name !== "_ga" && !name.startsWith("_ga_") && name !== "_gid") continue;
+    for (const d of domains) {
+      document.cookie = `${name}=; Max-Age=0; path=/${d ? `; domain=${d}` : ""}`;
+    }
+  }
+}
+
+/**
+ * The page's URL for GA4. The first hit after consent carries the tags of the ad
+ * link that opened this tab, so GA credits the campaign even if "Terima" came a
+ * few pages later.
+ */
+export function pageLocation(href: string, touch: Tags | null): string {
+  if (!touch) return href;
+  const url = new URL(href);
+  if ([...url.searchParams.keys()].some((k) => k.startsWith("utm_") || k.endsWith("clid"))) {
+    return href;
+  }
+  for (const [k, v] of Object.entries(touch)) if (v) url.searchParams.set(k, v);
+  return url.toString();
+}
+
+/** On every client-side route change (React Router), and on the first load. Returns whether sent. */
+export function trackPageView(href: string, title: string): boolean {
+  if (!loaded) return false;
+  const location = firstHitSent ? href : pageLocation(href, sessionTouch());
+  firstHitSent = true;
+  gtag("event", "page_view", { page_location: location, page_title: title });
+  return true;
+}
+
+export function track<E extends keyof GaEvents>(name: E, params: GaEvents[E]): void {
+  if (!loaded) return;
+  gtag("event", name, params);
+}
+
+type PaidOrder = {
+  number: string;
+  status: string;
+  paid_at?: string | null;
+  total: number;
+  shipping_cost: number;
+  shipping_discount: number;
+  voucher_code?: string | null;
+  items: {
+    sku: string;
+    product_name: string;
+    variant_name: string;
+    unit_price: number;
+    quantity: number;
+  }[];
+};
+
+function sentPurchases(): string[] {
+  try {
+    const v: unknown = JSON.parse(local()?.getItem(PURCHASES_KEY) ?? "[]");
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * `purchase` for the confirmation page: only for a paid order, only within a day
+ * of payment, and once per order in this browser (a reload or a second visit
+ * sends nothing). Returns whether it was sent.
+ */
+export function trackPurchaseOnce(order: PaidOrder, now = new Date()): boolean {
+  if (!loaded || !PAID.has(order.status) || !order.paid_at) return false;
+  const paid = Date.parse(order.paid_at);
+  if (!Number.isFinite(paid) || now.getTime() - paid > PURCHASE_MAX_AGE_MS) return false;
+  const sent = sentPurchases();
+  if (sent.includes(order.number)) return false;
+  try {
+    local()?.setItem(PURCHASES_KEY, JSON.stringify([...sent, order.number].slice(-PURCHASES_KEPT)));
+  } catch {
+    return false; // can't remember it, so don't risk a duplicate on reload
+  }
+  track("purchase", {
+    transaction_id: order.number,
+    currency: "IDR",
+    value: order.total,
+    shipping: order.shipping_cost - order.shipping_discount,
+    ...(order.voucher_code ? { coupon: order.voucher_code } : {}),
+    items: order.items.map((i) => ({
+      item_id: i.sku,
+      item_name: i.product_name,
+      item_variant: i.variant_name,
+      price: i.unit_price,
+      quantity: i.quantity,
+    })),
+  });
+  return true;
+}
+
+/** For tests: forget that gtag.js was loaded. */
+export function resetAnalyticsForTests(): void {
+  measurementId = null;
+  loaded = false;
+  firstHitSent = false;
+}

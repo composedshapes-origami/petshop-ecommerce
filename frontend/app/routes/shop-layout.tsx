@@ -1,14 +1,16 @@
 import { Link, Outlet } from "react-router";
 
+import { StorefrontAnalytics, useGaId } from "~/components/analytics/StorefrontAnalytics";
 import { BrandStyle } from "~/components/brand/BrandStyle";
 import { SiteFooter } from "~/components/layout/SiteFooter";
 import { SiteHeader } from "~/components/layout/SiteHeader";
 import { t } from "~/i18n/id";
 import { useActiveBrand } from "~/lib/useBrand";
 
-/** Storefront chrome: header, footer, and the staff-only brand preview (D31). */
+/** Storefront chrome: header, footer, the staff-only brand preview (D31), GA4 + ad attribution (D42). */
 export default function ShopLayout() {
   const { brand, logos, previewing } = useActiveBrand();
+  const gaId = useGaId();
   return (
     <div className="flex min-h-dvh flex-col">
       {previewing ? (
@@ -29,7 +31,8 @@ export default function ShopLayout() {
       <main className="flex-1">
         <Outlet />
       </main>
-      <SiteFooter brand={brand} logo={logos.logo_inverse} />
+      <SiteFooter brand={brand} logo={logos.logo_inverse} cookieSettings={!!gaId} />
+      <StorefrontAnalytics />
     </div>
   );
 }
