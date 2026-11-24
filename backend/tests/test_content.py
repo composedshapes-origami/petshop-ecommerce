@@ -255,7 +255,14 @@ async def test_faq_pages_and_settings(client: httpx.AsyncClient, session: AsyncS
         "whatsapp": "6281234567890",
         "phone": "+6281234567890",
         "ga4_measurement_id": "G-ABC123",
-        "origin": {"city": "Bekasi", "district_id": "1234", "postal_code": "17134"},
+        "origin": {
+            "street": "Jl. Kenanga 5",
+            "district": "Bekasi Barat",
+            "city": "Bekasi",
+            "province": "Jawa Barat",
+            "district_id": "1234",
+            "postal_code": "17134",
+        },
         "social": {"instagram": "https://instagram.com/petshop"},
     }
     r = await client.put(f"{API}/content/settings", json=settings, headers=h)
@@ -264,6 +271,7 @@ async def test_faq_pages_and_settings(client: httpx.AsyncClient, session: AsyncS
     assert bad.status_code == 422
     public = (await client.get("/api/v1/content/settings")).json()
     assert public["whatsapp"] == "6281234567890" and public["city"] == "Bekasi"
+    assert public["address"] == "Bekasi Barat, Bekasi, Jawa Barat"  # never the street
     assert "district_id" not in public and "origin" not in public
 
 

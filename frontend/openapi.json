@@ -650,6 +650,45 @@
         }
       }
     },
+    "/api/v1/content/contact": {
+      "post": {
+        "tags": [
+          "content"
+        ],
+        "summary": "Send a message from the contact form (P12)",
+        "operationId": "content_send_contact",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/catalog/products": {
       "get": {
         "tags": [
@@ -15200,6 +15239,47 @@
         ],
         "title": "CheckoutRead"
       },
+      "ContactIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 2,
+            "title": "Name"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "title": "Email"
+          },
+          "phone": {
+            "type": "string",
+            "pattern": "^(\\+?\\d[\\d ]{7,17})?$",
+            "title": "Phone",
+            "default": ""
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Message"
+          },
+          "website": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Website",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "email",
+          "message"
+        ],
+        "title": "ContactIn"
+      },
       "ContrastCheck": {
         "properties": {
           "key": {
@@ -19046,6 +19126,10 @@
             "type": "string",
             "title": "City"
           },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
           "social": {
             "$ref": "#/components/schemas/SocialLinks"
           },
@@ -19070,6 +19154,7 @@
           "whatsapp_message",
           "business_hours",
           "city",
+          "address",
           "social",
           "ga4_measurement_id",
           "meta_pixel_id",

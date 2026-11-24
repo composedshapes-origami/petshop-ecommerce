@@ -32,6 +32,7 @@ describe("CSP (D30, D39)", () => {
     expect(csp.get("frame-src")).toEqual([
       "https://app.midtrans.com",
       "https://app.sandbox.midtrans.com",
+      "https://www.google.com/maps/",
     ]);
     expect(csp.get("connect-src")).toEqual(["'self'", "https://*.midtrans.com"]);
     expect(csp.get("object-src")).toEqual(["'none'"]);
@@ -46,7 +47,10 @@ describe("CSP (D30, D39)", () => {
 
   it("adds Google's GA4 hosts only when analytics is on, and no inline script (D42)", () => {
     const off = directives(contentSecurityPolicy({ nonce: "abc" }));
-    expect([...off.values()].flat().join(" ")).not.toMatch(/google/);
+    // The contact page's map frame (P12) is the only Google entry without analytics.
+    expect(
+      [...off.values()].flat().join(" ").replace("https://www.google.com/maps/", ""),
+    ).not.toMatch(/google/);
     const on = directives(contentSecurityPolicy({ nonce: "abc", analytics: true }));
     expect(on.get("script-src")).toEqual([
       "'self'",
