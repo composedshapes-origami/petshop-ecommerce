@@ -1,31 +1,55 @@
 # Production overlay (D14):
 #   docker compose -f compose.yaml -f compose.prod.yaml up -d --build
-# Adds Caddy (HTTPS) and nightly backups; drops dev ports, bind mounts, Mailpit and the dev S3 (SeaweedFS).
+# Adds Caddy (HTTPS), a migrate step and nightly backups; drops dev ports, bind mounts,
+# Mailpit and the dev S3 (SeaweedFS).
+
+# One production environment for everything built from ./backend (migrate, backend,
+# worker), so they can't drift: the settings refuse to start in production without
+# an https APP_URL, exact CORS_ORIGINS and the D39 secrets.
+x-backend-prod-env: &backend-prod-env
+  APP_ENV: production
+  DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-petshop}:${POSTGRES_PASSWORD:-petshop}@db:5432/${POSTGRES_DB:-petshop}
+  APP_URL: https://${DOMAIN:?set DOMAIN in .env}
+  CORS_ORIGINS: '["https://${DOMAIN}"]'
+  # Caddy replaces X-Forwarded-For with the peer it saw, so the last entry is the client (D39).
+  CLIENT_IP_SOURCE: x-forwarded-for
+  TRUSTED_PROXY_HOPS: 1
+  PROXY_SECRET: ${PROXY_SECRET:?set PROXY_SECRET in .env}
+  SMTP_HOST: ${SMTP_HOST:?set SMTP_HOST in .env}
+  SMTP_PORT: ${SMTP_PORT:-587}
 
 services:
   db:
     ports: !reset []
     restart: unless-stopped
 
+  # Runs `alembic upgrade head` once per `up`, before the backend and worker start.
+  migrate:
+    build: { context: ./backend, target: base }
+    env_file: [.env]
+    environment: *backend-prod-env
+    command: alembic upgrade head
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
   backend:
     build: { context: ./backend, target: base }
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2 --proxy-headers --forwarded-allow-ips=*
-    environment:
-      APP_ENV: production
-      APP_URL: https://${DOMAIN}
-      CORS_ORIGINS: '["https://${DOMAIN}"]'
-      SMTP_HOST: ${SMTP_HOST:?set SMTP_HOST in .env}
-      SMTP_PORT: ${SMTP_PORT:-587}
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2 --no-proxy-headers
+    environment: *backend-prod-env
     depends_on: !override
       db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
     ports: !reset []
     volumes: !reset []
     restart: unless-stopped
 
   worker:
     build: { context: ./backend, target: base }
-    environment:
-      APP_ENV: production
+    environment: *backend-prod-env
+    depends_on: !override
+      migrate: { condition: service_completed_successfully }
+      backend: { condition: service_healthy }
     volumes: !reset []
     restart: unless-stopped
 
@@ -33,8 +57,20 @@ services:
     build: { context: ./frontend, target: prod }
     environment:
       API_INTERNAL_URL: http://backend:8000
+      PROXY_SECRET: ${PROXY_SECRET:?set PROXY_SECRET in .env}
+      TRUST_PROXY: "1"  # Caddy (D39)
+      # CSP img-src: product images come from S3 (D18). Only the URL's origin is used.
+      IMAGE_ORIGINS: ${S3_PUBLIC_URL:?set S3_PUBLIC_URL in .env} ${IMAGE_ORIGINS:-}
     ports: !reset []
     volumes: !reset []
+    depends_on: !override
+      backend: { condition: service_healthy }
+    healthcheck:
+      # /healthz is exempt from the http → https redirect (server.js).
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/healthz').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
     restart: unless-stopped
 
   mailpit:
@@ -51,7 +87,9 @@ services:
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
-    depends_on: [backend, frontend]
+    depends_on:
+      backend: { condition: service_healthy }
+      frontend: { condition: service_healthy }
     restart: unless-stopped
 
   backup:

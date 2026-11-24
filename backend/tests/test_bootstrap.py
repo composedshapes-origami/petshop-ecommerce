@@ -98,6 +98,7 @@ def test_production_accepts_full_config() -> None:
         superadmin_email="owner@toko.id",
         jwt_secret=strong,
         auth_code_secret=strong,
+        proxy_secret=strong,
         app_url="https://toko.id",
         cors_origins=["https://toko.id"],
     )

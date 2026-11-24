@@ -38,8 +38,11 @@ from app.core.bootstrap import ensure_superadmin
 from app.core.config import get_settings
 from app.core.db import SessionFactory
 from app.core.errors import install_error_handlers
+from app.core.headers import SecurityHeadersMiddleware
+from app.core.limits import BodyLimitMiddleware, RateLimitMiddleware
 from app.core.openapi import operation_id
 from app.core.origin import OriginCheckMiddleware
+from app.core.proxy import ProxyMiddleware
 
 API_PREFIX = "/api/v1"
 
@@ -70,8 +73,9 @@ def create_app() -> FastAPI:
         openapi_url="/api/openapi.json",
         lifespan=lifespan,
     )
-    # Starlette runs the last-added middleware first: CORS answers preflights,
-    # then the Origin check refuses cross-site writes (D30).
+    # Starlette runs the last-added middleware first. Outside in: the real client
+    # IP and scheme, security headers on every answer, per-IP limits, body cap,
+    # CORS for preflights, then the Origin check against cross-site writes (D30, D39).
     app.add_middleware(
         OriginCheckMiddleware,
         allowed_origins=settings.cors_origins,
@@ -85,6 +89,10 @@ def create_app() -> FastAPI:
         allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
         max_age=600,
     )
+    app.add_middleware(BodyLimitMiddleware, settings=settings)
+    app.add_middleware(RateLimitMiddleware, settings=settings)
+    app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(ProxyMiddleware, settings=settings)
     install_error_handlers(app)
     if settings.storage_backend == "local":
         # Dev-only image hosting (D18). WebP files written by LocalStorage.
