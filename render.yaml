@@ -155,14 +155,14 @@ services:
 
   # Expiry backstop (D9, D36): expires unpaid orders past their window and releases their
   # stock, asking Midtrans' Status API first. Shop requests also sweep lazily, so this covers
-  # quiet hours. Every 5 minutes; each run takes seconds.
+  # quiet hours. Hourly, on the hour; each run takes seconds.
   - type: cron
     name: petshop-expire-orders
     runtime: python
     plan: starter
     region: singapore
     branch: main
-    schedule: "*/5 * * * *"
+    schedule: "0 * * * *"
     buildCommand: "true"
     startCommand: python deploy/render/run_job.py expire-orders
     envVars:
