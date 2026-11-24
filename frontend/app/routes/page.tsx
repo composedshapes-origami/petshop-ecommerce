@@ -45,11 +45,21 @@ export function meta({ matches, loaderData, location }: Route.MetaArgs) {
   ];
 }
 
-export default function CmsPage({ loaderData }: Route.ComponentProps) {
+// The hooks live below the boundary: a useQuery beside it runs before it hydrates the
+// prefetched data, so on the server it would render the page empty.
+export default function CmsPage(props: Route.ComponentProps) {
+  return (
+    <HydrationBoundary state={props.loaderData.dehydratedState}>
+      <PageBody {...props} />
+    </HydrationBoundary>
+  );
+}
+
+function PageBody({ loaderData }: Route.ComponentProps) {
   const { data: page } = useQuery({ ...pageQuery(loaderData.slug), retry: false });
   const title = page?.title ?? loaderData.fallback;
   return (
-    <HydrationBoundary state={loaderData.dehydratedState}>
+    <>
       <PageHero title={title} crumbs={[{ label: title }]} />
       <div className="mx-auto max-w-3xl px-4 py-10 md:py-16">
         {page?.body ? (
@@ -58,6 +68,6 @@ export default function CmsPage({ loaderData }: Route.ComponentProps) {
           <p className="rounded-card bg-card p-8 text-center text-muted">{t.info.pageEmpty}</p>
         )}
       </div>
-    </HydrationBoundary>
+    </>
   );
 }
