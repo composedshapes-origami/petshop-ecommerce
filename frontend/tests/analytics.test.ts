@@ -144,6 +144,14 @@ describe("GA4 loading (R26, D42)", () => {
     expect(second?.page_location).toBe("https://toko.test/keranjang");
   });
 
+  it("with consent already stored, page views are sent as they are", () => {
+    captureAttribution("https://toko.test/?utm_source=tiktok");
+    localStorage.setItem(CONSENT_KEY, "granted");
+    configureAnalytics(ID);
+    trackPageView("https://toko.test/masuk", "Masuk");
+    expect(events("page_view")[0]?.page_location).toBe("https://toko.test/masuk");
+  });
+
   it("doesn't add tags to a URL that already has its own", () => {
     const href = "https://toko.test/?utm_source=google";
     expect(pageLocation(href, { utm_source: "tiktok" })).toBe(href);

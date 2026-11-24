@@ -53,7 +53,8 @@ declare global {
 
 let measurementId: string | null = null;
 let loaded = false;
-let firstHitSent = false;
+/** Set when "Terima" was clicked on this page: its first page view gets the tab's ad tags. */
+let tagFirstHit = false;
 
 /** The env value as the storefront may use it: a valid `G-…` ID, else null (nothing loads). */
 export function gaIdFrom(raw: string | undefined | null): string | null {
@@ -146,7 +147,10 @@ export function setConsent(choice: Consent): void {
     // the choice holds for this page view at least
   }
   if (choice === "granted") {
-    if (measurementId) loadGtag(measurementId);
+    if (measurementId && !loaded) {
+      tagFirstHit = true;
+      loadGtag(measurementId);
+    }
     consentChanged();
     return;
   }
@@ -186,9 +190,10 @@ function deleteGaCookies(): void {
 }
 
 /**
- * The page's URL for GA4. The first hit after consent carries the tags of the ad
- * link that opened this tab, so GA credits the campaign even if "Terima" came a
- * few pages later.
+ * The page's URL for GA4. The first hit after a fresh "Terima" carries the tags
+ * of the ad link that opened this tab, so GA credits the campaign even if the
+ * visitor accepted a few pages after landing. With consent already stored, GA
+ * saw the landing page itself, so nothing is added.
  */
 export function pageLocation(href: string, touch: Tags | null): string {
   if (!touch) return href;
@@ -203,8 +208,8 @@ export function pageLocation(href: string, touch: Tags | null): string {
 /** On every client-side route change (React Router), and on the first load. Returns whether sent. */
 export function trackPageView(href: string, title: string): boolean {
   if (!loaded) return false;
-  const location = firstHitSent ? href : pageLocation(href, sessionTouch());
-  firstHitSent = true;
+  const location = tagFirstHit ? pageLocation(href, sessionTouch()) : href;
+  tagFirstHit = false;
   gtag("event", "page_view", { page_location: location, page_title: title });
   return true;
 }
@@ -277,5 +282,5 @@ export function trackPurchaseOnce(order: PaidOrder, now = new Date()): boolean {
 export function resetAnalyticsForTests(): void {
   measurementId = null;
   loaded = false;
-  firstHitSent = false;
+  tagFirstHit = false;
 }
