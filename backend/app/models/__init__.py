@@ -29,6 +29,7 @@ from app.models.rbac import MenuNode, Permission, RolePermission
 from app.models.search import SearchEvent
 from app.models.shipping import ShippingCache, ShippingNotification
 from app.models.vouchers import Voucher, VoucherCategory, VoucherProduct, VoucherRedemption
+from app.models.wishlist import WishlistItem
 
 __all__ = [
     "Address",
@@ -72,4 +73,5 @@ __all__ = [
     "VoucherCategory",
     "VoucherProduct",
     "VoucherRedemption",
+    "WishlistItem",
 ]

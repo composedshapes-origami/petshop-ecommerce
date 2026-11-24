@@ -12,6 +12,7 @@ from app.core.db import SessionDep
 from app.integrations.storage import ObjectStorage, get_storage
 from app.schemas.common import Page, PageParams
 from app.schemas.shop import ShopCategory, ShopFacets, ShopFilters, ShopProduct, ShopProductCard
+from app.schemas.wishlist import ProductIds
 from app.services import search_log
 from app.services import shop as shop_service
 
@@ -57,6 +58,19 @@ async def log_search(
         session, storage, body.term, request.client.host if request.client else None
     )
     return Response(status_code=204)
+
+
+@router.post(
+    "/products/by-ids",
+    response_model=list[ShopProductCard],
+    status_code=200,
+    summary="Cards for a list of product ids (wishlist page)",
+    name="list_products_by_ids",
+)
+async def list_products_by_ids(
+    body: ProductIds, session: SessionDep, storage: StorageDep
+) -> list[ShopProductCard]:
+    return await shop_service.cards_by_ids(session, storage, body.ids)
 
 
 @router.get(

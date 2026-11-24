@@ -218,6 +218,38 @@ async def test_blog_sanitised_scheduled_and_public(
     assert (await client.get(f"/api/v1/content/blog/{post['slug']}")).status_code == 200
     assert (await client.get("/api/v1/content/blog/nanti")).status_code == 404
     assert (await client.get("/api/v1/content/blog?tag=anjing")).json()["total"] == 1
+    assert (await client.get("/api/v1/content/blog?tag=kucing")).json()["total"] == 0
+
+
+async def test_blog_category_filter_and_facets(
+    client: httpx.AsyncClient, session: AsyncSession
+) -> None:
+    h = bearer(await superadmin(session))
+    base = {"body": "<p>Isi</p>", "status": "published"}
+    for title, category, tags in (
+        ("Satu", "Tips", ["anjing", "makanan"]),
+        ("Dua", "Tips", ["kucing"]),
+        ("Tiga", "Berita", ["anjing"]),
+    ):
+        r = await client.post(
+            f"{API}/content/blog",
+            json={**base, "title": title, "category": category, "tags": tags},
+            headers=h,
+        )
+        assert r.status_code == 201, r.text
+    await client.post(
+        f"{API}/content/blog",
+        json={**base, "title": "Draf", "category": "Rahasia", "status": "draft"},
+        headers=h,
+    )
+    by_cat = (await client.get("/api/v1/content/blog?category=tips")).json()
+    assert sorted(p["title"] for p in by_cat["items"]) == ["Dua", "Satu"]
+    facets = (await client.get("/api/v1/content/blog/facets")).json()
+    assert facets["categories"] == [
+        {"name": "Tips", "count": 2},
+        {"name": "Berita", "count": 1},
+    ]  # drafts never show up
+    assert facets["tags"][0] == {"name": "anjing", "count": 2}
 
 
 async def test_faq_pages_and_settings(client: httpx.AsyncClient, session: AsyncSession) -> None:

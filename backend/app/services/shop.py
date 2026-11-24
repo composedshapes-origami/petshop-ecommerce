@@ -402,3 +402,17 @@ async def facets(session: AsyncSession, pet_type: str | None) -> ShopFacets:
         min_price=price.lo,
         max_price=price.hi,
     )
+
+
+async def cards_by_ids(
+    session: AsyncSession, storage: ObjectStorage, ids: list[uuid.UUID]
+) -> list[ShopProductCard]:
+    """Cards for these products, in the order given. Hidden or deleted ones are left out."""
+    if not ids:
+        return []
+    rows = await fetch_rows(session, _visible_products(_aggregate()).where(_pt.c.id.in_(ids)))
+    by_id = {r.id: r for r in rows}
+    found = [i for i in dict.fromkeys(ids) if i in by_id]
+    images = await covers(session, storage, found)
+    sales = await _sale_info(session, found)
+    return [_card(by_id[i], images.get(i, []), sales.get(i, (None, None))) for i in found]
