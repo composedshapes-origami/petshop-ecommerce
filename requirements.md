@@ -124,7 +124,7 @@ Separate route tree with an admin-only layout. Reuses the same API with admin sc
 - **A8 Sales reports:** revenue, order count and average order value by day, week and month, with a date range picker. Chart (D3.js, D28) plus table. Built on TimescaleDB continuous aggregates (D5).
 - **A9 Best sellers:** top products and variants by quantity and by revenue for a date range.
 - **A10 Excel export:** `.xlsx` export for orders, customers, products/stock, sales reports and best sellers, with the current filters applied.
-- **A11 Content:** homepage banners (image, link, schedule), blog posts (rich text, cover, category, tags, SEO fields), FAQ entries, static pages (About, Shipping & Return), store settings (store name, origin address, WhatsApp number, social links, tracking IDs).
+- **A11 Content:** the homepage hero photo (one image with alt text, at least 1200 × 500 px), homepage banners (image, link, schedule), blog posts (rich text, cover, category, tags, SEO fields), FAQ entries, static pages (About, Shipping & Return), store settings (store name, origin address, WhatsApp number, social links, tracking IDs).
 - **A13 Menu Builder** (`/admin/menus/:menuKey`, built with usednd-menu's tree editor). Covers three menus: `header` (storefront main nav, 2 levels), `footer` (link groups, 2 levels) and `admin` (dashboard sidebar).
   - Drag to reorder and nest, plus Add New, Edit and Delete for text, URL and icon.
   - Changes save automatically. The storefront picks them up on the next page load.
@@ -227,7 +227,7 @@ The screenshots are the **Petly** HTML template. Use them for layout, spacing, c
 - **V4 Inner page hero:** big centered title, breadcrumb, aqua gradient with a wave (every inner screenshot).
 - **V5 Footer:** dark navy with a faint pet photo overlay. Tagline, logo, social icons, address, email, WhatsApp, and Terms/Privacy/Cookie links. **Drop the "Download For" app-store buttons** since there's no app.
 - **V6 Homepage sections**, in this order (from `14-home-variant-b`, trimmed to scope):
-  1. Hero with headline, CTA and pet photo
+  1. Hero with headline, CTA and pet photo (the photo is uploaded in A11; with none the hero is plain)
   2. Pet categories: **Anjing and Kucing only**, not the template's birds, fish, hamster and rabbit, plus product-type chips (Treats, Snack, Makanan, Aksesoris)
   3. Featured products
   4. Promo banner ("Up to 30% OFF" block)
