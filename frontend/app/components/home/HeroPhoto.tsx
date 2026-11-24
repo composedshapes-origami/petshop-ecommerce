@@ -16,7 +16,6 @@ export function HeroPhoto({ image, alt }: { image: MediaRead | null; alt: string
       width={image.width}
       height={image.height}
       fetchPriority="high"
-      decoding="async"
       className="mt-12 aspect-[4/3] w-full rounded-card object-cover sm:aspect-[16/9] lg:aspect-[21/9]"
     />
   );

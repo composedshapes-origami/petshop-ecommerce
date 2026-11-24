@@ -37,14 +37,24 @@ export async function loader() {
 const primary =
   "inline-flex min-h-12 items-center rounded-full bg-sun-400 px-7 font-semibold text-navy-900 transition-transform hover:bg-sun-500 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy-900";
 
+// The hooks live below the boundary: a useQuery beside it runs before it hydrates the
+// prefetched data, so on the server it would render every section empty.
 export default function Home({ loaderData }: Route.ComponentProps) {
+  return (
+    <HydrationBoundary state={loaderData.dehydratedState}>
+      <HomeSections />
+    </HydrationBoundary>
+  );
+}
+
+function HomeSections() {
   const featured = useQuery(productsQuery(FEATURED)).data?.items ?? [];
   const promo = (useQuery(bannersQuery()).data ?? []).find((b) => b.placement === "promo");
   const posts = useQuery(latestPostsQuery(3)).data?.items ?? [];
   const home = useQuery(homeContentQuery()).data;
 
   return (
-    <HydrationBoundary state={loaderData.dehydratedState}>
+    <>
       {/* 1. Hero: one idea, one action. */}
       <section className="hero-wave">
         <div className="mx-auto flex max-w-6xl flex-col items-center px-4 pt-16 pb-12 text-center md:pt-24 md:pb-16">
@@ -183,6 +193,6 @@ export default function Home({ loaderData }: Route.ComponentProps) {
           </ul>
         </section>
       ) : null}
-    </HydrationBoundary>
+    </>
   );
 }

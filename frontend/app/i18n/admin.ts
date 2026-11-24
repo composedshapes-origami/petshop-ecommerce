@@ -141,7 +141,7 @@ export const ta = {
   homeHero: {
     panel: "Beranda",
     label: "Foto utama beranda",
-    hint: "Tampil besar di bagian atas beranda. Minimal 1200 × 500 px; foto lebar (mis. 1600 × 700) paling pas. Tanpa foto, beranda tetap polos seperti sekarang.",
+    hint: "Tampil besar di bagian atas beranda. Minimal 1200 × 500 px; foto lebar (mis. 1600 × 700) paling pas. Taruh bagian penting di tengah: di HP kiri-kanan foto terpotong. Tanpa foto, beranda tetap polos.",
     empty: "Belum ada foto. Beranda tampil polos.",
     upload: "Unggah foto",
     replace: "Ganti",
