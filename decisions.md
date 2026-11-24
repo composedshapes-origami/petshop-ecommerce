@@ -164,6 +164,7 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
 ### D18 · Images in S3-compatible storage, resized on upload — Accepted, 2026-11-04
 - **Decision:** admin uploads go to the backend, which uses Pillow to create WebP versions at 400, 800 and 1600 px wide and stores them in an S3-compatible bucket (MinIO in dev; Cloudflare R2 or a local provider in prod). The database stores only the keys.
 - **Why:** fast images for N1, a stateless API for N5, and backups that don't depend on the server's disk.
+- **Changed by D43:** production now keeps images on a persistent disk. The resizing and keys are unchanged, and S3 still works with `STORAGE_BACKEND=s3`.
 
 ### D19 · usednd-menu for the Menu Builder, Roles & Permissions and the admin sidebar — Accepted, 2026-11-04
 - **Decision:** use Iwan's `usednd-menu` library for A13 (tree editor), A14 (RBAC table) and the admin sidebar (production `sidebar` with `visibleRoles`).
@@ -424,3 +425,21 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
   - *Last-touch attribution:* the owner asked "which ad brought them in"; last touch over-credits brand searches and retargeting.
   - *A `sales_events` column + aggregate rebuild for A21:* see above.
 - **Not done:** Meta Pixel (M4) and `add_payment_info` (M2). Google Ads conversion import and Meta/TikTok Conversions API are P2.
+
+
+### D43 · Images on a persistent disk (Render Disk / compose `media` volume) — Accepted, 2026-11-24
+- **Numbering:** D41 is on `feat/marketplace` (PR #7, unmerged), so this is D43.
+- **Decision:** production uses `STORAGE_BACKEND=local`. `LocalStorage` writes the WebP files (D18, unchanged) under `MEDIA_DIR=/var/data/media`, and the backend serves them at `/media` with `Cache-Control: public, max-age=31536000, immutable` and `Content-Disposition: inline` (`MediaFiles`). Every upload gets new keys, so a file never changes.
+  - **Render:** `petshop-backend` moves to the Starter plan ($7/month; free services can't have a disk) with a 1 GB Render Disk `petshop-media` mounted at `/var/data/media` ($0.25/GB/month). Images load from `MEDIA_PUBLIC_URL=https://<backend>.onrender.com/media`, so the frontend's `IMAGE_ORIGINS` must be the backend's origin.
+  - **Compose (prod):** a named `media` volume on the backend at the same path. Caddy sends `/media/*` to the backend, so images are same-origin (`MEDIA_PUBLIC_URL=https://DOMAIN/media`) and the CSP needs no extra image origin. The backup service tars the volume nightly, kept like the dumps.
+  - **Permissions:** the image runs as `app` (uid 10001). Render mounts the disk root-owned, so the Render-only `prod` Docker stage starts as root and `render-start.sh` runs `chown app` on `MEDIA_DIR`, then drops to `app` with `setpriv` before migrating and serving. Compose's fresh named volume copies the image's `/var/data/media` owner (`app`). The app checks at startup that `MEDIA_DIR` is writable and refuses to start if not.
+  - **Settings guard:** in production, `local` needs an absolute `MEDIA_DIR` and a public https `MEDIA_PUBLIC_URL`, or the backend won't start.
+- **Why:** Iwan prefers Render's own disk to a separate S3 provider. It costs $7.25/month in total, one bill, and the backend stops sleeping on the paid plan.
+- **Costs and limits:**
+  - **One instance:** a service with a disk can't scale out (N5).
+  - **Deploys:** each deploy has a few seconds of downtime, because Render stops the old instance before starting the new one.
+  - **Size:** the disk can grow but never shrink.
+  - **Render backups:** daily snapshots, kept 7 days, restored only as a whole disk.
+  - **Not on the CDN:** images come from the backend itself.
+- **Moving off it:** set `STORAGE_BACKEND=s3` with `S3_*`, copy the files across keeping the same keys, and nothing in the database changes.
+- **Existing images:** none on Render yet (uploads failed without S3), so nothing to migrate.

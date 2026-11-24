@@ -14,7 +14,7 @@
 | SUPERADMIN email (open question 10) | Client | Production start (D22) |
 | Open questions 1–8 in `requirements.md` §12 | Client | Product import, design; Q1 origin answered (Cakung, Jakarta Timur), warehouse count still open |
 | Midtrans and KiriminAja sandbox accounts (in the client's name) | Client | M4 |
-| Render demo: an S3 bucket (`S3_*`) (D34) | Iwan | Image uploads on Render. The site is live at https://petshop-frontend-ei1r.onrender.com (backend https://petshop-backend-0qpm.onrender.com), and admin login by emailed code works. The free database expires 30 days after 2026-11-05 |
+| Render demo: upgrade `petshop-backend` to Starter + 1 GB disk (D43, $7.25/month), then set `MEDIA_PUBLIC_URL` and the frontend's `IMAGE_ORIGINS` | Iwan | Image uploads on Render. The site is live at https://petshop-frontend-ei1r.onrender.com (backend https://petshop-backend-0qpm.onrender.com), and admin login by emailed code works. The free database expires 30 days after 2026-11-05 |
 | Laptop disk is full (4 GB free of 461 GB), which made SeaweedFS refuse uploads | Iwan: free disk space, then recreate `s3` (compose now reserves only 256 MiB) | Real uploads in Docker dev. `STORAGE_BACKEND=local` works meanwhile |
 
 ## Milestones (12-week plan from the proposal)
@@ -113,6 +113,16 @@ Only the items that are started, done or at risk go here. Everything else is "No
 - **Product data.** If the client has no clean spreadsheet, entering the content will eat the timeline. Product entry isn't in the quote.
 
 ## Session log
+- **2026-11-24 (images on a Render Disk, D43), branch `feat/render-disk-media` off `main` 52c4b5a, not pushed:**
+  - **Done:**
+    - `STORAGE_BACKEND=local` is allowed in production with an absolute `MEDIA_DIR` and https `MEDIA_PUBLIC_URL`.
+    - `/media` is served with immutable caching, and the app refuses to start if `MEDIA_DIR` isn't writable.
+    - `render.yaml`: backend on Starter with the `petshop-media` 1 GB disk, S3 variables replaced by the media settings, plus `IMAGE_ORIGINS` on the frontend.
+    - `render-start.sh` hands the disk to `app`, then drops root.
+    - `compose.prod.yaml` matches: `media` volume, Caddy `/media/*` to the backend, and the backup tars the volume.
+    - Tests: `tests/test_media_disk.py`. The backend suite passes (315), and ruff and pyright are clean.
+  - **Not done:** no Docker access here, so the image, compose and Caddy weren't run. On Render the `chown`/`setpriv` start is untested until the first deploy with the disk.
+  - **Billing:** syncing the Blueprint after merge upgrades the backend to Starter and creates the disk ($7.25/month).
 - **2026-11-24 (GA4 and ad sources, R26), branch `feat/google-analytics` off `main` dda9a9b, not pushed:**
   - **Backend:** `orders` gets `utm_source/medium/campaign/term/content`, `gclid`, `fbclid`, `ttclid`, `landing_path`, `attributed_at` and an index on `paid_at` (migration **0018**, plus a "Sumber Iklan" node under Laporan with the Penjualan node's grants). `POST /checkout` takes an optional `attribution` block, cleaned by `schemas/attribution.py` and never refused; touches older than 30 days are dropped. Admin order detail returns `attribution` (source/medium named from the click ID when there's no UTM). `GET /api/v1/admin/reports/attribution?date_from&date_to` (`reports:list`, `AuditDep`) groups paid orders by source/medium/campaign.
   - **Frontend:** `lib/analytics.ts` (gtag loader, Consent Mode v2, `track`, `trackPurchaseOnce`), `lib/attribution.ts` (first touch, 30 days), `<StorefrontAnalytics>` in the shop layout (banner, page views, UTM capture), "Pengaturan cookie" in the footer, events on product, checkout and payment pages, `attribution` sent at checkout. Admin: "Sumber kunjungan" panel on order detail, `/admin/reports/attribution`. The A11 GA4 field is read-only (D42).

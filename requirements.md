@@ -255,8 +255,8 @@ The screenshots are the **Petly** HTML template. Use them for layout, spacing, c
   - Secrets live only in env vars, never in the repo.
   - Dependency audits (`pip-audit`, `bun audit`) in CI, and an OWASP ZAP baseline scan of staging before launch.
 - **N3 Accessibility:** WCAG 2.2 AA contrast, keyboard navigation, labels on every input, alt text required on product images in admin.
-- **N4 Backups.** Daily `pg_dump` (TimescaleDB-aware) at 02:00 WIB, 14 daily + 8 weekly kept, copied off the server to S3-compatible storage. Uploaded images are backed up the same way. The restore steps are written down in the docs and tested once before launch.
-- **N5 Scalability:** stateless API (any number of replicas), images in S3-compatible storage, not local disk. Indexes on every filter/sort column.
+- **N4 Backups.** Daily `pg_dump` (TimescaleDB-aware) at 02:00 WIB, 14 daily + 8 weekly kept, copied off the server to S3-compatible storage. Uploaded images are backed up too: a nightly archive of the `media` volume in compose, Render Disk snapshots (daily, 7 days) on Render (D43). The restore steps are written down in the docs and tested once before launch.
+- **N5 Scalability:** stateless API (any number of replicas). Images sit on one persistent disk for now (D43), which limits the backend to one instance; moving them to S3-compatible storage (D18) lifts that. Indexes on every filter/sort column.
 - **N6 Observability:** structured JSON logs, a request ID on every request, a `/health` endpoint, error tracking (Sentry, free tier).
 - **N7 Time.** Store everything in UTC and show it in `Asia/Jakarta` (WIB).
 - **N8 Handover.** Source code in a Git repo owned by the client, database access, domain/hosting/Midtrans/KiriminAja accounts in the client's name, `README` that boots everything with `docker compose up`, an admin user manual (Bahasa Indonesia, with screenshots), a maintenance runbook (deploy, backup, restore, rotate keys), and a 1–2 hour training session.
