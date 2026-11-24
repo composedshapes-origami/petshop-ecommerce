@@ -1,31 +1,60 @@
 # Production overlay (D14):
 #   docker compose -f compose.yaml -f compose.prod.yaml up -d --build
-# Adds Caddy (HTTPS) and nightly backups; drops dev ports, bind mounts, Mailpit and the dev S3 (SeaweedFS).
+# Adds Caddy (HTTPS), a migrate step and nightly backups; drops dev ports, bind mounts,
+# Mailpit and the dev S3 (SeaweedFS). Images live on the `media` volume and Caddy serves
+# them from /media on the same domain, like the Render Disk in render.yaml (D43).
+
+# One production environment for everything built from ./backend (migrate, backend,
+# worker), so they can't drift: the settings refuse to start in production without
+# an https APP_URL, exact CORS_ORIGINS and the D39 secrets.
+x-backend-prod-env: &backend-prod-env
+  APP_ENV: production
+  DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-petshop}:${POSTGRES_PASSWORD:-petshop}@db:5432/${POSTGRES_DB:-petshop}
+  APP_URL: https://${DOMAIN:?set DOMAIN in .env}
+  CORS_ORIGINS: '["https://${DOMAIN}"]'
+  # Caddy replaces X-Forwarded-For with the peer it saw, so the last entry is the client (D39).
+  CLIENT_IP_SOURCE: x-forwarded-for
+  TRUSTED_PROXY_HOPS: 1
+  PROXY_SECRET: ${PROXY_SECRET:?set PROXY_SECRET in .env}
+  SMTP_HOST: ${SMTP_HOST:?set SMTP_HOST in .env}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  # Images on the `media` volume, served at https://DOMAIN/media (D43, as render.yaml).
+  STORAGE_BACKEND: local
+  MEDIA_DIR: /var/data/media
+  MEDIA_PUBLIC_URL: https://${DOMAIN}/media
 
 services:
   db:
     ports: !reset []
     restart: unless-stopped
 
+  # Runs `alembic upgrade head` once per `up`, before the backend and worker start.
+  migrate:
+    build: { context: ./backend, target: base }
+    env_file: [.env]
+    environment: *backend-prod-env
+    command: alembic upgrade head
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
   backend:
     build: { context: ./backend, target: base }
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2 --proxy-headers --forwarded-allow-ips=*
-    environment:
-      APP_ENV: production
-      APP_URL: https://${DOMAIN}
-      CORS_ORIGINS: '["https://${DOMAIN}"]'
-      SMTP_HOST: ${SMTP_HOST:?set SMTP_HOST in .env}
-      SMTP_PORT: ${SMTP_PORT:-587}
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2 --no-proxy-headers
+    environment: *backend-prod-env
     depends_on: !override
       db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
     ports: !reset []
-    volumes: !reset []
+    volumes: !override [media:/var/data/media]
     restart: unless-stopped
 
   worker:
     build: { context: ./backend, target: base }
-    environment:
-      APP_ENV: production
+    environment: *backend-prod-env
+    depends_on: !override
+      migrate: { condition: service_completed_successfully }
+      backend: { condition: service_healthy }
     volumes: !reset []
     restart: unless-stopped
 
@@ -33,15 +62,29 @@ services:
     build: { context: ./frontend, target: prod }
     environment:
       API_INTERNAL_URL: http://backend:8000
+      GA_MEASUREMENT_ID: ${GA_MEASUREMENT_ID:-}  # the shop's G-… ID; empty = no GA4 (D42)
+      PROXY_SECRET: ${PROXY_SECRET:?set PROXY_SECRET in .env}
+      TRUST_PROXY: "1"  # Caddy (D39)
+      # CSP img-src: images are on this domain under /media ('self', D43).
+      # Extra origins only, space-separated.
+      IMAGE_ORIGINS: ${IMAGE_ORIGINS:-}
     ports: !reset []
     volumes: !reset []
+    depends_on: !override
+      backend: { condition: service_healthy }
+    healthcheck:
+      # /healthz is exempt from the http → https redirect (server.js).
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/healthz').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
     restart: unless-stopped
 
   mailpit:
     profiles: ["dev-only"]  # prod sends through the real provider's SMTP (D11)
 
   s3:
-    profiles: ["dev-only"]  # prod uses external S3-compatible storage (D18)
+    profiles: ["dev-only"]  # prod keeps images on the `media` volume (D43)
 
   proxy:
     image: caddy:2
@@ -51,7 +94,9 @@ services:
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
-    depends_on: [backend, frontend]
+    depends_on:
+      backend: { condition: service_healthy }
+      frontend: { condition: service_healthy }
     restart: unless-stopped
 
   backup:
@@ -59,10 +104,11 @@ services:
     env_file: [.env]
     environment:
       PGHOST: db
-    volumes: [backup-data:/backups]
+    volumes: [backup-data:/backups, media:/media:ro]
     depends_on: [db]
     restart: unless-stopped
 
 volumes:
   caddy-data:
   backup-data:
+  media:  # uploaded images (D43), = the Render Disk

@@ -1,13 +1,13 @@
 # Petshop E-commerce
 
-A direct-to-customer online shop for an Indonesian business that sells snacks, treats and supplies for **dogs and cats**. It has a mobile-first storefront and an admin dashboard. The point is to make the client less dependent on Shopee and Tokopedia: sell direct, own the customer list, and win repeat orders. The client also keeps selling on five marketplaces (TikTok Shop, Shopee, Tokopedia, Blibli, Lazada), so the admin prices for them and keeps one stock across all channels (R23–R25, D40, D41, M8: built against a fake platform; real connectors wait on open question 11).
+A direct-to-customer online shop for an Indonesian business that sells snacks, treats and supplies for **dogs and cats**. It has a mobile-first storefront and an admin dashboard. The point is to make the client less dependent on Shopee and Tokopedia: sell direct, own the customer list, and win repeat orders. The client also keeps selling on five marketplaces (TikTok Shop, Shopee, Tokopedia, Blibli, Lazada), so the admin prices for them and keeps one stock across all channels (R23–R25, D40, D41, M8: built against a fake platform; real connectors wait on open question 11). To see which ads (Meta, TikTok, Google) bring visitors and sales, the storefront runs GA4 behind a consent banner and stores each order's first-touch ad source itself (R26, D42).
 
 Read these before writing code:
 
 | File | What it holds |
 |---|---|
 | `requirements.md` | Every page and feature, with IDs (P*, R*, A*, M*, V*, N*). **The spec.** |
-| `decisions.md` | Why the stack and architecture are what they are (D1–D41). Check it before changing anything structural. |
+| `decisions.md` | Why the stack and architecture are what they are (D1–D43). Check it before changing anything structural. |
 | `coding_style.md` | How code is written: layout, layers, naming, tests. |
 | `project_status.md` | What's done, what's next and what's blocked. **Update it at the end of every work session.** |
 | `docs/design-references/` | Screenshots of the Petly template, which is the visual reference only (D12). |
@@ -56,7 +56,7 @@ Read these before writing code:
 11. **No passwords anywhere.** Everyone logs in by email + 6-digit code (see below). There is no register page for anyone: customers sign up by their first code login, and staff are added by the SUPERADMIN (D25). Never add a password field or a "forgot password" flow (D21).
 12. **The first user is the SUPERADMIN from `.env`.** It's the first account with Admin Dashboard access, and the only one that can add, suspend or remove other admin users. Never hard-code an admin email or seed an admin in a migration (D22, D25).
 13. **Admin access = added by the SUPERADMIN + active + role + action.** Nobody can make themselves an admin. Every admin API call checks the user is active staff, then `(menu, action)` against their roles (D20, D25, D26).
-14. **Everything added in the Admin Dashboard shows up in the shop** (R22). The storefront has no hard-coded catalog, banners, menus or page text. See "Admin data on the storefront".
+14. **Everything added in the Admin Dashboard shows up in the shop** (R22). Exception: the GA4 ID is server config (`GA_MEASUREMENT_ID`), not the A11 field (D42). The storefront has no hard-coded catalog, banners, menus or page text. See "Admin data on the storefront".
 15. **Security is part of done** (N2, D30). Frontend and backend are HTTPS only, CORS lets only our frontend in, all SQL is parameterised and all user content is escaped or sanitised. See "Security".
 
 ## Admin Dashboard (`/admin`, A1–A17)
@@ -87,6 +87,8 @@ One client-rendered route tree (D2) under `app/routes/admin/`, with its own layo
 | A18 | Marketplace pricing (R23) | `/admin/marketplace/pricing` | `marketplace` | Recommended selling price per variant and platform from HPP, target profit and the platform's dated fee rates, worked backwards, since fees are a % of the price. Breakdown like the platform's own |
 | A19 | Marketplace channels & stock (R24) | `/admin/marketplace` | `marketplace` | Platform connections, daily orders per platform, one stock balance pushed to every platform, SKU mapping, reorder dates from sales speed and lead time |
 | A20 | Data retention (R25) | `/admin/settings/retention` | **SUPERADMIN only** (section `settings`) | Keep business data at least N years. N can't be shorter than the longest product warranty. Changes are logged |
+| A22 | Popular search terms (R26) | `/admin/reports/search-terms` | `reports` | Top storefront search terms and zero-result terms from the anonymous search log. Organic Google keywords are in Search Console, not here (D42) |
+| A21 | Ad sources (R26) | `/admin/reports/attribution` | `reports` | Paid orders and revenue by first-touch source / medium / campaign for a WIB date range. Reads `orders`, not the aggregates (D42). A4 order detail shows the same source |
 
 ### Rules
 - **Pages follow one pattern:** a list with URL-driven filters (`?status=paid&from=…`, so a reload or shared link keeps them), server-side pagination and sorting, and a detail or edit page. Filters live in the URL, not in Zustand.
@@ -94,7 +96,7 @@ One client-rendered route tree (D2) under `app/routes/admin/`, with its own layo
 - **Order status changes go through one transition table** in `services/orders.py`. Staff can't set `paid`. Only the Midtrans webhook can (D8). Cancelling an unpaid order releases stock. "Refunded" is marked by hand after the refund is done in the Midtrans dashboard, and it writes negative `sales_events` rows.
 - **Payments is a monitor, not a control panel.** No buttons that change money. It shows what Midtrans told us, including signature failures and duplicate notifications.
 - **Vouchers:** the same `services/vouchers.py` validates at checkout and computes the admin usage stats. Usage counts are locked with `FOR UPDATE`. A voucher that has been used can be deactivated but not deleted.
-- **Reports read only the continuous aggregates** (`sales_daily`, `sales_by_variant_daily`), never a `GROUP BY` over `orders` (D5). Dates are picked and shown in **WIB**, sent to the API as UTC. Today's numbers come from real-time aggregation, so they're live.
+- **Reports read only the continuous aggregates** (`sales_daily`, `sales_by_variant_daily`), never a `GROUP BY` over `orders` (D5). The exceptions are A21, which groups paid orders by their attribution label, and A22, which reads the search log (D42). Dates are picked and shown in **WIB**, sent to the API as UTC. Today's numbers come from real-time aggregation, so they're live.
 - **Excel export is generated by the backend** (D24): `GET /api/v1/admin/<key>/export.xlsx` takes the same query params as the list endpoint and streams the file with `openpyxl` in write-only mode. Money goes in as numbers with an `"Rp" #,##0` format, not text, so the client can sum it. File name: `<section>-<YYYYMMDD-HHmm>-WIB.xlsx`. Cap it at 50,000 rows and return `422 EXPORT_TOO_LARGE` beyond that.
 - **Every staff activity is logged, the SUPERADMIN's included** (D27). See "Admin activity log" below.
 - **Admin requests have one transaction boundary: `AuditDep`** (`app/core/audit.py`, D32). Every admin router is created with `admin_router()`, which wraps each route in it. Admin services only `flush()`. On success `AuditDep` adds the activity row and commits both together. On any error it rolls back, then commits a row recording the refused or failed attempt. Describe changes with `audit.record(entity, id, before=…, after=…)`. Never `commit()` inside an admin service.
@@ -191,7 +193,7 @@ Staff upload `logo` and `logo_inverse` in `/admin/branding` (`components/admin/B
 - **Image rules:** same pipeline as other uploads: PNG, JPEG or WebP, no SVG (D30), re-encoded to WebP with transparency kept. `MIN_SIDE` (100 px) applies to the shortest side, but for `purpose=brand` only to the width, so a wide, short logo is accepted.
 - **Deleting:** `media.usage()` counts `brand_versions` of every status, including archived ones, because "Pulihkan" can bring them back. A logo in any version answers `409 MEDIA_IN_USE`.
 - **Logging and cache:** upload, publish and restore go through `AuditDep` (D27, D32). A new logo appears on the next page load (R22).
-- **Needs S3:** uploads fail with `503 STORAGE_UNAVAILABLE` until the `S3_*` settings are set. The Render demo doesn't have them yet.
+- **Storage:** uploads go to the Render Disk / compose `media` volume (`STORAGE_BACKEND=local`, D43). With `STORAGE_BACKEND=s3` and no working `S3_*` they fail with `503 STORAGE_UNAVAILABLE`.
 
 ### Flow in `/admin/branding`
 1. **Edit the draft.** The form shows a live preview panel (header, product card, button, footer) using the same CSS variables. Saving needs `update` on `branding` (D26).
@@ -324,8 +326,9 @@ There is **no password**, and **customers have no register page**. The same code
 - **Production and staging are HTTPS only.** Caddy terminates TLS for both: `https://<domain>/` → frontend, `https://<domain>/api/*` → backend, with automatic Let's Encrypt certificates and renewal. Plain HTTP on `:80` only redirects to HTTPS (`308`). TLS 1.2 is the minimum (Caddy's default, TLS 1.3 preferred).
 - **The backend and frontend are never exposed directly.** In `compose.prod.yaml` they publish no ports. They're reachable only through Caddy on the internal Docker network, which is the only place plain HTTP is allowed.
 - **HSTS:** `Strict-Transport-Security: max-age=31536000; includeSubDomains`. Add `preload` only after the client confirms every subdomain is HTTPS.
-- **The backend knows it's behind HTTPS:** uvicorn runs with `--proxy-headers --forwarded-allow-ips=<proxy network>`, never `*`. Then `request.url` is `https://…` and redirects, OpenAPI URLs and email links all use HTTPS.
-- **Cookies:** the refresh cookie is `Secure; HttpOnly; SameSite=Lax; Path=/api/v1/auth` in every non-dev environment. Production refuses to start if `APP_URL` isn't `https://`.
+- **Render demo (D34):** Render's edge terminates TLS and redirects HTTP for `*.onrender.com`. There's no Caddy, so the apps set every header themselves (D39).
+- **The backend knows it's behind HTTPS (D39):** uvicorn runs with `--no-proxy-headers`, never `--forwarded-allow-ips=*` (that trusts the client-written leftmost X-Forwarded-For entry). `app.core.proxy.ProxyMiddleware` sets the client IP and scheme from `CLIENT_IP_SOURCE`: `peer` (dev), `x-forwarded-for` with `TRUSTED_PROXY_HOPS` counted from the right (Caddy: 1), or `true-client-ip` (Render's Cloudflare edge). The frontend's /api proxy sends `X-Petshop-Client-IP` + `X-Petshop-Proxy-Secret`; only the right `PROXY_SECRET` makes the backend trust it, and SSR calls with the secret alone skip the per-IP limits. In production a proxied plain-http request gets a `308` to https (not `/api/v1/health`).
+- **Cookies:** the refresh cookie is `Secure; HttpOnly; SameSite=Lax; Path=/api/v1/auth` in every non-dev environment. Production refuses to start if `APP_URL` isn't `https://`, if `PROXY_SECRET` is under 32 chars, if a set `JOBS_SECRET` is under 32 chars, or with `RATE_LIMIT_ENABLED=false`.
 - **Third parties:** the Midtrans notification URL, KiriminAja, SMTP (STARTTLS or TLS) and S3 are all called over HTTPS/TLS. `httpx` keeps certificate verification on, and `verify=False` is never allowed.
 - **Dev:** plain `http://localhost` is fine by default. `docker compose --profile https up` adds Caddy with `tls internal` at `https://petshop.localhost:8443` for testing Secure cookies, CSP and Midtrans redirects like production.
 
@@ -345,27 +348,40 @@ There is **no password**, and **customers have no register page**. The same code
 - **`text()` only with named binds** (`text("… WHERE id = :id").bindparams(id=…)`). Never put user input into SQL with an f-string, `%`, `.format()` or concatenation, and that includes `ORDER BY`, column names, `LIMIT` and `INTERVAL`.
 - **Sort and filter fields come from allow-lists:** `SORTS = {"price": Product.price, "newest": Product.created_at}`. An unknown key returns `422`. A user string never becomes an identifier.
 - **Search:** `ilike` with `%` and `_` escaped in the user's term (`escape="\\"`), or Postgres full-text with `plainto_tsquery(:q)`.
-- **Least privilege:** the app connects as `petshop_app`, with no DDL, no superuser and only `INSERT, SELECT` on the activity log (D27). Only migrations run as the owner.
+- **Least privilege:** the app connects as `petshop_app`, with no DDL, no superuser and only `INSERT, SELECT` on the activity log (D27). Only migrations run as the owner. **Not built yet** (M5/M7, compose.prod); the Render demo keeps one owner user (D39).
 - **Ruff `S608`** (SQL built from strings) is on and must not be ignored. Tests send `' OR 1=1 --`, `'; DROP TABLE …` and similar payloads to every search, filter and sort parameter and expect normal results or `422`.
 
 ### XSS
-- **React escapes by default. Keep it that way.** `dangerouslySetInnerHTML` is banned by ESLint (`react/no-danger`) except inside two components:
-  - `<RichText html>` renders blog, static page and product description HTML. That HTML is **sanitised on the backend when it's saved** with `nh3`, using an allow-list of tags and attributes (`p, h2–h4, ul, ol, li, a[href], strong, em, img[src alt], blockquote`). No `script`, `style`, `iframe`, event handlers or `style` attributes. It's sanitised again in the browser with DOMPurify, belt and braces.
+- **React escapes by default. Keep it that way.** `dangerouslySetInnerHTML` is banned by ESLint (`no-restricted-syntax` in `eslint.config.js`) except inside `<RichHtml>`, `<JsonLd>` and `<BrandStyle>` (validated colours and fonts, D31):
+  - `<RichHtml html>` (`components/ui/RichHtml.tsx`) renders blog, static page and product description HTML. That HTML is **sanitised on the backend when it's saved** with `nh3`, using an allow-list of tags and attributes (`p, h2–h4, ul, ol, li, a[href], strong, em, img[src alt], blockquote`). No `script`, `style`, `iframe`, event handlers or `style` attributes. The CSP blocks inline script on top. A second DOMPurify pass in the browser is planned but not built.
   - `<JsonLd>` serialises with `JSON.stringify` and escapes `<`, `>` and `&` as `\u003c` etc., so a product name can't close the `<script>` tag.
 - **URLs from admin input** (menu items, banner links, social links) must be `https:`, `http:`, `mailto:`, `tel:` or a relative `/path`. This is validated in Pydantic and again at render, so `javascript:` and `data:` links are rejected.
-- **Content-Security-Policy**, set by the SSR server with a per-request nonce (`entry.server.tsx` passes it to `<Scripts nonce>`):
-  `default-src 'self'; script-src 'self' 'nonce-…' https://www.googletagmanager.com https://connect.facebook.net https://app.midtrans.com https://app.sandbox.midtrans.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://<S3 public host> https://www.google-analytics.com https://www.facebook.com; connect-src 'self' https://*.google-analytics.com https://*.midtrans.com; frame-src https://app.midtrans.com https://app.sandbox.midtrans.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`.
-  Ship it as `Content-Security-Policy-Report-Only` in staging first, then enforce it. Add any new third party to the CSP deliberately.
+- **Content-Security-Policy**, set by `frontend/server.js` with a per-request nonce (`server/security.js` builds it; `entry.server.tsx` puts the nonce on `<ServerRouter>`, React's streaming scripts, `<Scripts>` and `<ScrollRestoration>` via `lib/nonce.ts`). `react-router dev` sends none:
+  `default-src 'self'; script-src 'self' 'nonce-…' https://app.midtrans.com https://app.sandbox.midtrans.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: <IMAGE_ORIGINS>; font-src 'self' data:; connect-src 'self' https://*.midtrans.com; frame-src https://app.midtrans.com https://app.sandbox.midtrans.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests` (over https) `; report-uri /csp-report`.
+  When `GA_MEASUREMENT_ID` is set the server adds GA4's hosts (`https://www.googletagmanager.com` to script-src, `https://*.google-analytics.com` and `https://*.analytics.google.com` to img-src/connect-src, D42). Meta (`https://connect.facebook.net`, `https://www.facebook.com`) is added when its pixel ships. `CSP_REPORT_ONLY=true` ships it as `Content-Security-Policy-Report-Only` (the Render demo starts there); `/csp-report` logs violations. Add any new third party to the CSP deliberately, and set `IMAGE_ORIGINS` to wherever images come from when they aren't same-origin: the backend's origin on Render (`/media`, D43), or an S3/CDN origin.
   Checkout (P8) injects Midtrans `snap.js` at runtime (`lib/snap.ts`, only from `app.midtrans.com` or `app.sandbox.midtrans.com`), so the CSP nonce can't cover it: keep those two hosts in `script-src`, `https://*.midtrans.com` in `connect-src` and both in `frame-src`. Snap renders inside its own iframe, so its images don't need `img-src`.
-- **Other headers** (Caddy): `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, `Cross-Origin-Opener-Policy: same-origin`.
+- **Other headers**, set by both apps (and Caddy in compose.prod, D39): `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, `X-Frame-Options: DENY`, HSTS over https. COOP is `same-origin-allow-popups` on the storefront (Snap's bank windows) and `same-origin` on the API. The API also sends `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` and `Cache-Control: no-store` on credentialed calls.
+
+### Abuse limits (D39)
+- **Body caps:** 1 MiB by default (`MAX_BODY_BYTES`), multipart uploads under `/api/v1/admin/` get `UPLOAD_MAX_BYTES` + 64 KiB, the /api proxy refuses anything over 10 MiB + 64 KiB. `413 BODY_TOO_LARGE`.
+- **Per-IP rate limits** (`app/core/limits.py`, in memory per process): checkout, order payment, checkout quotes, cart and address writes, code verify, refresh/logout, catalog reads, shipping lookups, each webhook, and 600/min across all of /api. `429 RATE_LIMITED` with `retry_after` and `Retry-After`. Add a rule there for any new expensive or abusable endpoint. Login-code and voucher limits stay in Postgres (exact, shared).
 - **Tokens never live in `localStorage`.** The access token is in memory (Zustand session store) and the refresh token is an httpOnly cookie, so an XSS bug can't read a long-lived credential.
-- **Uploads:** images are re-encoded with Pillow to WebP/AVIF and JPEG. SVG, HTML and anything else is rejected, and the original file is never served. S3 objects get a fixed `Content-Type` and `Content-Disposition: inline`.
+- **Uploads:** images are re-encoded with Pillow to WebP/AVIF and JPEG. SVG, HTML and anything else is rejected, and the original file is never served. Stored files get a fixed `Content-Type` and `Content-Disposition: inline` (S3 objects and `/media` alike, D43).
 - **Emails:** Jinja2 templates with `autoescape=True`. Order notes, names and addresses are escaped.
 - **Excel exports (formula injection):** a cell whose text starts with `=`, `+`, `-`, `@`, tab or carriage return gets a leading `'`, so a customer named `=HYPERLINK(…)` can't run in the client's Excel (D24).
 
 ### Checks
-- CI runs `uv run pip-audit` and `bun audit` on every push. A high or critical finding fails the build.
+- CI runs `uv run pip-audit --strict` (any finding fails; PyPI has no severity) and `bun audit --audit-level=high` on every push, PR and weekly on main.
 - Before launch: an OWASP ZAP baseline scan against staging, plus a manual check of the headers, the CSP and the CORS refusals (`curl -H "Origin: https://evil.example"` must get no `Access-Control-Allow-Origin`).
+
+## Analytics and ad attribution (R26, M2, D42)
+
+- **GA4, storefront only.** `GA_MEASUREMENT_ID` (frontend env: Render, compose) → `root.tsx` loader (`gaIdFrom()` validates `G-…`) → `<StorefrontAnalytics>` in `routes/shop-layout.tsx`. Empty = no gtag.js, no banner. Admin pages never mount it. Owner set-up: `docs/ga4-setup.md`.
+- **Consent first (UU PDP).** Banner "Terima" / "Tolak". gtag.js is added from our bundle only after "Terima", with Consent Mode v2 defaults pushed as denied first, then analytics and ad measurement granted (`ad_personalization` stays denied). "Pengaturan cookie" in the footer asks again. Never load gtag.js, set `_ga` cookies or call Google before consent.
+- **Events go through `lib/analytics.ts`** (`track()`, `trackPageView()`, `trackPurchaseOnce()`), never `gtag` directly: page views on every route change, `view_item` (product page), `add_to_cart`, `begin_checkout` (checkout page), `purchase` (payment page, paid only, once per order, within 24 h of payment). Items carry catalog data only. **Never send names, emails, phones, addresses or user IDs to GA.**
+- **First-party attribution (`lib/attribution.ts`).** First link with `utm_*` or `gclid`/`fbclid`/`ttclid` wins for 30 days, kept in `localStorage`, sent as `attribution` with `POST /checkout`, cleaned by `schemas/attribution.py` (never refused), stored on `orders` (migration 0018), cleared after the order. No consent needed (D42 explains why); don't use it for anything but per-order reporting.
+- **Search:** the shop page sends one `search` event (`search_term`) per submitted term and posts it to `POST /api/v1/catalog/search-log` (term + server-side result count, no user or IP, `search_events`, migration 0019). Never log from `GET /catalog/products`: the suggestions box calls it per keystroke. `searchTermOf()` / `search_log.normalize()` drop anything that looks like an email or phone.
+- **CSP:** no inline GA snippet, so GA needs hosts, not a nonce: `script-src https://www.googletagmanager.com`, `connect-src https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com`, `img-src https://*.google-analytics.com https://www.googletagmanager.com`. `server/security.js` on PR #6 (D39) adds them only when `GA_MEASUREMENT_ID` is set (D42).
 
 ## Commands
 

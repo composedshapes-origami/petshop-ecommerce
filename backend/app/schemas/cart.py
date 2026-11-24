@@ -7,6 +7,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from app.models.orders import OrderStatus, ShippingTier
+from app.schemas.attribution import AttributionIn
 from app.schemas.content import ProductImageRead
 
 MAX_QTY = 99
@@ -193,6 +194,8 @@ class CheckoutIn(BaseModel):
         None
     )
     note: Annotated[Text, StringConstraints(max_length=500)] = ""
+    attribution: AttributionIn | None = None
+    """First-touch UTM / click IDs from this browser (R26). Cleaned, never refused."""
 
 
 class PaymentSession(BaseModel):

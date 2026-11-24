@@ -165,6 +165,108 @@ export interface AreaRead {
   postal_code?: string | null;
 }
 
+/**
+ * AttributionIn
+ * What the browser captured on landing. Unknown keys are ignored, never refused.
+ */
+export interface AttributionIn {
+  /** Utm Source */
+  utm_source?: string | null;
+  /** Utm Medium */
+  utm_medium?: string | null;
+  /** Utm Campaign */
+  utm_campaign?: string | null;
+  /** Utm Term */
+  utm_term?: string | null;
+  /** Utm Content */
+  utm_content?: string | null;
+  /** Gclid */
+  gclid?: string | null;
+  /** Fbclid */
+  fbclid?: string | null;
+  /** Ttclid */
+  ttclid?: string | null;
+  /** Landing Path */
+  landing_path?: string | null;
+  /** First Seen At */
+  first_seen_at?: string | null;
+}
+
+/**
+ * AttributionRead
+ * On admin order detail (A4). `source` / `medium` fall back to the click ID's network.
+ */
+export interface AttributionRead {
+  /** Source */
+  source: string;
+  /** Medium */
+  medium: string;
+  /** Campaign */
+  campaign: string | null;
+  /** Utm Term */
+  utm_term: string | null;
+  /** Utm Content */
+  utm_content: string | null;
+  /** Gclid */
+  gclid: string | null;
+  /** Fbclid */
+  fbclid: string | null;
+  /** Ttclid */
+  ttclid: string | null;
+  /** Landing Path */
+  landing_path: string | null;
+  /** First Seen At */
+  first_seen_at: string | null;
+}
+
+/** AttributionReport */
+export interface AttributionReport {
+  /**
+   * Date From
+   * @format date
+   */
+  date_from: string;
+  /**
+   * Date To
+   * @format date
+   */
+  date_to: string;
+  /** Rows */
+  rows: AttributionRow[];
+  totals: AttributionTotals;
+}
+
+/**
+ * AttributionRow
+ * Paid orders from one source / medium / campaign (A21, R26).
+ */
+export interface AttributionRow {
+  /** Source */
+  source: string;
+  /** Medium */
+  medium: string;
+  /** Campaign */
+  campaign: string | null;
+  /** Orders */
+  orders: number;
+  /** Revenue */
+  revenue: number;
+  /** Average Order Value */
+  average_order_value: number;
+  /** Share */
+  share: number;
+}
+
+/** AttributionTotals */
+export interface AttributionTotals {
+  /** Orders */
+  orders: number;
+  /** Revenue */
+  revenue: number;
+  /** Attributed Orders */
+  attributed_orders: number;
+}
+
 /** BannerIn */
 export interface BannerIn {
   /**
@@ -297,6 +399,22 @@ export interface BestSellersReport {
   level: "product" | "variant";
   /** Items */
   items: BestSeller[];
+}
+
+/** BlogCount */
+export interface BlogCount {
+  /** Name */
+  name: string;
+  /** Count */
+  count: number;
+}
+
+/** BlogFacets */
+export interface BlogFacets {
+  /** Categories */
+  categories: BlogCount[];
+  /** Tags */
+  tags: BlogCount[];
 }
 
 /** BlogPostIn */
@@ -871,6 +989,7 @@ export interface CheckoutIn {
    * @default ""
    */
   note?: string;
+  attribution?: AttributionIn | null;
 }
 
 /** CheckoutRead */
@@ -879,6 +998,39 @@ export interface CheckoutRead {
   order: CustomerOrderRead;
   /** What the payment page needs to open Snap (R15). */
   payment: PaymentSession;
+}
+
+/** ContactIn */
+export interface ContactIn {
+  /**
+   * Name
+   * @minLength 2
+   * @maxLength 100
+   */
+  name: string;
+  /**
+   * Email
+   * @format email
+   */
+  email: string;
+  /**
+   * Phone
+   * @default ""
+   * @pattern ^(\+?\d[\d ]{7,17})?$
+   */
+  phone?: string;
+  /**
+   * Message
+   * @minLength 10
+   * @maxLength 2000
+   */
+  message: string;
+  /**
+   * Website
+   * @maxLength 200
+   * @default ""
+   */
+  website?: string;
 }
 
 /**
@@ -2144,6 +2296,7 @@ export interface OrderRead {
   payments: PaymentRead[];
   /** Allowed Actions */
   allowed_actions: string[];
+  attribution?: AttributionRead | null;
 }
 
 /**
@@ -2790,6 +2943,15 @@ export interface ProductCreate {
   variants: VariantCreate[];
 }
 
+/** ProductIds */
+export interface ProductIds {
+  /**
+   * Ids
+   * @maxItems 60
+   */
+  ids: string[];
+}
+
 /** ProductImageIn */
 export interface ProductImageIn {
   /**
@@ -2969,6 +3131,8 @@ export interface PublicStoreSettings {
   business_hours: string;
   /** City */
   city: string;
+  /** Address */
+  address: string;
   social: SocialLinks;
   /** Ga4 Measurement Id */
   ga4_measurement_id: string;
@@ -3221,6 +3385,50 @@ export interface SalesReport {
   /** Points */
   points: SalesPoint[];
   totals: SalesPoint;
+}
+
+/** SearchLogIn */
+export interface SearchLogIn {
+  /**
+   * Term
+   * @maxLength 200
+   */
+  term: string;
+}
+
+/**
+ * SearchTermRow
+ * One normalised search term in the range (A22).
+ */
+export interface SearchTermRow {
+  /** Term */
+  term: string;
+  /** Searches */
+  searches: number;
+  /** Last Result Count */
+  last_result_count: number;
+}
+
+/** SearchTermsReport */
+export interface SearchTermsReport {
+  /**
+   * Date From
+   * @format date
+   */
+  date_from: string;
+  /**
+   * Date To
+   * @format date
+   */
+  date_to: string;
+  /** Total Searches */
+  total_searches: number;
+  /** Zero Result Searches */
+  zero_result_searches: number;
+  /** Top */
+  top: SearchTermRow[];
+  /** Zero Results */
+  zero_results: SearchTermRow[];
 }
 
 /** ShipBody */
@@ -4280,6 +4488,21 @@ export interface WebhookAck {
   status?: boolean;
 }
 
+/** WishlistMerge */
+export interface WishlistMerge {
+  /**
+   * Product Ids
+   * @maxItems 200
+   */
+  product_ids: string[];
+}
+
+/** WishlistRead */
+export interface WishlistRead {
+  /** Product Ids */
+  product_ids: string[];
+}
+
 export interface MenusGetParams {
   /** Menu Key */
   menuKey: "header" | "footer";
@@ -4301,6 +4524,8 @@ export interface ContentListPostsParams {
   page_size?: number;
   /** Tag */
   tag?: string | null;
+  /** Category */
+  category?: string | null;
 }
 
 export interface ContentGetPostParams {
@@ -4401,6 +4626,22 @@ export interface CartRemoveParams {
    * @format uuid
    */
   variantId: string;
+}
+
+export interface WishlistAddItemParams {
+  /**
+   * Product Id
+   * @format uuid
+   */
+  productId: string;
+}
+
+export interface WishlistRemoveItemParams {
+  /**
+   * Product Id
+   * @format uuid
+   */
+  productId: string;
 }
 
 export interface AddressesUpdateParams {
@@ -5435,6 +5676,39 @@ export interface AdminReportsBestSellersParams {
   limit?: number;
 }
 
+export interface AdminReportsAttributionParams {
+  /**
+   * Date From
+   * @format date
+   */
+  date_from: string;
+  /**
+   * Date To
+   * @format date
+   */
+  date_to: string;
+}
+
+export interface AdminReportsSearchTermsParams {
+  /**
+   * Date From
+   * @format date
+   */
+  date_from: string;
+  /**
+   * Date To
+   * @format date
+   */
+  date_to: string;
+  /**
+   * Limit
+   * @min 1
+   * @max 200
+   * @default 50
+   */
+  limit?: number;
+}
+
 export interface AdminMarketplacePricingListParams {
   /**
    * Page
@@ -6234,6 +6508,22 @@ export class Api<
      * No description
      *
      * @tags content
+     * @name ContentGetBlogFacets
+     * @summary Blog categories and tags with counts
+     * @request GET:/api/v1/content/blog/facets
+     */
+    contentGetBlogFacets: (params: RequestParams = {}) =>
+      this.request<BlogFacets, any>({
+        path: `/api/v1/content/blog/facets`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags content
      * @name ContentGetPost
      * @summary One published post
      * @request GET:/api/v1/content/blog/{slug}
@@ -6299,6 +6589,24 @@ export class Api<
         format: "json",
         ...params,
       }),
+
+    /**
+     * No description
+     *
+     * @tags content
+     * @name ContentSendContact
+     * @summary Send a message from the contact form (P12)
+     * @request POST:/api/v1/content/contact
+     */
+    contentSendContact: (data: ContactIn, params: RequestParams = {}) =>
+      this.request<any, HTTPValidationError>({
+        path: `/api/v1/content/contact`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
   };
   catalog = {
     /**
@@ -6317,6 +6625,41 @@ export class Api<
         path: `/api/v1/catalog/products`,
         method: "GET",
         query: query,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags catalog
+     * @name CatalogLogSearch
+     * @summary Log a submitted storefront search (term and result count only, R26)
+     * @request POST:/api/v1/catalog/search-log
+     */
+    catalogLogSearch: (data: SearchLogIn, params: RequestParams = {}) =>
+      this.request<void, HTTPValidationError>({
+        path: `/api/v1/catalog/search-log`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags catalog
+     * @name CatalogListProductsByIds
+     * @summary Cards for a list of product ids (wishlist page)
+     * @request POST:/api/v1/catalog/products/by-ids
+     */
+    catalogListProductsByIds: (data: ProductIds, params: RequestParams = {}) =>
+      this.request<ShopProductCard[], HTTPValidationError>({
+        path: `/api/v1/catalog/products/by-ids`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
         format: "json",
         ...params,
       }),
@@ -6598,6 +6941,85 @@ export class Api<
     cartMerge: (data: CartItemsIn, params: RequestParams = {}) =>
       this.request<MergeRead, ErrorResponse | HTTPValidationError>({
         path: `/api/v1/cart/merge`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+  };
+  wishlist = {
+    /**
+     * No description
+     *
+     * @tags wishlist
+     * @name WishlistListWishlist
+     * @summary My saved products
+     * @request GET:/api/v1/wishlist
+     * @secure
+     */
+    wishlistListWishlist: (params: RequestParams = {}) =>
+      this.request<WishlistRead, ErrorResponse>({
+        path: `/api/v1/wishlist`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags wishlist
+     * @name WishlistAddItem
+     * @summary Save a product
+     * @request PUT:/api/v1/wishlist/{product_id}
+     * @secure
+     */
+    wishlistAddItem: (
+      { productId }: WishlistAddItemParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<void, ErrorResponse | HTTPValidationError>({
+        path: `/api/v1/wishlist/${productId}`,
+        method: "PUT",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags wishlist
+     * @name WishlistRemoveItem
+     * @summary Remove a saved product
+     * @request DELETE:/api/v1/wishlist/{product_id}
+     * @secure
+     */
+    wishlistRemoveItem: (
+      { productId }: WishlistRemoveItemParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<void, ErrorResponse | HTTPValidationError>({
+        path: `/api/v1/wishlist/${productId}`,
+        method: "DELETE",
+        secure: true,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags wishlist
+     * @name WishlistMerge
+     * @summary Add a guest wishlist to the account after login (R7)
+     * @request POST:/api/v1/wishlist/merge
+     * @secure
+     */
+    wishlistMerge: (data: WishlistMerge, params: RequestParams = {}) =>
+      this.request<WishlistRead, ErrorResponse | HTTPValidationError>({
+        path: `/api/v1/wishlist/merge`,
         method: "POST",
         body: data,
         secure: true,
@@ -8614,6 +9036,50 @@ export class Api<
     ) =>
       this.request<BestSellersReport, ErrorResponse>({
         path: `/api/v1/admin/reports/best-sellers`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-reports
+     * @name AdminReportsAttribution
+     * @summary Paid orders and revenue by ad source, medium and campaign (A21, R26)
+     * @request GET:/api/v1/admin/reports/attribution
+     * @secure
+     */
+    adminReportsAttribution: (
+      query: AdminReportsAttributionParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<AttributionReport, ErrorResponse>({
+        path: `/api/v1/admin/reports/attribution`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-reports
+     * @name AdminReportsSearchTerms
+     * @summary Top storefront search terms and zero-result terms (A22, R26)
+     * @request GET:/api/v1/admin/reports/search-terms
+     * @secure
+     */
+    adminReportsSearchTerms: (
+      query: AdminReportsSearchTermsParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<SearchTermsReport, ErrorResponse>({
+        path: `/api/v1/admin/reports/search-terms`,
         method: "GET",
         query: query,
         secure: true,

@@ -1,3 +1,4 @@
+import { MemoryRouter } from "react-router";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -39,14 +40,22 @@ describe("BrandLogo", () => {
 
 describe("SiteFooter", () => {
   it("uses the footer logo", () => {
-    render(<SiteFooter brand={DEFAULT_BRAND} logo={image} />);
+    render(
+      <MemoryRouter>
+        <SiteFooter brand={DEFAULT_BRAND} logo={image} />
+      </MemoryRouter>,
+    );
     expect(screen.getByRole("img", { name: "Petshop" })).toBeTruthy();
   });
 
   it("shows the store name when only the header logo is set", () => {
     // `logosOf` keeps the two apart, so the dark footer never gets the light logo.
     const { logo_inverse } = logosOf({ logo: image, logo_inverse: null });
-    render(<SiteFooter brand={DEFAULT_BRAND} logo={logo_inverse} />);
+    render(
+      <MemoryRouter>
+        <SiteFooter brand={DEFAULT_BRAND} logo={logo_inverse} />
+      </MemoryRouter>,
+    );
     expect(screen.queryByRole("img")).toBeNull();
   });
 });

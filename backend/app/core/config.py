@@ -50,10 +50,14 @@ class Settings(BaseSettings):
     smtp_starttls: bool = False
     mail_from: str = "Petshop <no-reply@localhost>"
 
-    # Images (D18): S3-compatible bucket. SeaweedFS in dev, R2 or similar in prod.
-    # `local` writes files under MEDIA_DIR and serves them at /media (dev only).
+    # Images (D18, D43): S3-compatible bucket (SeaweedFS in dev), or `local`: files
+    # under MEDIA_DIR, served by the backend at /media. In production `local` needs
+    # a persistent disk mounted at MEDIA_DIR (Render Disk) and MEDIA_PUBLIC_URL.
     storage_backend: Literal["s3", "local"] = "s3"
     media_dir: str = "var/media"
+    # Public base URL of /media, e.g. https://<backend>.onrender.com/media.
+    # Empty = S3_PUBLIC_URL (the dev setup in .env.example).
+    media_public_url: str | None = None
     s3_endpoint: str | None = "http://localhost:8333"
     s3_bucket: str = "petshop"
     s3_access_key: str = "petshop"
@@ -111,6 +115,20 @@ class Settings(BaseSettings):
     # Jobs (D9). Lets an outside scheduler run the expiry backstop where there's no worker.
     jobs_secret: str | None = None
 
+    # Proxies (D30, D39). Where the browser's IP and scheme come from. `peer` trusts
+    # nothing; `x-forwarded-for` takes the entry TRUSTED_PROXY_HOPS from the right
+    # (Caddy: 1); `true-client-ip` reads Cloudflare's header (Render). Never the leftmost
+    # X-Forwarded-For entry, which the client can write.
+    client_ip_source: Literal["peer", "x-forwarded-for", "true-client-ip"] = "peer"
+    trusted_proxy_hops: int = Field(default=1, ge=1, le=5)
+    proxy_secret: str | None = None
+    """Shared with the frontend's /api proxy (D34): with it, X-Petshop-Client-IP is trusted."""
+
+    # Abuse limits (D39)
+    max_body_bytes: int = Field(default=1024 * 1024, ge=1024)
+    """Largest JSON/form body. Multipart uploads to /api/v1/admin get UPLOAD_MAX_BYTES + 64 KiB."""
+    rate_limit_enabled: bool = True
+
     @property
     def is_production(self) -> bool:
         return self.app_env == "production"
@@ -157,6 +175,10 @@ class Settings(BaseSettings):
                     "AUTH_CODE_SECRET",
                     self.auth_code_secret == _DEV_SECRET or len(self.auth_code_secret) < 32,
                 ),
+                # The frontend proxy and SSR identify themselves with it (D39).
+                ("PROXY_SECRET", len(self.proxy_secret or "") < 32),
+                # Optional, but a short one is guessable (D30).
+                ("JOBS_SECRET", 0 < len(self.jobs_secret or "") < 32),
             )
             if bad
         ]
@@ -166,12 +188,14 @@ class Settings(BaseSettings):
                 "production needs these set (secrets: 32+ random chars): " + ", ".join(missing)
             )
         problems += _production_url_problems(self.app_url, self.cors_origins)
-        if self.storage_backend != "s3":
-            problems.append("STORAGE_BACKEND must be s3 in production (D18)")
+        if self.storage_backend == "local":
+            problems += _production_media_problems(self.media_dir, self.media_public_url)
         if self.shipping_provider != "kiriminaja" or self.payment_gateway != "midtrans":
             problems.append("SHIPPING_PROVIDER and PAYMENT_GATEWAY can't be fake in production")
         if self.marketplace_channels == "fake":
             problems.append("MARKETPLACE_CHANNELS can't be fake in production")
+        if not self.rate_limit_enabled:
+            problems.append("RATE_LIMIT_ENABLED can't be false in production (D39)")
         if problems:
             raise ValueError("; ".join(problems))
         return self
@@ -216,6 +240,21 @@ def _production_url_problems(app_url: str, origins: list[str]) -> list[str]:
             problems.append(f"CORS origin must be https://, got {origin!r}")
         elif _is_local(parts.hostname):
             problems.append(f"CORS origin must not be local, got {origin!r}")
+    return problems
+
+
+def _production_media_problems(media_dir: str, public_url: str | None) -> list[str]:
+    """STORAGE_BACKEND=local in production: files must land on the mounted disk (D43)."""
+    problems: list[str] = []
+    if not media_dir.startswith("/"):
+        problems.append(
+            f"MEDIA_DIR must be the absolute mount path of a persistent disk, got {media_dir!r}"
+        )
+    parts = urlsplit(public_url or "")
+    if parts.scheme != "https" or _is_local(parts.hostname):
+        problems.append(
+            f"MEDIA_PUBLIC_URL must be a public https:// URL ending in /media, got {public_url!r}"
+        )
     return problems
 
 

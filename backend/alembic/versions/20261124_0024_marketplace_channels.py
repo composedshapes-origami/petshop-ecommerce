@@ -10,9 +10,9 @@
 - `marketplace_settings`: one row, sales window 28 days, reminders 7 days ahead.
 - Admin menu: "Kanal & Stok" (`/admin/marketplace`) in the Marketplace group.
 
-Revision ID: 0017
-Revises: 0016
-Create Date: 2026-11-19
+Revision ID: 0024
+Revises: 0023
+Create Date: 2026-11-24
 """
 
 import uuid
@@ -24,8 +24,8 @@ import sqlmodel
 
 from alembic import op
 
-revision: str = "0017"
-down_revision: str | None = "0016"
+revision: str = "0024"
+down_revision: str | None = "0023"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
@@ -37,7 +37,7 @@ REASONS_NEW = (
     "'marketplace_sale')"
 )
 
-# Same shape as 0015 (tests/factories.py seeds from here).
+# Same shape as 0022 (tests/factories.py seeds from here).
 SIBLING_URL = "/admin/marketplace/pricing"
 ADMIN_NODES: list[Any] = [("Kanal & Stok", "/admin/marketplace", None, "marketplace")]
 

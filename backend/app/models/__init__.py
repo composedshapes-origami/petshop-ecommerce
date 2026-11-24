@@ -6,6 +6,7 @@ from app.models.base import IdMixin, TimestampMixin
 from app.models.brand import BrandVersion
 from app.models.cart import Cart, CartItem, RateEvent
 from app.models.catalog import Category, Product, ProductVariant, StockMovement
+from app.models.contact import ContactMessage
 from app.models.content import (
     Banner,
     BlogPost,
@@ -35,8 +36,10 @@ from app.models.orders import (
 )
 from app.models.rbac import MenuNode, Permission, RolePermission
 from app.models.retention import DataRetention
+from app.models.search import SearchEvent
 from app.models.shipping import ShippingCache, ShippingNotification
 from app.models.vouchers import Voucher, VoucherCategory, VoucherProduct, VoucherRedemption
+from app.models.wishlist import WishlistItem
 
 __all__ = [
     "Address",
@@ -47,6 +50,7 @@ __all__ = [
     "Cart",
     "CartItem",
     "Category",
+    "ContactMessage",
     "DataRetention",
     "Faq",
     "IdMixin",
@@ -75,6 +79,7 @@ __all__ = [
     "Role",
     "RolePermission",
     "SalesEvent",
+    "SearchEvent",
     "ShippingCache",
     "ShippingNotification",
     "StockMovement",
@@ -86,4 +91,5 @@ __all__ = [
     "VoucherCategory",
     "VoucherProduct",
     "VoucherRedemption",
+    "WishlistItem",
 ]

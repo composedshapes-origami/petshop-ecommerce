@@ -145,6 +145,8 @@ Separate route tree with an admin-only layout. Reuses the same API with admin sc
   - Publishing is refused if text or button colours fail WCAG AA contrast (N3).
   - Logos are PNG, JPEG or WebP (no SVG, N2). The brand also applies to emails, the favicon and the web manifest.
 - **A12 Dashboard home:** today's and this month's revenue, orders waiting to be processed, low-stock count, a 30-day sales chart.
+- **A21 Ad sources** (`/admin/reports/attribution`, key `reports`, R26): paid orders, revenue, average order value and share by first-touch source / medium / campaign for a WIB date range, with a chart and a table. Also on order detail (A4): source, medium, campaign, landing page, first visit and which click IDs came along.
+- **A22 Popular search terms** ("Kata kunci populer", `/admin/reports/search-terms`, key `reports`, R26): the most searched storefront terms and the terms whose last search found nothing, for a WIB date range. Organic Google keywords are not here; they're in Google Search Console (M3).
 
 ## 6A. Marketplace channels and data retention (added 2026-11-19)
 
@@ -189,7 +191,23 @@ The shop also sells on the five biggest Indonesian marketplaces: **TikTok Shop, 
 ## 7. Marketing and SEO
 
 - **M1 SEO.** Server-rendered public pages (D2). Unique `<title>` and meta description, canonical URLs, Open Graph and Twitter cards, JSON-LD (`Product` with offers and aggregateRating, `BreadcrumbList`, `Article`, `Organization`), `sitemap.xml` generated from the database, `robots.txt`, clean Indonesian slugs.
-- **M2 Google Analytics 4** with the e-commerce events `view_item`, `add_to_cart`, `begin_checkout`, `add_payment_info` and `purchase`. `purchase` fires server-confirmed: only when the order page loads with status `paid`.
+- **M2 Google Analytics 4** with the e-commerce events `view_item`, `add_to_cart`, `begin_checkout`, `add_payment_info` and `purchase`. `purchase` fires server-confirmed: only when the order page loads with status `paid`. Built with R26, except `add_payment_info`: the method is picked inside Midtrans Snap, so the shop doesn't see the moment.
+- **R26 Which ads bring visitors and sales** (added 2026-11-24, admin A21, D42). The owner runs ads on Meta (Facebook/Instagram), TikTok and Google and needs to know which ones sell.
+  - **GA4 on the storefront only**, with gtag.js. The measurement ID comes from `GA_MEASUREMENT_ID` on the server, reaches the browser through the root loader and is never in the code. Empty (the default in dev and tests) or malformed: nothing loads. Admin pages never load it.
+  - **Page views on every client-side navigation**, not only the first load. Events `view_item`, `add_to_cart`, `begin_checkout` and `purchase` with currency `IDR`, items (SKU, product and variant name, brand, category, price, quantity) and the voucher as `coupon`.
+  - **`purchase` fires once per order**, on the payment confirmation page: only for a paid order, only within 24 hours of payment, and never again on reload. It sends the order number as `transaction_id`, the order total in rupiah as `value`, and shipping.
+  - **No personal data goes to Google:** no names, emails, phones, addresses or user IDs, in events or URLs.
+  - **Consent (UU PDP):** a cookie banner in Bahasa Indonesia with "Terima" and "Tolak", shown only when GA is configured. Google Consent Mode v2 starts with everything denied. gtag.js loads, and GA cookies are set, only after "Terima". "Tolak" sends nothing. "Pengaturan cookie" in the footer asks again, and "Tolak" after "Terima" deletes the `_ga` cookies.
+  - **Search:** each search submitted on the shop page (not the as-you-type suggestions) sends the GA4 `search` event with `search_term`, and is logged by our backend as the normalised term (lowercase, single spaces, ≤ 100 chars), the server's own result count and the time. Nothing about the searcher is stored (no user, IP or session). Terms that look like an email, phone or other long number are sent nowhere. A22 reports them. **Organic Google keywords** (what people typed into Google before landing) come from Google Search Console, not GA4; linking GA4 to Search Console and to Google Ads is an owner set-up step (`docs/ga4-setup.md`).
+  - **First-party ad attribution, which ad blockers can't hide:** on landing, the shop keeps `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`, `gclid`, `fbclid` and `ttclid` in the browser. **First touch wins for 30 days**; a later tagged link doesn't replace it, and after 30 days it's dropped. It's sent with checkout and stored on the order. It needs no consent, because it's kept for the order only and never used to profile anyone (D42).
+  - **Acceptance:**
+    - With `GA_MEASUREMENT_ID` empty: no request to googletagmanager.com or google-analytics.com, no banner, no `_ga` cookie.
+    - With an ID: no request to Google and no `_ga` cookie before "Terima"; after it, gtag.js loads and page views go to `region1.google-analytics.com` (or another regional GA host); after "Tolak", nothing.
+    - Reloading the confirmation page of a paid order doesn't send a second `purchase`; a `pending_payment` or `expired` order sends none.
+    - Opening `/?utm_source=instagram&utm_medium=paid_social&utm_campaign=promo_1212`, then `/?utm_source=google&gclid=…` the next day, then ordering: the order shows Instagram / paid_social / promo_1212 in A4 and counts under it in A21.
+    - A checkout with malformed attribution (too long, control characters, unknown keys) still succeeds; the values are cleaned or dropped, never refused.
+    - A21 and A22 need `list` on `reports` (403 without it, 404 for customers) and are in the activity log.
+    - Searching "Mangkuk" from the header search sends one `search` (`mangkuk`) and one log row with the real result count; typing in the suggestions box logs nothing; searching `budi@example.com` logs nothing and sends nothing to GA. A22 lists the term, and a term with no products appears under "Tanpa hasil".
 - **M3 Google Search Console:** verification via a meta tag set in admin settings, and the sitemap submitted.
 - **M4 Meta Pixel** with the matching standard events (ViewContent, AddToCart, InitiateCheckout, Purchase). Conversions API is P2.
 - **M5 WhatsApp:** a floating chat button on every page, a button on product pages with the product prefilled, and a contact page link.
@@ -242,8 +260,8 @@ The screenshots are the **Petly** HTML template. Use them for layout, spacing, c
   - Secrets live only in env vars, never in the repo.
   - Dependency audits (`pip-audit`, `bun audit`) in CI, and an OWASP ZAP baseline scan of staging before launch.
 - **N3 Accessibility:** WCAG 2.2 AA contrast, keyboard navigation, labels on every input, alt text required on product images in admin.
-- **N4 Backups.** Daily `pg_dump` (TimescaleDB-aware) at 02:00 WIB, 14 daily + 8 weekly kept, copied off the server to S3-compatible storage. Uploaded images are backed up the same way. The restore steps are written down in the docs and tested once before launch.
-- **N5 Scalability:** stateless API (any number of replicas), images in S3-compatible storage, not local disk. Indexes on every filter/sort column.
+- **N4 Backups.** Daily `pg_dump` (TimescaleDB-aware) at 02:00 WIB, 14 daily + 8 weekly kept, copied off the server to S3-compatible storage. Uploaded images are backed up too: a nightly archive of the `media` volume in compose, Render Disk snapshots (daily, 7 days) on Render (D43). The restore steps are written down in the docs and tested once before launch.
+- **N5 Scalability:** stateless API (any number of replicas). Images sit on one persistent disk for now (D43), which limits the backend to one instance; moving them to S3-compatible storage (D18) lifts that. Indexes on every filter/sort column.
 - **N6 Observability:** structured JSON logs, a request ID on every request, a `/health` endpoint, error tracking (Sentry, free tier).
 - **N7 Time.** Store everything in UTC and show it in `Asia/Jakarta` (WIB).
 - **N8 Handover.** Source code in a Git repo owned by the client, database access, domain/hosting/Midtrans/KiriminAja accounts in the client's name, `README` that boots everything with `docker compose up`, an admin user manual (Bahasa Indonesia, with screenshots), a maintenance runbook (deploy, backup, restore, rotate keys), and a 1–2 hour training session.
@@ -279,3 +297,5 @@ Live website · admin dashboard · source code · database access · domain and 
 12. Which products have a warranty, and how long? Food and treats usually have an expiry date, not a warranty, so for most of the catalog the warranty would be 0 (R25).
 13. What should N be at minimum? Ask their accountant: Indonesian tax rules require keeping bookkeeping records for years (commonly cited as 10), which may be longer than any warranty (R25).
 14. Which seller programs are they in on each platform (e.g. Shopee Gratis Ongkir XTRA, Promo XTRA+), and what fees does each charge for their categories? The calculator needs these rates (R23).
+15. Ads and privacy (R26): which ad platforms do they run today (Meta, TikTok, Google), and who builds the ad links? They need UTM tags on every link (`docs/ga4-setup.md`). Is there a privacy policy page (Kebijakan Privasi) that can name Google Analytics, what it measures and how to withdraw consent? UU PDP expects one.
+16. **Public address.** The contact page map (P12) shows only district, city and province, because the shipping origin looks like a home address. Does the client want the full street shown and a pin on the map?

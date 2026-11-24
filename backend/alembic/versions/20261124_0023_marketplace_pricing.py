@@ -8,9 +8,9 @@
   group that holds Staf (`/admin/users`, "Pengaturan Admin"), with "Harga Jual"
   (`/admin/marketplace/pricing`).
 
-Revision ID: 0016
-Revises: 0015
-Create Date: 2026-11-19
+Revision ID: 0023
+Revises: 0022
+Create Date: 2026-11-24
 """
 
 import uuid
@@ -22,12 +22,12 @@ import sqlmodel
 
 from alembic import op
 
-revision: str = "0016"
-down_revision: str | None = "0015"
+revision: str = "0023"
+down_revision: str | None = "0022"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
-# Same shape as 0015 (tests/factories.py seeds from here): top level, one group, placed
+# Same shape as 0022 (tests/factories.py seeds from here): top level, one group, placed
 # before the top-level group that holds BEFORE_GROUP_OF.
 SIBLING_URL: str | None = None
 BEFORE_GROUP_OF = "/admin/users"

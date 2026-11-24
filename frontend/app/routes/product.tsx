@@ -1,9 +1,10 @@
 import { dehydrate, HydrationBoundary, QueryClient, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { data, Link } from "react-router";
 
 import type { Route } from "./+types/product";
 import type { api } from "~/api/client";
+import type { ShopProduct, ShopVariant } from "~/api/generated/api";
 import { isHttpResponse } from "~/api/client";
 import { productQuery, relatedQuery, useRelated } from "~/api/queries/catalog";
 import { PageHero } from "~/components/layout/PageHero";
@@ -13,10 +14,12 @@ import { ProductCard } from "~/components/product/ProductCard";
 import { WishlistButton } from "~/components/product/WishlistButton";
 import { JsonLd } from "~/components/ui/JsonLd";
 import { t } from "~/i18n/id";
+import { track, type GaItem } from "~/lib/analytics";
 import { formatRupiah } from "~/lib/formatRupiah";
 import { storeNameFrom } from "~/lib/meta";
 import { useCartActions } from "~/api/queries/cart";
 import { MAX_QTY_PER_LINE } from "~/stores/guestCart";
+import { RichHtml } from "~/components/ui/RichHtml";
 
 export async function loader({ params, request }: Route.LoaderArgs) {
   const queryClient = new QueryClient();
@@ -62,6 +65,15 @@ function ProductView({ loaderData, params }: Route.ComponentProps) {
   const [imageIdx, setImageIdx] = useState(0);
   const [justAdded, setJustAdded] = useState(false);
 
+  // GA4 view_item once per product shown (M2, R26); a no-op without consent.
+  const viewed = useRef<string | null>(null);
+  useEffect(() => {
+    if (!p || viewed.current === p.id) return;
+    viewed.current = p.id;
+    const v = p.variants.find((x) => x.in_stock) ?? p.variants[0];
+    if (v) track("view_item", { currency: "IDR", value: v.price, items: [gaItem(p, v, 1)] });
+  }, [p]);
+
   if (!p) return null;
   const variant =
     p.variants.find((v) => v.id === variantId) ??
@@ -77,9 +89,19 @@ function ProductView({ loaderData, params }: Route.ComponentProps) {
 
   const addToCart = () => {
     if (!variant || !canBuy) return;
+    const n = Math.min(qty, max);
     add.mutate(
-      { variantId: variant.id, qty: Math.min(qty, max) },
-      { onSuccess: () => setJustAdded(true) },
+      { variantId: variant.id, qty: n },
+      {
+        onSuccess: () => {
+          setJustAdded(true);
+          track("add_to_cart", {
+            currency: "IDR",
+            value: variant.price * n,
+            items: [gaItem(p, variant, n)],
+          });
+        },
+      },
     );
   };
 
@@ -232,11 +254,7 @@ function ProductView({ loaderData, params }: Route.ComponentProps) {
           {p.description ? (
             <div className="mt-8">
               <h2 className="mb-2 text-xl text-navy-900">{t.product.description}</h2>
-              {/* Sanitised by the backend with nh3 (D30). */}
-              <div
-                className="prose-petshop text-navy-700"
-                dangerouslySetInnerHTML={{ __html: p.description }}
-              />
+              <RichHtml className="prose-petshop text-navy-700" html={p.description} />
             </div>
           ) : null}
           {p.tags.length > 0 ? (
@@ -333,4 +351,17 @@ function QtyStepper({
       </button>
     </div>
   );
+}
+
+/** Catalog data only (no personal data) for GA4 items. */
+function gaItem(p: ShopProduct, v: ShopVariant, quantity: number): GaItem {
+  return {
+    item_id: v.sku,
+    item_name: p.name,
+    item_variant: v.name,
+    ...(p.brand ? { item_brand: p.brand } : {}),
+    ...(p.category_name ? { item_category: p.category_name } : {}),
+    price: v.price,
+    quantity,
+  };
 }

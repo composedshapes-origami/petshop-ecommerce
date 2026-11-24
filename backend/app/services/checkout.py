@@ -51,6 +51,7 @@ from app.schemas.cart import (
 )
 from app.schemas.common import PageParams
 from app.services import addresses as address_service
+from app.services import attribution as attribution_service
 from app.services import cart as cart_service
 from app.services import orders as order_service
 from app.services import payment_status
@@ -408,6 +409,7 @@ async def _create(
         weight_grams=weight,
         customer_note=body.note,
         expires_at=now + timedelta(hours=get_settings().payment_window_hours),
+        **attribution_service.columns(body.attribution, now),
     )
     session.add(order)
     await session.flush()

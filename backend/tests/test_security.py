@@ -17,6 +17,7 @@ def prod(**overrides: object) -> Settings:
         "superadmin_email": "owner@toko.id",
         "jwt_secret": STRONG,
         "auth_code_secret": STRONG,
+        "proxy_secret": STRONG,
         "app_url": SHOP,
         "cors_origins": [SHOP],
     }

@@ -7,6 +7,7 @@ import { useOrder, usePaymentSession, useSimulatePayment } from "~/api/queries/c
 import { OrderSummary } from "~/components/orders/OrderSummary";
 import { t } from "~/i18n/id";
 import { fmtDateTime } from "~/lib/admin/format";
+import { trackPurchaseOnce } from "~/lib/analytics";
 import { formatRupiah } from "~/lib/formatRupiah";
 import { storeNameFrom } from "~/lib/meta";
 import { openSnap } from "~/lib/snap";
@@ -69,6 +70,10 @@ export default function Payment() {
 }
 
 function StatusPanel({ order }: { order: CustomerOrderRead }) {
+  // GA4 purchase: paid orders only, once per order in this browser (M2, R26, D42).
+  useEffect(() => {
+    trackPurchaseOnce(order);
+  }, [order]);
   if (order.status === "pending_payment") return <PendingPanel order={order} />;
   const [title, lead, tone] = PAID.has(order.status)
     ? [p.paidTitle, p.paidLead, "border-green-700 bg-green-50"]

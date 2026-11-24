@@ -18,6 +18,7 @@ from app.api.v1 import (
     payments,
     shipping,
     system,
+    wishlist,
 )
 from app.api.v1.admin import activity as admin_activity
 from app.api.v1.admin import branding as admin_branding
@@ -42,8 +43,12 @@ from app.core.bootstrap import ensure_superadmin
 from app.core.config import get_settings
 from app.core.db import SessionFactory
 from app.core.errors import install_error_handlers
+from app.core.headers import SecurityHeadersMiddleware
+from app.core.limits import BodyLimitMiddleware, RateLimitMiddleware
 from app.core.openapi import operation_id
 from app.core.origin import OriginCheckMiddleware
+from app.core.proxy import ProxyMiddleware
+from app.integrations.storage import MediaFiles, media_root
 
 API_PREFIX = "/api/v1"
 
@@ -76,8 +81,9 @@ def create_app() -> FastAPI:
         openapi_url="/api/openapi.json",
         lifespan=lifespan,
     )
-    # Starlette runs the last-added middleware first: CORS answers preflights,
-    # then the Origin check refuses cross-site writes (D30).
+    # Starlette runs the last-added middleware first. Outside in: the real client
+    # IP and scheme, security headers on every answer, per-IP limits, body cap,
+    # CORS for preflights, then the Origin check against cross-site writes (D30, D39).
     app.add_middleware(
         OriginCheckMiddleware,
         allowed_origins=settings.cors_origins,
@@ -91,15 +97,14 @@ def create_app() -> FastAPI:
         allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
         max_age=600,
     )
+    app.add_middleware(BodyLimitMiddleware, settings=settings)
+    app.add_middleware(RateLimitMiddleware, settings=settings)
+    app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(ProxyMiddleware, settings=settings)
     install_error_handlers(app)
     if settings.storage_backend == "local":
-        # Dev-only image hosting (D18). WebP files written by LocalStorage.
-        from pathlib import Path
-
-        from fastapi.staticfiles import StaticFiles
-
-        Path(settings.media_dir).mkdir(parents=True, exist_ok=True)
-        app.mount("/media", StaticFiles(directory=settings.media_dir), name="media")
+        # Image hosting from disk (D18, D43). WebP files written by LocalStorage.
+        app.mount("/media", MediaFiles(directory=media_root(settings.media_dir)), name="media")
     app.include_router(system.router, prefix=API_PREFIX)
     app.include_router(auth.router, prefix=API_PREFIX)
     app.include_router(brand.router, prefix=API_PREFIX)
@@ -108,6 +113,7 @@ def create_app() -> FastAPI:
     app.include_router(catalog.router, prefix=API_PREFIX)
     app.include_router(shipping.router, prefix=API_PREFIX)
     app.include_router(cart.router, prefix=API_PREFIX)
+    app.include_router(wishlist.router, prefix=API_PREFIX)
     app.include_router(addresses.router, prefix=API_PREFIX)
     app.include_router(checkout.router, prefix=API_PREFIX)
     app.include_router(payments.router, prefix=API_PREFIX)

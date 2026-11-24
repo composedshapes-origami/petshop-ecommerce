@@ -156,6 +156,7 @@ async def list_posts(
     q: str | None = None,
     status: str | None = None,
     tag: str | None = None,
+    category: str | None = None,
     live_only: bool = False,
 ) -> tuple[list[BlogPost], int]:
     stmt = select(BlogPost).where(col(BlogPost.deleted_at).is_(None))
@@ -167,6 +168,8 @@ async def list_posts(
         stmt = stmt.where(BlogPost.status == status)
     if tag:
         stmt = stmt.where(col(BlogPost.tags).contains([tag.lower()]))
+    if category:
+        stmt = stmt.where(func.lower(col(BlogPost.category)) == category.lower())
     if live_only:
         stmt = stmt.where(BlogPost.status == "published", col(BlogPost.published_at) <= utcnow())
     total = (await session.exec(select(func.count()).select_from(stmt.subquery()))).one()
@@ -251,3 +254,26 @@ async def save_settings(
     row.updated_by, row.updated_at = user_id, utcnow()
     await session.flush()
     return row
+
+
+def _by_use(counts: dict[str, int]) -> list[tuple[str, int]]:
+    return sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
+
+
+async def blog_facets(session: AsyncSession) -> tuple[list[tuple[str, int]], list[tuple[str, int]]]:
+    """Categories and tags of live posts with their counts, most used first."""
+    posts = await session.exec(
+        select(BlogPost).where(
+            col(BlogPost.deleted_at).is_(None),
+            BlogPost.status == "published",
+            col(BlogPost.published_at) <= utcnow(),
+        )
+    )
+    cats: dict[str, int] = {}
+    tags: dict[str, int] = {}
+    for post in posts.all():
+        if post.category:
+            cats[post.category] = cats.get(post.category, 0) + 1
+        for tag in post.tags:
+            tags[tag] = tags.get(tag, 0) + 1
+    return _by_use(cats), _by_use(tags)[:20]
