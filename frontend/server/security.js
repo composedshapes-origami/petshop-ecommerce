@@ -12,6 +12,27 @@ import { isIP } from "node:net";
 /** Snap.js comes from here and opens its popup in an iframe from here (lib/snap.ts). */
 export const MIDTRANS_ORIGINS = ["https://app.midtrans.com", "https://app.sandbox.midtrans.com"];
 
+/**
+ * GA4 (R26, D42), only when GA_MEASUREMENT_ID is set. gtag.js is added by our
+ * own bundle after consent, never as an inline snippet, so it needs these
+ * hosts but no nonce. `*.google-analytics.com` covers region1.google-analytics.com.
+ */
+export const GA_SCRIPT_ORIGINS = ["https://www.googletagmanager.com"];
+export const GA_CONNECT_ORIGINS = [
+  "https://*.google-analytics.com",
+  "https://*.analytics.google.com",
+  "https://www.googletagmanager.com",
+];
+export const GA_IMAGE_ORIGINS = [
+  "https://*.google-analytics.com",
+  "https://www.googletagmanager.com",
+];
+
+/** Whether the env holds a usable GA4 ID (same rule as the storefront's gaIdFrom()). */
+export function analyticsEnabled(/** @type {string | undefined} */ raw) {
+  return /^G-[A-Z0-9]{4,20}$/.test((raw ?? "").trim().toUpperCase());
+}
+
 /** 128 bits, base64: a fresh one for every document. */
 export function newNonce() {
   return randomBytes(16).toString("base64");
@@ -39,19 +60,27 @@ export function parseOrigins(raw) {
 }
 
 /**
- * The storefront and admin CSP (CLAUDE.md § XSS). GA4 and Meta join script-src,
- * img-src and connect-src when M6 adds them; add every third party deliberately.
- * @param {{ nonce: string, imageOrigins?: string[], https?: boolean, reportUri?: string }} options
+ * The storefront and admin CSP (CLAUDE.md § XSS). GA4 joins script-src, img-src
+ * and connect-src only with `analytics` (D42); Meta Pixel comes later (M4). Add
+ * every third party deliberately.
+ * @param {{ nonce: string, imageOrigins?: string[], https?: boolean, reportUri?: string, analytics?: boolean }} options
  */
-export function contentSecurityPolicy({ nonce, imageOrigins = [], https = false, reportUri }) {
+export function contentSecurityPolicy({
+  nonce,
+  imageOrigins = [],
+  https = false,
+  reportUri,
+  analytics = false,
+}) {
+  const ga = (/** @type {string[]} */ origins) => (analytics ? origins : []);
   const directives = [
     ["default-src", "'self'"],
-    ["script-src", "'self'", `'nonce-${nonce}'`, ...MIDTRANS_ORIGINS],
+    ["script-src", "'self'", `'nonce-${nonce}'`, ...MIDTRANS_ORIGINS, ...ga(GA_SCRIPT_ORIGINS)],
     // Brand colours and fonts are a validated inline <style> (D31); React sets style attributes.
     ["style-src", "'self'", "'unsafe-inline'"],
-    ["img-src", "'self'", "data:", "blob:", ...imageOrigins],
+    ["img-src", "'self'", "data:", "blob:", ...imageOrigins, ...ga(GA_IMAGE_ORIGINS)],
     ["font-src", "'self'", "data:"],
-    ["connect-src", "'self'", "https://*.midtrans.com"],
+    ["connect-src", "'self'", "https://*.midtrans.com", ...ga(GA_CONNECT_ORIGINS)],
     ["frame-src", ...MIDTRANS_ORIGINS],
     ["object-src", "'none'"],
     ["base-uri", "'self'"],

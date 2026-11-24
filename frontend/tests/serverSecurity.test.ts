@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { jsonLdText } from "~/components/ui/JsonLd";
 import {
+  analyticsEnabled,
   clientIp,
   contentSecurityPolicy,
   newNonce,
@@ -41,6 +42,42 @@ describe("CSP (D30, D39)", () => {
     const all = [...csp.values()].flat();
     expect(all).not.toContain("'unsafe-eval'");
     expect(csp.get("script-src")).not.toContain("'unsafe-inline'");
+  });
+
+  it("adds Google's GA4 hosts only when analytics is on, and no inline script (D42)", () => {
+    const off = directives(contentSecurityPolicy({ nonce: "abc" }));
+    expect([...off.values()].flat().join(" ")).not.toMatch(/google/);
+    const on = directives(contentSecurityPolicy({ nonce: "abc", analytics: true }));
+    expect(on.get("script-src")).toEqual([
+      "'self'",
+      "'nonce-abc'",
+      "https://app.midtrans.com",
+      "https://app.sandbox.midtrans.com",
+      "https://www.googletagmanager.com",
+    ]);
+    expect(on.get("connect-src")).toEqual([
+      "'self'",
+      "https://*.midtrans.com",
+      "https://*.google-analytics.com",
+      "https://*.analytics.google.com",
+      "https://www.googletagmanager.com",
+    ]);
+    expect(on.get("img-src")).toEqual([
+      "'self'",
+      "data:",
+      "blob:",
+      "https://*.google-analytics.com",
+      "https://www.googletagmanager.com",
+    ]);
+    expect(on.get("script-src")).not.toContain("'unsafe-inline'");
+    // Everything else is the same as without analytics.
+    for (const name of ["default-src", "style-src", "font-src", "frame-src", "object-src"]) {
+      expect(on.get(name)).toEqual(off.get(name));
+    }
+    expect(analyticsEnabled(" g-test1234 ")).toBe(true);
+    expect(analyticsEnabled("")).toBe(false);
+    expect(analyticsEnabled(undefined)).toBe(false);
+    expect(analyticsEnabled("UA-1-1")).toBe(false);
   });
 
   it("adds image hosts, https upgrades and the report endpoint", () => {

@@ -5,7 +5,7 @@
  * (no Caddy, D34) as well as behind Caddy (compose.prod).
  *
  * Env: PORT, TRUST_PROXY (hops, "1" behind Caddy or Render), CLIENT_IP_HEADER,
- * CSP_REPORT_ONLY, IMAGE_ORIGINS. See .env.example.
+ * CSP_REPORT_ONLY, IMAGE_ORIGINS, GA_MEASUREMENT_ID (adds Google's hosts, D42). See .env.example.
  */
 import { createRequestHandler } from "@react-router/express";
 import compression from "compression";
@@ -14,6 +14,7 @@ import morgan from "morgan";
 import { fileURLToPath } from "node:url";
 
 import {
+  analyticsEnabled,
   clientIp,
   contentSecurityPolicy,
   newNonce,
@@ -28,6 +29,7 @@ const trustProxy = Number(process.env.TRUST_PROXY ?? 0);
 const ipHeader = process.env.CLIENT_IP_HEADER || undefined;
 const reportOnly = process.env.CSP_REPORT_ONLY === "true";
 const imageOrigins = parseOrigins(process.env.IMAGE_ORIGINS);
+const analytics = analyticsEnabled(process.env.GA_MEASUREMENT_ID);
 const cspHeader = reportOnly ? "Content-Security-Policy-Report-Only" : "Content-Security-Policy";
 
 const app = express();
@@ -47,7 +49,7 @@ app.use((req, res, next) => {
     res.setHeader(name, value);
   res.setHeader(
     cspHeader,
-    contentSecurityPolicy({ nonce, imageOrigins, https, reportUri: "/csp-report" }),
+    contentSecurityPolicy({ nonce, imageOrigins, https, reportUri: "/csp-report", analytics }),
   );
   next();
 });
