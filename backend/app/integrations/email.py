@@ -103,3 +103,31 @@ def staff_added_email(to: str, name: str, store: str, login_url: str) -> Outgoin
         "Kami akan mengirim kode 6 angka.</p></div>"
     )
     return OutgoingEmail(to=to, subject=f"Akses admin {store}", text=text, html=html)
+
+
+def email_change_code_email(to: str, code: str, minutes: int) -> OutgoingEmail:
+    text = (
+        f"Kode untuk mengganti email akun Anda: {code}\n\n"
+        f"Kode ini berlaku {minutes} menit dan hanya bisa dipakai sekali.\n"
+        "Jika Anda tidak meminta penggantian email, abaikan email ini."
+    )
+    html = (
+        '<div style="font-family:sans-serif;color:#0a2e4a">'
+        "<p>Kode untuk mengganti email akun Anda:</p>"
+        f'<p style="font-size:32px;font-weight:700;letter-spacing:6px">{code}</p>'
+        f"<p>Kode ini berlaku {minutes} menit dan hanya bisa dipakai sekali.</p>"
+        '<p style="color:#4b6378">Jika Anda tidak meminta penggantian email, abaikan email ini.</p>'
+        "</div>"
+    )
+    return OutgoingEmail(
+        to=to, subject=f"{code} adalah kode ganti email Anda", text=text, html=html
+    )
+
+
+def email_changed_notice(to: str, new_email: str) -> OutgoingEmail:
+    """To the OLD address, so a hijacked account can't be re-pointed in silence."""
+    text = (
+        f"Email akun Anda diganti menjadi {new_email}.\n\n"
+        "Kalau ini bukan Anda, segera hubungi kami lewat halaman Kontak."
+    )
+    return OutgoingEmail(to=to, subject="Email akun Anda diganti", text=text)
