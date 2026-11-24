@@ -9,6 +9,9 @@
 import { randomBytes } from "node:crypto";
 import { isIP } from "node:net";
 
+/** The contact page's map (P12): only Google Maps embeds, not the rest of google.com. */
+export const MAPS_EMBED_ORIGIN = "https://www.google.com/maps/";
+
 /** Snap.js comes from here and opens its popup in an iframe from here (lib/snap.ts). */
 export const MIDTRANS_ORIGINS = ["https://app.midtrans.com", "https://app.sandbox.midtrans.com"];
 
@@ -81,7 +84,7 @@ export function contentSecurityPolicy({
     ["img-src", "'self'", "data:", "blob:", ...imageOrigins, ...ga(GA_IMAGE_ORIGINS)],
     ["font-src", "'self'", "data:"],
     ["connect-src", "'self'", "https://*.midtrans.com", ...ga(GA_CONNECT_ORIGINS)],
-    ["frame-src", ...MIDTRANS_ORIGINS],
+    ["frame-src", ...MIDTRANS_ORIGINS, MAPS_EMBED_ORIGIN],
     ["object-src", "'none'"],
     ["base-uri", "'self'"],
     ["form-action", "'self'"],

@@ -139,6 +139,16 @@ async def get_settings(session: SessionDep, response: Response) -> PublicStoreSe
         whatsapp_message=d.whatsapp_message,
         business_hours=d.business_hours,
         city=d.origin.city,
+        # Area only: the shipping origin can be a home, so the street never goes public.
+        address=", ".join(
+            part
+            for part in (
+                d.origin.district,
+                d.origin.city,
+                d.origin.province,
+            )
+            if part
+        ),
         social=d.social,
         ga4_measurement_id=d.ga4_measurement_id,
         meta_pixel_id=d.meta_pixel_id,

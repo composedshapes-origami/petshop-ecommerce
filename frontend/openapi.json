@@ -19126,6 +19126,10 @@
             "type": "string",
             "title": "City"
           },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
           "social": {
             "$ref": "#/components/schemas/SocialLinks"
           },
@@ -19150,6 +19154,7 @@
           "whatsapp_message",
           "business_hours",
           "city",
+          "address",
           "social",
           "ga4_measurement_id",
           "meta_pixel_id",

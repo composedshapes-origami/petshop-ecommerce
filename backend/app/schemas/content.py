@@ -255,6 +255,8 @@ class PublicStoreSettings(BaseModel):
     whatsapp_message: str
     business_hours: str
     city: str
+    address: str
+    """District, city and province on one line, for the contact page map (P12). No street."""
     social: SocialLinks
     ga4_measurement_id: str
     meta_pixel_id: str

@@ -2460,6 +2460,8 @@ export interface PublicStoreSettings {
   business_hours: string;
   /** City */
   city: string;
+  /** Address */
+  address: string;
   social: SocialLinks;
   /** Ga4 Measurement Id */
   ga4_measurement_id: string;
