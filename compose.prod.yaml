@@ -57,6 +57,7 @@ services:
     build: { context: ./frontend, target: prod }
     environment:
       API_INTERNAL_URL: http://backend:8000
+      GA_MEASUREMENT_ID: ${GA_MEASUREMENT_ID:-}  # the shop's G-… ID; empty = no GA4 (D42)
       PROXY_SECRET: ${PROXY_SECRET:?set PROXY_SECRET in .env}
       TRUST_PROXY: "1"  # Caddy (D39)
       # CSP img-src: product images come from S3 (D18). Only the URL's origin is used.

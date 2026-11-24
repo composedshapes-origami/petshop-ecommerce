@@ -23,22 +23,38 @@ from app.services import stock
 from app.services.stock import StockChange
 
 OWNER = "owner@toko.id"
-_MIGRATION = Path(__file__).parents[1] / "alembic" / "versions" / "20261104_0004_rbac.py"
+_VERSIONS = Path(__file__).parents[1] / "alembic" / "versions"
 
 
-def _migration() -> ModuleType:
-    spec = importlib.util.spec_from_file_location("rbac_migration", _MIGRATION)
+def _migration(name: str) -> ModuleType:
+    spec = importlib.util.spec_from_file_location(f"migration_{name}", _VERSIONS / name)
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-_SEED = _migration()
+_SEED = _migration("20261104_0004_rbac.py")
+# Later migrations that add a report node next to Penjualan, in order.
+_REPORT_NODES = [
+    _migration(name)
+    for name in ("20261124_0018_order_attribution.py", "20261124_0019_search_log.py")
+]
+
+
+def _admin_menu() -> list[Any]:
+    """0004's admin menu plus report nodes later migrations add under Laporan (0018, 0019)."""
+    out: list[Any] = []
+    for t, u, icon, children in _SEED.ADMIN_MENU:
+        for m in _REPORT_NODES:
+            if children and any(c[1] == m.SIBLING_URL for c in children):
+                children = [*children, (*m.REPORT_NODE, None, None)]
+        out.append((t, u, icon, children))
+    return out
 
 
 async def seed_rbac(session: AsyncSession) -> None:
-    """Same permissions and admin menu as migration 0004 (tables are create_all'd in tests)."""
+    """Same permissions and admin menu as the migrations (tables are create_all'd in tests)."""
     if (await session.exec(select(Permission))).first():
         return
     for code, label, position in _SEED.PERMISSIONS:
@@ -61,7 +77,7 @@ async def seed_rbac(session: AsyncSession) -> None:
             if children is not None:
                 add(menu_key, children, node.id)
 
-    add("admin", _SEED.ADMIN_MENU)
+    add("admin", _admin_menu())
     add("header", _SEED.HEADER_MENU)
     add("footer", _SEED.FOOTER_MENU)
     await session.commit()
@@ -175,6 +191,7 @@ async def place_order(
     discount: int = 0,
     voucher: Voucher | None = None,
     payment_method: str | None = None,
+    attribution: dict[str, Any] | None = None,
 ) -> Order:
     """What checkout (M4) will do: reserve stock, snapshot items, total, redeem voucher."""
 
@@ -201,6 +218,7 @@ async def place_order(
         courier_service="REG",
         weight_grams=sum(v.weight_grams * q for v, q in lines),
         payment_method=payment_method,
+        **(attribution or {}),
     )
     session.add(order)
     await session.flush()

@@ -165,6 +165,108 @@ export interface AreaRead {
   postal_code?: string | null;
 }
 
+/**
+ * AttributionIn
+ * What the browser captured on landing. Unknown keys are ignored, never refused.
+ */
+export interface AttributionIn {
+  /** Utm Source */
+  utm_source?: string | null;
+  /** Utm Medium */
+  utm_medium?: string | null;
+  /** Utm Campaign */
+  utm_campaign?: string | null;
+  /** Utm Term */
+  utm_term?: string | null;
+  /** Utm Content */
+  utm_content?: string | null;
+  /** Gclid */
+  gclid?: string | null;
+  /** Fbclid */
+  fbclid?: string | null;
+  /** Ttclid */
+  ttclid?: string | null;
+  /** Landing Path */
+  landing_path?: string | null;
+  /** First Seen At */
+  first_seen_at?: string | null;
+}
+
+/**
+ * AttributionRead
+ * On admin order detail (A4). `source` / `medium` fall back to the click ID's network.
+ */
+export interface AttributionRead {
+  /** Source */
+  source: string;
+  /** Medium */
+  medium: string;
+  /** Campaign */
+  campaign: string | null;
+  /** Utm Term */
+  utm_term: string | null;
+  /** Utm Content */
+  utm_content: string | null;
+  /** Gclid */
+  gclid: string | null;
+  /** Fbclid */
+  fbclid: string | null;
+  /** Ttclid */
+  ttclid: string | null;
+  /** Landing Path */
+  landing_path: string | null;
+  /** First Seen At */
+  first_seen_at: string | null;
+}
+
+/** AttributionReport */
+export interface AttributionReport {
+  /**
+   * Date From
+   * @format date
+   */
+  date_from: string;
+  /**
+   * Date To
+   * @format date
+   */
+  date_to: string;
+  /** Rows */
+  rows: AttributionRow[];
+  totals: AttributionTotals;
+}
+
+/**
+ * AttributionRow
+ * Paid orders from one source / medium / campaign (A21, R26).
+ */
+export interface AttributionRow {
+  /** Source */
+  source: string;
+  /** Medium */
+  medium: string;
+  /** Campaign */
+  campaign: string | null;
+  /** Orders */
+  orders: number;
+  /** Revenue */
+  revenue: number;
+  /** Average Order Value */
+  average_order_value: number;
+  /** Share */
+  share: number;
+}
+
+/** AttributionTotals */
+export interface AttributionTotals {
+  /** Orders */
+  orders: number;
+  /** Revenue */
+  revenue: number;
+  /** Attributed Orders */
+  attributed_orders: number;
+}
+
 /** BannerIn */
 export interface BannerIn {
   /**
@@ -841,6 +943,7 @@ export interface CheckoutIn {
    * @default ""
    */
   note?: string;
+  attribution?: AttributionIn | null;
 }
 
 /** CheckoutRead */
@@ -1703,6 +1806,7 @@ export interface OrderRead {
   payments: PaymentRead[];
   /** Allowed Actions */
   allowed_actions: string[];
+  attribution?: AttributionRead | null;
 }
 
 /**
@@ -2506,6 +2610,50 @@ export interface SalesReport {
   /** Points */
   points: SalesPoint[];
   totals: SalesPoint;
+}
+
+/** SearchLogIn */
+export interface SearchLogIn {
+  /**
+   * Term
+   * @maxLength 200
+   */
+  term: string;
+}
+
+/**
+ * SearchTermRow
+ * One normalised search term in the range (A22).
+ */
+export interface SearchTermRow {
+  /** Term */
+  term: string;
+  /** Searches */
+  searches: number;
+  /** Last Result Count */
+  last_result_count: number;
+}
+
+/** SearchTermsReport */
+export interface SearchTermsReport {
+  /**
+   * Date From
+   * @format date
+   */
+  date_from: string;
+  /**
+   * Date To
+   * @format date
+   */
+  date_to: string;
+  /** Total Searches */
+  total_searches: number;
+  /** Zero Result Searches */
+  zero_result_searches: number;
+  /** Top */
+  top: SearchTermRow[];
+  /** Zero Results */
+  zero_results: SearchTermRow[];
 }
 
 /** ShipBody */
@@ -4525,6 +4673,39 @@ export interface AdminReportsBestSellersParams {
   limit?: number;
 }
 
+export interface AdminReportsAttributionParams {
+  /**
+   * Date From
+   * @format date
+   */
+  date_from: string;
+  /**
+   * Date To
+   * @format date
+   */
+  date_to: string;
+}
+
+export interface AdminReportsSearchTermsParams {
+  /**
+   * Date From
+   * @format date
+   */
+  date_from: string;
+  /**
+   * Date To
+   * @format date
+   */
+  date_to: string;
+  /**
+   * Limit
+   * @min 1
+   * @max 200
+   * @default 50
+   */
+  limit?: number;
+}
+
 export interface AdminMediaListParams {
   /**
    * Page
@@ -5177,6 +5358,23 @@ export class Api<
         method: "GET",
         query: query,
         format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags catalog
+     * @name CatalogLogSearch
+     * @summary Log a submitted storefront search (term and result count only, R26)
+     * @request POST:/api/v1/catalog/search-log
+     */
+    catalogLogSearch: (data: SearchLogIn, params: RequestParams = {}) =>
+      this.request<void, HTTPValidationError>({
+        path: `/api/v1/catalog/search-log`,
+        method: "POST",
+        body: data,
+        type: ContentType.Json,
         ...params,
       }),
 
@@ -7380,6 +7578,50 @@ export class Api<
     ) =>
       this.request<BestSellersReport, ErrorResponse>({
         path: `/api/v1/admin/reports/best-sellers`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-reports
+     * @name AdminReportsAttribution
+     * @summary Paid orders and revenue by ad source, medium and campaign (A21, R26)
+     * @request GET:/api/v1/admin/reports/attribution
+     * @secure
+     */
+    adminReportsAttribution: (
+      query: AdminReportsAttributionParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<AttributionReport, ErrorResponse>({
+        path: `/api/v1/admin/reports/attribution`,
+        method: "GET",
+        query: query,
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-reports
+     * @name AdminReportsSearchTerms
+     * @summary Top storefront search terms and zero-result terms (A22, R26)
+     * @request GET:/api/v1/admin/reports/search-terms
+     * @secure
+     */
+    adminReportsSearchTerms: (
+      query: AdminReportsSearchTermsParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<SearchTermsReport, ErrorResponse>({
+        path: `/api/v1/admin/reports/search-terms`,
         method: "GET",
         query: query,
         secure: true,

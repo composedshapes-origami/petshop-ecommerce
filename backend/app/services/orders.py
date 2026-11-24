@@ -42,6 +42,7 @@ from app.schemas.orders import (
     PaymentRead,
     StatusHistoryRead,
 )
+from app.services import attribution as attribution_service
 from app.services import stock as stock_service
 from app.services.stock import StockChange
 
@@ -352,6 +353,7 @@ async def order_read(session: AsyncSession, order: Order) -> OrderRead:
             for p in payments
         ],
         allowed_actions=list(ADMIN_ACTIONS.get(order.status, ())),
+        attribution=attribution_service.read(order),
     )
 
 

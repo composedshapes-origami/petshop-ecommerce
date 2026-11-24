@@ -1,8 +1,10 @@
 """Sales reports from the continuous aggregates only (A8, A9, A12, D5).
 
 Never GROUP BY over orders here: `sales_daily` and `sales_by_variant_daily`
-(migration 0008) are the source. Inputs are WIB dates, turned into UTC
-instants for the bucket comparison.
+(migration 0008) are the source. The one exception is the ads attribution
+report (A21, D42): attribution is a per-order label the aggregates don't carry,
+so it groups paid `orders` by `paid_at` (indexed), capped at 2 years like the rest.
+Inputs are WIB dates, turned into UTC instants for the bucket comparison.
 """
 
 import datetime as dt
@@ -10,13 +12,17 @@ from typing import Any
 
 import sqlalchemy as sa
 from sqlalchemy import func
+from sqlmodel import col
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.db import fetch_rows, fetch_scalar
 from app.core.errors import AppError
 from app.models.catalog import Product, ProductVariant
-from app.models.orders import Order
+from app.models.orders import PAID_STATUSES, Order
 from app.schemas.reports import (
+    AttributionReport,
+    AttributionRow,
+    AttributionTotals,
     BestBy,
     BestLevel,
     BestSeller,
@@ -25,7 +31,10 @@ from app.schemas.reports import (
     Granularity,
     SalesPoint,
     SalesReport,
+    SearchTermRow,
+    SearchTermsReport,
 )
+from app.services import attribution
 
 WIB = dt.timezone(dt.timedelta(hours=7), "WIB")
 MAX_DAYS = 731
@@ -39,6 +48,13 @@ sales_daily = sa.table(
     sa.column("discount", sa.BigInteger),
     sa.column("product_revenue", sa.BigInteger),
     sa.column("revenue", sa.BigInteger),
+)
+search_events = sa.table(
+    "search_events",
+    sa.column("id", sa.Uuid),
+    sa.column("term", sa.String),
+    sa.column("result_count", sa.Integer),
+    sa.column("created_at", sa.DateTime(timezone=True)),
 )
 sales_by_variant = sa.table(
     "sales_by_variant_daily",
@@ -229,4 +245,124 @@ async def dashboard(session: AsyncSession, now: dt.datetime | None = None) -> Da
         pending_payment=pending,
         low_stock_variants=low,
         last_30_days=last30.points,
+    )
+
+
+ATTRIBUTION_ROWS = 200
+
+
+async def attribution_report(
+    session: AsyncSession, date_from: dt.date, date_to: dt.date
+) -> AttributionReport:
+    """Paid orders and revenue by first-touch source / medium / campaign (A21, R26, D42)."""
+    start, end = wib_range(date_from, date_to)
+    source = attribution.source_expr().label("source")
+    medium = attribution.medium_expr().label("medium")
+    campaign: sa.Label[str | None] = col(Order.utm_campaign).label("campaign")  # pyright: ignore[reportUnknownMemberType]
+    stmt = (
+        sa.select(
+            source,
+            medium,
+            campaign,
+            func.count().label("orders"),
+            func.coalesce(func.sum(col(Order.total)), 0).label("revenue"),
+        )
+        .where(
+            col(Order.status).in_(PAID_STATUSES),
+            col(Order.paid_at) >= start,
+            col(Order.paid_at) < end,
+        )
+        .group_by(source, medium, campaign)
+    )
+    rows = [r._mapping for r in await fetch_rows(session, stmt)]  # pyright: ignore[reportPrivateUsage]
+    total_orders = sum(int(m["orders"]) for m in rows)
+    total_revenue = sum(int(m["revenue"]) for m in rows)
+    direct = sum(
+        int(m["orders"])
+        for m in rows
+        if m["source"] == attribution.DIRECT and m["campaign"] is None
+    )
+    out = sorted(
+        (
+            AttributionRow(
+                source=m["source"],
+                medium=m["medium"],
+                campaign=m["campaign"],
+                orders=int(m["orders"]),
+                revenue=int(m["revenue"]),
+                average_order_value=int(m["revenue"]) // int(m["orders"]),
+                share=int(m["revenue"]) / total_revenue if total_revenue else 0.0,
+            )
+            for m in rows
+        ),
+        key=lambda r: (-r.revenue, -r.orders, r.source, r.medium, r.campaign or ""),
+    )
+    return AttributionReport(
+        date_from=date_from,
+        date_to=date_to,
+        rows=out[:ATTRIBUTION_ROWS],
+        totals=AttributionTotals(
+            orders=total_orders, revenue=total_revenue, attributed_orders=total_orders - direct
+        ),
+    )
+
+
+async def search_terms_report(
+    session: AsyncSession, date_from: dt.date, date_to: dt.date, limit: int = 50
+) -> SearchTermsReport:
+    """Top storefront search terms and the ones that found nothing (A22, R26).
+
+    Reads `search_events` directly (one small row per search, no PII, D42).
+    """
+    start, end = wib_range(date_from, date_to)
+    se = search_events
+    in_range = (se.c.created_at >= start, se.c.created_at < end)
+    # The latest result count per term, so a fixed catalogue gap drops off the zero list.
+    last = (
+        sa.select(
+            se.c.term,
+            se.c.result_count,
+            func.row_number()
+            .over(partition_by=se.c.term, order_by=(se.c.created_at.desc(), se.c.id.desc()))
+            .label("rn"),
+        )
+        .where(*in_range)
+        .subquery()
+    )
+    counts = (
+        sa.select(se.c.term, func.count().label("searches"))
+        .where(*in_range)
+        .group_by(se.c.term)
+        .subquery()
+    )
+    rows = await fetch_rows(
+        session,
+        sa.select(counts.c.term, counts.c.searches, last.c.result_count)
+        .join(last, sa.and_(last.c.term == counts.c.term, last.c.rn == 1))
+        .order_by(counts.c.searches.desc(), counts.c.term),
+    )
+    all_rows = [
+        SearchTermRow(
+            term=r._mapping["term"],  # pyright: ignore[reportPrivateUsage]
+            searches=int(r._mapping["searches"]),  # pyright: ignore[reportPrivateUsage]
+            last_result_count=int(r._mapping["result_count"]),  # pyright: ignore[reportPrivateUsage]
+        )
+        for r in rows
+    ]
+    totals = (
+        await fetch_rows(
+            session,
+            sa.select(
+                func.count().label("n"),
+                func.count().filter(se.c.result_count == 0).label("zero"),
+            ).where(*in_range),
+        )
+    )[0]._mapping  # pyright: ignore[reportPrivateUsage]
+    return SearchTermsReport(
+        date_from=date_from,
+        date_to=date_to,
+        total_searches=int(totals["n"]),
+        zero_result_searches=int(totals["zero"]),
+        top=all_rows[:limit],
+        zero_results=[r for r in all_rows if r.last_result_count == 0][:limit],
     )

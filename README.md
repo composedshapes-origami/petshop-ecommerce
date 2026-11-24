@@ -73,6 +73,7 @@ After the first sync, set these to the real URLs and redeploy:
 | `petshop-backend` | `APP_URL` | `https://<frontend>.onrender.com` |
 | `petshop-backend` | `CORS_ORIGINS` | `["https://<frontend>.onrender.com"]` |
 | `petshop-frontend` | `API_INTERNAL_URL` | `https://<backend>.onrender.com` |
+| `petshop-frontend` | `GA_MEASUREMENT_ID` | The shop's `G-XXXXXXXXXX` GA4 ID. Leave empty for no analytics (R26, D42; owner how-to: `docs/ga4-setup.md`) |
 
 Also needed on the backend:
 
@@ -90,3 +91,7 @@ Security (D39), already in `render.yaml`:
 Check after a deploy: `curl -sI https://<frontend>.onrender.com/` should show `Strict-Transport-Security`, `Content-Security-Policy(-Report-Only)`, `X-Frame-Options` and friends.
 
 The free database expires after 30 days, so don't keep real customer data on it.
+
+## Analytics (GA4) and ad sources
+
+The storefront loads Google Analytics 4 only when `GA_MEASUREMENT_ID` is set on the frontend **and** the visitor clicks "Terima" in the cookie banner. Leave it empty in dev and tests. Every order also stores the first UTM / click-ID link the buyer came from, and **Laporan → Sumber Iklan** (`/admin/reports/attribution`) shows orders and revenue per source, medium and campaign. **Laporan → Kata Kunci Populer** (`/admin/reports/search-terms`) shows what shoppers search for in the shop and what finds nothing (organic Google keywords are in Search Console). How to create the GA4 property and tag ad links: [`docs/ga4-setup.md`](docs/ga4-setup.md).

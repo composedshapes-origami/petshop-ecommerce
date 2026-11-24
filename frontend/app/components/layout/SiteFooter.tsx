@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 
 import type { MediaRead } from "~/api/generated/api";
+import { CookieSettingsButton } from "~/components/analytics/StorefrontAnalytics";
 import { BrandLogo } from "~/components/brand/BrandLogo";
 import type { Brand } from "~/lib/brand";
 
@@ -33,7 +34,16 @@ const COLUMNS = [
 ] as const;
 
 // The link groups move to the `footer` menu (A13) when the menu API is wired in.
-export function SiteFooter({ brand, logo }: { brand: Brand; logo: MediaRead | null }) {
+export function SiteFooter({
+  brand,
+  logo,
+  cookieSettings = false,
+}: {
+  brand: Brand;
+  logo: MediaRead | null;
+  /** "Pengaturan cookie", only when GA4 is configured (D42). */
+  cookieSettings?: boolean;
+}) {
   return (
     <footer className="bg-navy-900 text-white">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 md:grid-cols-[1.4fr_repeat(3,1fr)]">
@@ -70,6 +80,9 @@ export function SiteFooter({ brand, logo }: { brand: Brand; logo: MediaRead | nu
         <p className="mx-auto max-w-6xl px-4 py-5 text-xs text-white/60">
           © {new Date().getFullYear()} {brand.legal_name || brand.store_name}
         </p>
+        {cookieSettings ? (
+          <CookieSettingsButton className="mt-2 min-h-11 text-sm text-white/70 underline hover:text-white" />
+        ) : null}
       </div>
     </footer>
   );

@@ -41,6 +41,8 @@ export default [
       route("vouchers/:voucherId", "routes/admin/sales/voucher-edit.tsx"),
       route("reports/sales", "routes/admin/reports/sales.tsx"),
       route("reports/best-sellers", "routes/admin/reports/best-sellers.tsx"),
+      route("reports/attribution", "routes/admin/reports/attribution.tsx"),
+      route("reports/search-terms", "routes/admin/reports/search-terms.tsx"),
       route("content/banners", "routes/admin/content/banners.tsx"),
       route("content/blog", "routes/admin/content/blog.tsx"),
       route("content/blog/new", "routes/admin/content/post-edit.tsx", { id: "admin-post-new" }),

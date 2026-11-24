@@ -205,14 +205,14 @@ function Form({ read }: { read: StoreSettingsRead }) {
         <Panel title="Tracking & SEO">
           <Field
             label="GA4 Measurement ID"
-            hint="Contoh: G-ABC123"
+            hint="Tidak dipakai toko. GA4 diatur lewat GA_MEASUREMENT_ID di server (Render), supaya uji coba dan salinan database tidak mengirim data ke Google (D42)."
             error={errors.of("ga4_measurement_id")}
           >
             {(id) => (
               <Input
                 id={id}
                 value={d.ga4_measurement_id ?? ""}
-                disabled={!editable}
+                disabled
                 onChange={(e) => set("ga4_measurement_id", e.target.value.toUpperCase())}
               />
             )}
