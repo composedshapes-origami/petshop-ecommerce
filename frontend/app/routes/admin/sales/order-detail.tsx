@@ -275,6 +275,51 @@ function Detail({ order }: { order: OrderRead }) {
               </Button>
             ) : null}
           </Panel>
+          <Panel title="Sumber kunjungan">
+            {order.attribution ? (
+              <dl className="space-y-1 text-sm">
+                <Row
+                  label="Sumber / medium"
+                  value={`${order.attribution.source} / ${order.attribution.medium}`}
+                />
+                <Row label="Kampanye" value={order.attribution.campaign ?? "–"} />
+                {order.attribution.utm_content ? (
+                  <Row label="Konten iklan" value={order.attribution.utm_content} />
+                ) : null}
+                {order.attribution.utm_term ? (
+                  <Row label="Kata kunci" value={order.attribution.utm_term} />
+                ) : null}
+                {order.attribution.landing_path ? (
+                  <Row
+                    label="Halaman pertama"
+                    value={<code>{order.attribution.landing_path}</code>}
+                  />
+                ) : null}
+                {order.attribution.first_seen_at ? (
+                  <Row
+                    label="Pertama datang"
+                    value={fmtDateTime(order.attribution.first_seen_at)}
+                  />
+                ) : null}
+                <Row
+                  label="ID klik"
+                  value={
+                    [
+                      order.attribution.gclid && "Google",
+                      order.attribution.fbclid && "Meta",
+                      order.attribution.ttclid && "TikTok",
+                    ]
+                      .filter(Boolean)
+                      .join(", ") || "–"
+                  }
+                />
+              </dl>
+            ) : (
+              <p className="text-sm text-zinc-500">
+                Langsung / tidak diketahui (tanpa tautan iklan berlabel UTM).
+              </p>
+            )}
+          </Panel>
           {order.customer_note ? (
             <Panel title="Catatan pembeli">
               <p className="text-sm">{order.customer_note}</p>
