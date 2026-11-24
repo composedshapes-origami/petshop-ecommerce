@@ -84,7 +84,7 @@ utm_source=google&utm_medium=cpc&utm_campaign={campaignid}&utm_term={keyword}
 
 `{campaignid}` dan `{keyword}` diisi Google Ads (ValueTrack). Kalau ingin nama kampanye yang mudah dibaca, tulis namanya langsung, misalnya `utm_campaign=promo_1212`.
 
-3. Opsional: hubungkan GA4 dengan Google Ads (GA4 **Admin → Penautan produk → Penautan Google Ads**) supaya `purchase` bisa dipakai sebagai konversi.
+3. Hubungkan GA4 dengan Google Ads (langkah 5) supaya `purchase` bisa dipakai sebagai konversi.
 
 ### Bukan iklan berbayar
 
@@ -93,8 +93,18 @@ utm_source=google&utm_medium=cpc&utm_campaign={campaignid}&utm_term={keyword}
 
 *Nama makro (`{{campaign.name}}`, `__CAMPAIGN_NAME__`, `{campaignid}`) mengikuti dokumentasi masing-masing platform per November 2026. Kalau tampilan Ads Manager berubah, cari "URL parameters" atau "dynamic parameters" di pusat bantuannya.*
 
-## 5. Membaca hasilnya
+## 5. Hubungkan GA4 dengan Search Console dan Google Ads
 
+Kata kunci yang diketik orang di **Google** sebelum masuk ke toko tidak terlihat di GA4 maupun di Admin. Google hanya menunjukkannya di **Google Search Console**.
+
+1. **Search Console:** daftarkan domain toko di [search.google.com/search-console](https://search.google.com/search-console) (verifikasi lewat Admin → Pengaturan Toko → kode verifikasi Search Console, M3). Lalu di GA4: **Admin → Penautan produk → Penautan Search Console → Tautkan**, pilih properti Search Console dan aliran web toko. Setelah itu kata kunci Google muncul di GA4 di **Laporan → Search Console** (kadang perlu ditambahkan lewat **Library**).
+2. **Google Ads:** di GA4, **Admin → Penautan produk → Penautan Google Ads → Tautkan**. Lalu di Google Ads impor konversi `purchase` dari GA4 supaya Google Ads tahu iklan mana yang menghasilkan penjualan.
+
+Kedua penautan ini dilakukan pemilik akun Google toko; tidak ada kode yang perlu diubah.
+
+## 6. Membaca hasilnya
+
+- **Admin → Laporan → Kata Kunci Populer:** apa yang dicari pembeli di kotak pencarian toko, dan kata kunci yang **tidak menemukan produk** (tanda produk yang perlu ditambah, atau nama/tag produk yang perlu diperbaiki). Tidak menyimpan siapa yang mencari.
 - **Admin → Laporan → Sumber Iklan:** pilih rentang tanggal. Setiap baris = sumber / medium / kampanye, dengan jumlah pesanan lunas, pendapatan (termasuk ongkir, tanpa refund), rata-rata per pesanan dan porsinya. *Langsung / tidak diketahui* = pembeli datang tanpa tautan berlabel. Di detail pesanan (Admin → Pesanan) ada panel **Sumber kunjungan**.
 - **GA4:** **Laporan → Akuisisi → Akuisisi traffic** untuk pengunjung per sumber, **Monetisasi → Pembelian e-commerce** untuk produk yang dilihat, dimasukkan keranjang dan dibeli.
 - Angka GA4 dan Sumber Iklan **tidak akan sama**: GA4 tidak melihat pengunjung yang menolak cookie atau memakai ad blocker. Untuk keputusan anggaran iklan, pakai Sumber Iklan.
@@ -104,4 +114,5 @@ utm_source=google&utm_medium=cpc&utm_campaign={campaignid}&utm_term={keyword}
 - GA4 baru berjalan setelah pengunjung menekan **Terima**. "Pengaturan cookie" di footer membuka pilihannya lagi.
 - Toko tidak mengirim nama, email, nomor HP atau alamat pembeli ke Google.
 - Label iklan disimpan di pesanan hanya untuk laporan ini, tidak dibagikan ke pihak lain.
+- Kata kunci pencarian disimpan tanpa data pencarinya. Kata kunci yang mirip email atau nomor HP tidak disimpan.
 - Sebaiknya halaman **Kebijakan Privasi** menyebut Google Analytics, apa yang diukur, dan cara mencabut persetujuan (pertanyaan terbuka 15 di `requirements.md`).

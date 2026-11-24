@@ -146,6 +146,7 @@ Separate route tree with an admin-only layout. Reuses the same API with admin sc
   - Logos are PNG, JPEG or WebP (no SVG, N2). The brand also applies to emails, the favicon and the web manifest.
 - **A12 Dashboard home:** today's and this month's revenue, orders waiting to be processed, low-stock count, a 30-day sales chart.
 - **A21 Ad sources** (`/admin/reports/attribution`, key `reports`, R26): paid orders, revenue, average order value and share by first-touch source / medium / campaign for a WIB date range, with a chart and a table. Also on order detail (A4): source, medium, campaign, landing page, first visit and which click IDs came along.
+- **A22 Popular search terms** ("Kata kunci populer", `/admin/reports/search-terms`, key `reports`, R26): the most searched storefront terms and the terms whose last search found nothing, for a WIB date range. Organic Google keywords are not here; they're in Google Search Console (M3).
 
 ## 6A. Marketplace channels and data retention (added 2026-11-19)
 
@@ -192,6 +193,7 @@ The shop also sells on the five biggest Indonesian marketplaces: **TikTok Shop, 
   - **`purchase` fires once per order**, on the payment confirmation page: only for a paid order, only within 24 hours of payment, and never again on reload. It sends the order number as `transaction_id`, the order total in rupiah as `value`, and shipping.
   - **No personal data goes to Google:** no names, emails, phones, addresses or user IDs, in events or URLs.
   - **Consent (UU PDP):** a cookie banner in Bahasa Indonesia with "Terima" and "Tolak", shown only when GA is configured. Google Consent Mode v2 starts with everything denied. gtag.js loads, and GA cookies are set, only after "Terima". "Tolak" sends nothing. "Pengaturan cookie" in the footer asks again, and "Tolak" after "Terima" deletes the `_ga` cookies.
+  - **Search:** each search submitted on the shop page (not the as-you-type suggestions) sends the GA4 `search` event with `search_term`, and is logged by our backend as the normalised term (lowercase, single spaces, ≤ 100 chars), the server's own result count and the time. Nothing about the searcher is stored (no user, IP or session). Terms that look like an email, phone or other long number are sent nowhere. A22 reports them. **Organic Google keywords** (what people typed into Google before landing) come from Google Search Console, not GA4; linking GA4 to Search Console and to Google Ads is an owner set-up step (`docs/ga4-setup.md`).
   - **First-party ad attribution, which ad blockers can't hide:** on landing, the shop keeps `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`, `gclid`, `fbclid` and `ttclid` in the browser. **First touch wins for 30 days**; a later tagged link doesn't replace it, and after 30 days it's dropped. It's sent with checkout and stored on the order. It needs no consent, because it's kept for the order only and never used to profile anyone (D42).
   - **Acceptance:**
     - With `GA_MEASUREMENT_ID` empty: no request to googletagmanager.com or google-analytics.com, no banner, no `_ga` cookie.
@@ -199,7 +201,8 @@ The shop also sells on the five biggest Indonesian marketplaces: **TikTok Shop, 
     - Reloading the confirmation page of a paid order doesn't send a second `purchase`; a `pending_payment` or `expired` order sends none.
     - Opening `/?utm_source=instagram&utm_medium=paid_social&utm_campaign=promo_1212`, then `/?utm_source=google&gclid=…` the next day, then ordering: the order shows Instagram / paid_social / promo_1212 in A4 and counts under it in A21.
     - A checkout with malformed attribution (too long, control characters, unknown keys) still succeeds; the values are cleaned or dropped, never refused.
-    - A21 needs `list` on `reports` (403 without it, 404 for customers) and is in the activity log.
+    - A21 and A22 need `list` on `reports` (403 without it, 404 for customers) and are in the activity log.
+    - Searching "Mangkuk" from the header search sends one `search` (`mangkuk`) and one log row with the real result count; typing in the suggestions box logs nothing; searching `budi@example.com` logs nothing and sends nothing to GA. A22 lists the term, and a term with no products appears under "Tanpa hasil".
 - **M3 Google Search Console:** verification via a meta tag set in admin settings, and the sitemap submitted.
 - **M4 Meta Pixel** with the matching standard events (ViewContent, AddToCart, InitiateCheckout, Purchase). Conversions API is P2.
 - **M5 WhatsApp:** a floating chat button on every page, a button on product pages with the product prefilled, and a contact page link.
