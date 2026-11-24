@@ -101,7 +101,7 @@ Only the items that are started, done or at risk go here. Everything else is "No
 - **Ad blockers and "Tolak" hide visitors from GA4 (R26, D42).** GA will always show fewer visitors and sales than the shop has. The owner should judge ads by A21 (orders), not GA. Expect the two to disagree and say so when handing over.
 - **Consent (UU PDP, D42).** GA waits for "Terima", which cuts GA numbers further. The shop still needs a privacy policy page naming GA and how to withdraw consent (open question 15). The reasoning that first-party UTM capture needs no consent is in D42; have the client's lawyer glance at it if they have one.
 - **UTM discipline.** A21 is only as good as the ad links. Untagged Meta/TikTok links show as facebook/tiktok via the click ID but without a campaign name, and inconsistent spellings split rows. `docs/ga4-setup.md` has the templates.
-- **CSP when PR #6 merges.** `server.js` (D39) doesn't allow Google's hosts yet, so enforcing CSP would silently block GA. Add the D42 hosts to `server/security.js` at merge, and check `/csp-report` while report-only.
+- **CSP with PR #6.** PR #6's `server.js` now allows Google's hosts when `GA_MEASUREMENT_ID` is set (6f7e4a8). Merge both PRs before enforcing the CSP, and check `/csp-report` while it's report-only on Render.
 - **Migration order with PR #7.** This branch's migration is 0018 on top of 0014; `feat/marketplace` has 0015–0017 on top of 0014. Whichever merges second re-points its first migration's `down_revision` at the other's head (e.g. 0018 → `down_revision = "0017"`; 0019 stays on 0018), then runs `alembic heads` to confirm one head.
 - **Marketplace fees change often (R23).** Rates are dated data in A18; someone has to keep them current, or the prices drift.
 
