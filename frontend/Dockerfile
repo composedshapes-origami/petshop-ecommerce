@@ -27,6 +27,9 @@ COPY vendor ./vendor
 COPY --from=oven/bun:1.3 /usr/local/bin/bun /usr/local/bin/bun
 RUN bun install --frozen-lockfile --production --network-concurrency=16 && rm /usr/local/bin/bun
 COPY --from=build /app/build ./build
+COPY server.js ./
+COPY server ./server
 USER node
 EXPOSE 3000
-CMD ["npx", "react-router-serve", "./build/server/index.js"]
+# server.js: security headers, CSP nonce, http → https (D39).
+CMD ["node", "server.js"]

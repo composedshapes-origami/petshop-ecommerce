@@ -107,6 +107,20 @@ class Settings(BaseSettings):
     # Jobs (D9). Lets an outside scheduler run the expiry backstop where there's no worker.
     jobs_secret: str | None = None
 
+    # Proxies (D30, D39). Where the browser's IP and scheme come from. `peer` trusts
+    # nothing; `x-forwarded-for` takes the entry TRUSTED_PROXY_HOPS from the right
+    # (Caddy: 1); `true-client-ip` reads Cloudflare's header (Render). Never the leftmost
+    # X-Forwarded-For entry, which the client can write.
+    client_ip_source: Literal["peer", "x-forwarded-for", "true-client-ip"] = "peer"
+    trusted_proxy_hops: int = Field(default=1, ge=1, le=5)
+    proxy_secret: str | None = None
+    """Shared with the frontend's /api proxy (D34): with it, X-Petshop-Client-IP is trusted."""
+
+    # Abuse limits (D39)
+    max_body_bytes: int = Field(default=1024 * 1024, ge=1024)
+    """Largest JSON/form body. Multipart uploads to /api/v1/admin get UPLOAD_MAX_BYTES + 64 KiB."""
+    rate_limit_enabled: bool = True
+
     @property
     def is_production(self) -> bool:
         return self.app_env == "production"
@@ -153,6 +167,10 @@ class Settings(BaseSettings):
                     "AUTH_CODE_SECRET",
                     self.auth_code_secret == _DEV_SECRET or len(self.auth_code_secret) < 32,
                 ),
+                # The frontend proxy and SSR identify themselves with it (D39).
+                ("PROXY_SECRET", len(self.proxy_secret or "") < 32),
+                # Optional, but a short one is guessable (D30).
+                ("JOBS_SECRET", 0 < len(self.jobs_secret or "") < 32),
             )
             if bad
         ]
@@ -166,6 +184,8 @@ class Settings(BaseSettings):
             problems.append("STORAGE_BACKEND must be s3 in production (D18)")
         if self.shipping_provider != "kiriminaja" or self.payment_gateway != "midtrans":
             problems.append("SHIPPING_PROVIDER and PAYMENT_GATEWAY can't be fake in production")
+        if not self.rate_limit_enabled:
+            problems.append("RATE_LIMIT_ENABLED can't be false in production (D39)")
         if problems:
             raise ValueError("; ".join(problems))
         return self

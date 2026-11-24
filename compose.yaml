@@ -28,7 +28,10 @@ services:
       SMTP_HOST: mailpit  # dev: every email lands in Mailpit (D21)
       SMTP_PORT: "1025"
       SMTP_STARTTLS: "false"
-    # Dev only: migrate on start. Prod runs `alembic upgrade head` as a deploy step.
+      # Without sandbox keys checkout uses the fakes; set real values in .env to try the sandboxes.
+      PAYMENT_GATEWAY: ${PAYMENT_GATEWAY:-fake}
+      SHIPPING_PROVIDER: ${SHIPPING_PROVIDER:-fake}
+    # Dev only: migrate on start. Prod has a one-shot `migrate` service (compose.prod.yaml).
     command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
     ports: ["127.0.0.1:${BACKEND_PORT:-8000}:8000"]
     volumes: [./backend/app:/app/app, ./backend/alembic:/app/alembic, ./backend/tests:/app/tests]

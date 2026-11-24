@@ -16,6 +16,23 @@ export default tseslint.config(
         "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
       ],
+      // D30 (react/no-danger without the plugin): raw HTML only through the
+      // components allowed below.
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+          message: "Use <RichHtml> (nh3-sanitised HTML) or <JsonLd>; raw HTML is banned (D30).",
+        },
+      ],
     },
+  },
+  {
+    files: [
+      "app/components/ui/RichHtml.tsx",
+      "app/components/ui/JsonLd.tsx",
+      "app/components/brand/BrandStyle.tsx",
+    ],
+    rules: { "no-restricted-syntax": "off" },
   },
 );

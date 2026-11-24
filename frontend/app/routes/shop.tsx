@@ -236,7 +236,7 @@ export default function Shop({ loaderData }: Route.ComponentProps) {
             </div>
           </div>
           {isError ? (
-            <div role="alert" className="rounded-card bg-lavender p-6">
+            <div role="alert" className="rounded-card bg-card p-6">
               <p>{t.shop.loadError}</p>
               <button
                 type="button"

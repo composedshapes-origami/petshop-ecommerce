@@ -17,6 +17,7 @@ import { refreshSession } from "./api/client";
 import { fetchPublishedBrand } from "./api/queries/brand";
 import { gaIdFrom } from "./lib/analytics";
 import { brandFontFiles, logosOf, normalizeBrand } from "./lib/brand";
+import { useNonce } from "./lib/nonce";
 import { usePublishedBrand } from "./lib/useBrand";
 import { useGuestCart } from "./stores/guestCart";
 import { useGuestWishlist } from "./stores/guestWishlist";
@@ -45,6 +46,7 @@ export const shouldRevalidate = () => false;
 
 export function Layout({ children }: { children: ReactNode }) {
   const { brand } = usePublishedBrand();
+  const nonce = useNonce(); // CSP (D30): React Router's inline scripts need it
   return (
     <html lang="id">
       <head>
@@ -60,8 +62,8 @@ export function Layout({ children }: { children: ReactNode }) {
       </head>
       <body className="min-h-dvh bg-white antialiased">
         {children}
-        <ScrollRestoration />
-        <Scripts />
+        <ScrollRestoration nonce={nonce} />
+        <Scripts nonce={nonce} />
       </body>
     </html>
   );

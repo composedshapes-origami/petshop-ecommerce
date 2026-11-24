@@ -53,10 +53,12 @@ Log in at `/admin/masuk` with `SUPERADMIN_EMAIL`. The code is in Mailpit. Withou
 ## Production
 
 ```bash
-# .env: APP_ENV=production, DOMAIN=…, strong POSTGRES_PASSWORD, S3_*, BACKUP_RCLONE_REMOTE
+# .env: DOMAIN=…, strong POSTGRES_PASSWORD, S3_* (incl. S3_PUBLIC_URL), PROXY_SECRET,
+#       JWT_SECRET, AUTH_CODE_SECRET, SMTP_*, BACKUP_RCLONE_REMOTE (see .env.example)
 docker compose -f compose.yaml -f compose.prod.yaml up -d --build
-docker compose -f compose.yaml -f compose.prod.yaml exec backend alembic upgrade head
 ```
+
+`migrate` runs `alembic upgrade head` first; the backend and worker start only if it succeeds. The backend, worker and migrate share one production environment, and the frontend's CSP allows images from `S3_PUBLIC_URL`.
 
 Caddy gets the HTTPS certificate automatically. Backups run nightly at 02:00 WIB.
 
@@ -78,6 +80,15 @@ Also needed on the backend:
 - `SUPERADMIN_EMAIL`
 - `SMTP_USER`, `SMTP_PASSWORD` and `MAIL_FROM`. Without working email nobody can log in. If Brevo's Authorized IPs is on, allow the ranges under **Connect → Outbound**. Admin login shows the code screen even when sending fails, so check the backend logs.
 - `S3_*`. Without a bucket, image uploads fail.
+
+Security (D39), already in `render.yaml`:
+
+- `PROXY_SECRET` is generated on the backend and copied to the frontend (`fromService`). The backend refuses to start in production without it. If the frontend's copy is empty after the first sync, redeploy the frontend once the backend shows the value (**petshop-frontend → Manual Deploy → Deploy latest commit**).
+- `CLIENT_IP_SOURCE=true-client-ip` (backend) and `TRUST_PROXY=1`, `CLIENT_IP_HEADER=true-client-ip` (frontend) read the shopper's IP from Render's edge.
+- `CSP_REPORT_ONLY=true` on the frontend: the CSP only reports at first. When the frontend logs show no `CSP report` lines after some browsing (shop, checkout with Snap, admin), set it to `false` and redeploy.
+- Once images live in a bucket, set `IMAGE_ORIGINS` on the frontend to the `S3_PUBLIC_URL` origin (e.g. `https://pub-xxxx.r2.dev`), or the CSP blocks them.
+
+Check after a deploy: `curl -sI https://<frontend>.onrender.com/` should show `Strict-Transport-Security`, `Content-Security-Policy(-Report-Only)`, `X-Frame-Options` and friends.
 
 The free database expires after 30 days, so don't keep real customer data on it.
 

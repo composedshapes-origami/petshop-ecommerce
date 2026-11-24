@@ -10,6 +10,8 @@
 		reverse_proxy frontend:3000
 	}
 
+	# The apps set these too, plus CSP (frontend), Permissions-Policy, COOP and
+	# X-Frame-Options, so Render gets them without Caddy (D39). Caddy's values win here.
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options nosniff
