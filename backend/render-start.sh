@@ -8,6 +8,9 @@ if [ "$(id -u)" = "0" ]; then
     mkdir -p "$MEDIA_DIR"
     chown app "$MEDIA_DIR"
   fi
+  # HOME must change too: it is still /root, and asyncpg reads ~/.postgresql/postgresql.crt
+  # for TLS, which `app` can't open (PermissionError from ssl load_cert_chain).
+  export HOME=/app USER=app LOGNAME=app
   exec setpriv --reuid=app --regid=app --init-groups sh "$0" "$@"
 fi
 
