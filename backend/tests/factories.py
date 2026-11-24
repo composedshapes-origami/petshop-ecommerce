@@ -35,16 +35,20 @@ def _migration(name: str) -> ModuleType:
 
 
 _SEED = _migration("20261104_0004_rbac.py")
-_ATTRIBUTION = _migration("20261124_0018_order_attribution.py")
+# Later migrations that add a report node next to Penjualan, in order.
+_REPORT_NODES = [
+    _migration(name)
+    for name in ("20261124_0018_order_attribution.py", "20261124_0019_search_log.py")
+]
 
 
 def _admin_menu() -> list[Any]:
-    """0004's admin menu plus nodes later migrations add (0018: Sumber Iklan under Laporan)."""
-    text, url = _ATTRIBUTION.REPORT_NODE
+    """0004's admin menu plus report nodes later migrations add under Laporan (0018, 0019)."""
     out: list[Any] = []
     for t, u, icon, children in _SEED.ADMIN_MENU:
-        if children and any(c[1] == _ATTRIBUTION.SIBLING_URL for c in children):
-            children = [*children, (text, url, None, None)]
+        for m in _REPORT_NODES:
+            if children and any(c[1] == m.SIBLING_URL for c in children):
+                children = [*children, (*m.REPORT_NODE, None, None)]
         out.append((t, u, icon, children))
     return out
 

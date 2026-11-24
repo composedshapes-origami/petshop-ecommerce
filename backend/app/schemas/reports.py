@@ -91,3 +91,23 @@ class AttributionReport(BaseModel):
     date_to: dt.date
     rows: list[AttributionRow]
     totals: AttributionTotals
+
+
+class SearchTermRow(BaseModel):
+    """One normalised search term in the range (A22)."""
+
+    term: str
+    searches: int
+    last_result_count: int
+    """Products found the last time it was searched."""
+
+
+class SearchTermsReport(BaseModel):
+    date_from: dt.date
+    date_to: dt.date
+    total_searches: int
+    zero_result_searches: int
+    top: list[SearchTermRow]
+    """Most searched first."""
+    zero_results: list[SearchTermRow]
+    """Searched terms whose last search found nothing: products to add or tags to fix."""
