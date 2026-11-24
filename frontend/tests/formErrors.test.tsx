@@ -9,6 +9,7 @@ import {
   validateBanner,
   validateBrand,
   validateProduct,
+  validateRetention,
   validateSettings,
   validateStaff,
   validateVariant,
@@ -304,6 +305,7 @@ describe("form rules", () => {
     tags: "",
     seo_title: "",
     meta_description: "",
+    warranty_months: 0,
   };
   const only = (errors: Record<string, string | undefined>) =>
     Object.fromEntries(Object.entries(errors).filter(([, v]) => v));
@@ -311,6 +313,18 @@ describe("form rules", () => {
   it("names the product in its required message", () => {
     expect(only(validateProduct({ ...product, name: " " }))).toEqual({
       name: "Nama produk wajib diisi",
+    });
+  });
+
+  it("keeps a warranty in whole months, and data retention at least that long (R25)", () => {
+    expect(only(validateProduct({ ...product, warranty_months: 601 }))).toEqual({
+      warranty_months: "Garansi maksimal 600",
+    });
+    expect(only(validateRetention({ years: 2 }, 3))).toEqual({
+      years: "Masa simpan data minimal 3 tahun, karena ada produk dengan garansi selama itu",
+    });
+    expect(only(validateRetention({ years: null }, 1))).toEqual({
+      years: "Masa simpan data wajib diisi",
     });
   });
 

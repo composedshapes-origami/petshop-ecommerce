@@ -39,6 +39,7 @@ const REASONS: Record<string, string> = {
   sale: "Terjual",
   return: "Retur",
   cancel: "Dibatalkan",
+  marketplace_sale: "Terjual di marketplace",
 };
 
 /** A3 Inventory: stock changes only here, every one logged (R4, D9). */
@@ -323,7 +324,9 @@ function HistoryModal({ item, onClose }: { item: InventoryItem; onClose: () => v
               {
                 key: "u",
                 header: "Oleh",
-                cell: (m) => m.user_email ?? (m.order_id ? "Pesanan" : "Sistem"),
+                cell: (m) =>
+                  m.user_email ??
+                  (m.order_id ? "Pesanan" : m.marketplace_order_id ? "Marketplace" : "Sistem"),
               },
               { key: "n", header: "Catatan", cell: (m) => m.note || "–" },
             ]}

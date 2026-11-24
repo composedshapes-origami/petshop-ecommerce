@@ -53,6 +53,14 @@ def _admin_menu() -> list[Any]:
     return out
 
 
+# Later migrations that add admin menu nodes: (SIBLING_URL, ADMIN_NODES) each.
+_LATER_NODES = [
+    _migration("20261124_0022_data_retention.py"),
+    _migration("20261124_0023_marketplace_pricing.py"),
+    _migration("20261124_0024_marketplace_channels.py"),
+]
+
+
 async def seed_rbac(session: AsyncSession) -> None:
     """Same permissions and admin menu as the migrations (tables are create_all'd in tests)."""
     if (await session.exec(select(Permission))).first():
@@ -80,7 +88,89 @@ async def seed_rbac(session: AsyncSession) -> None:
     add("admin", _admin_menu())
     add("header", _SEED.HEADER_MENU)
     add("footer", _SEED.FOOTER_MENU)
+    await session.flush()
+    for module in _LATER_NODES:
+        await _add_later_nodes(
+            session,
+            module.SIBLING_URL,
+            module.ADMIN_NODES,
+            getattr(module, "BEFORE_GROUP_OF", None),
+        )
     await session.commit()
+
+
+async def _add_later_nodes(
+    session: AsyncSession,
+    sibling_url: str | None,
+    nodes: list[Any],
+    before_group_of: str | None = None,
+) -> None:
+    """What migrations 0015+ do: append nodes to the group that holds `sibling_url` (top level
+    when None). A node is (text, url, icon, permission_key) or, for a group, the same plus a
+    list of child nodes."""
+    parent: uuid.UUID | None = None
+    if sibling_url is not None:
+        sibling = (
+            await session.exec(
+                select(MenuNode).where(MenuNode.menu_key == "admin", MenuNode.url == sibling_url)
+            )
+        ).first()
+        parent = sibling.parent_id if sibling else None
+    at: int | None = None
+    if before_group_of is not None:
+        child = (
+            await session.exec(
+                select(MenuNode).where(
+                    MenuNode.menu_key == "admin", MenuNode.url == before_group_of
+                )
+            )
+        ).first()
+        group = await session.get(MenuNode, child.parent_id) if child and child.parent_id else None
+        if group is not None and group.parent_id is None:
+            at = group.position
+            later = (
+                await session.exec(
+                    select(MenuNode).where(
+                        MenuNode.menu_key == "admin",
+                        col(MenuNode.parent_id).is_(None),
+                        col(MenuNode.position) >= at,
+                    )
+                )
+            ).all()
+            for n in later:
+                n.position += len(nodes)
+            await session.flush()
+    await _append_nodes(session, parent, nodes, at)
+
+
+async def _append_nodes(
+    session: AsyncSession, parent: uuid.UUID | None, nodes: list[Any], at: int | None = None
+) -> None:
+    siblings = (
+        await session.exec(
+            select(MenuNode.position).where(
+                MenuNode.menu_key == "admin",
+                col(MenuNode.parent_id).is_not_distinct_from(parent),
+            )
+        )
+    ).all()
+    pos = at if at is not None else max(siblings, default=-1) + 1
+    for i, (text, url, icon, key, *children) in enumerate(nodes):
+        node = MenuNode(
+            id=uuid.uuid7(),
+            menu_key="admin",
+            parent_id=parent,
+            position=pos + i,
+            text=text,
+            url=url,
+            icon=icon,
+            is_parent=bool(children),
+            permission_key=key,
+        )
+        session.add(node)
+        await session.flush()
+        if children:
+            await _append_nodes(session, node.id, children[0])
 
 
 def bearer(user: User, scope: str = "admin") -> dict[str, str]:

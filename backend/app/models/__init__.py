@@ -16,6 +16,15 @@ from app.models.content import (
     ProductImage,
     StoreSettings,
 )
+from app.models.marketplace import (
+    MarketplaceConnection,
+    MarketplaceFeeLine,
+    MarketplaceFeeSet,
+    MarketplaceListing,
+    MarketplaceOrder,
+    MarketplaceOrderItem,
+    MarketplaceSettings,
+)
 from app.models.orders import (
     Address,
     Order,
@@ -26,6 +35,7 @@ from app.models.orders import (
     SalesEvent,
 )
 from app.models.rbac import MenuNode, Permission, RolePermission
+from app.models.retention import DataRetention
 from app.models.search import SearchEvent
 from app.models.shipping import ShippingCache, ShippingNotification
 from app.models.vouchers import Voucher, VoucherCategory, VoucherProduct, VoucherRedemption
@@ -41,9 +51,17 @@ __all__ = [
     "CartItem",
     "Category",
     "ContactMessage",
+    "DataRetention",
     "Faq",
     "IdMixin",
     "LoginCode",
+    "MarketplaceConnection",
+    "MarketplaceFeeLine",
+    "MarketplaceFeeSet",
+    "MarketplaceListing",
+    "MarketplaceOrder",
+    "MarketplaceOrderItem",
+    "MarketplaceSettings",
     "Media",
     "MenuNode",
     "Order",

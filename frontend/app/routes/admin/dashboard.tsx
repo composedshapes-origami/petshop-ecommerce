@@ -5,6 +5,7 @@ import { useDashboard } from "~/api/queries/admin/reports";
 import { LineChart } from "~/components/admin/charts/LineChart";
 import { Can } from "~/components/admin/Guard";
 import { ErrorNote, Loading, PageHeader, Panel, Stat } from "~/components/admin/ui";
+import { fmtDate } from "~/lib/admin/format";
 import { usePermissions } from "~/lib/admin/permissions";
 import { formatRupiah } from "~/lib/formatRupiah";
 
@@ -29,6 +30,7 @@ export default function Dashboard() {
 }
 
 function Home() {
+  const { can } = usePermissions();
   const d = useDashboard();
   if (d.isPending) return <Loading />;
   if (d.isError) return <ErrorNote text={errorMessage(d.error)} />;
@@ -58,6 +60,35 @@ function Home() {
           <Stat label="Varian stok rendah" value={x.low_stock_variants} hint="Klik untuk melihat" />
         </Link>
       </div>
+      {(x.reorder_due ?? 0) > 0 ? (
+        <Panel
+          title={`Waktunya pesan ulang: ${x.reorder_due} varian`}
+          className="mb-6 border-amber-300 bg-amber-50"
+          actions={
+            can("marketplace") ? (
+              <Link
+                to="/admin/marketplace?tab=stok&reorder_due=true"
+                className="text-sm font-medium text-zinc-800 underline"
+              >
+                Lihat semua
+              </Link>
+            ) : null
+          }
+        >
+          <ul className="space-y-1 text-sm">
+            {(x.reorder_reminders ?? []).map((r) => (
+              <li key={r.variant_id} className="flex flex-wrap justify-between gap-2">
+                <span>
+                  {r.product_name} · {r.variant_name} <code className="text-xs">{r.sku}</code>
+                </span>
+                <span className="text-zinc-700">
+                  stok {r.stock}, pesan sebelum <strong>{fmtDate(r.reorder_date)}</strong>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
       <Panel title="Penjualan 30 hari terakhir">
         <LineChart
           label="Pendapatan harian 30 hari terakhir"

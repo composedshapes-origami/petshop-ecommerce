@@ -1,13 +1,13 @@
 # Petshop E-commerce
 
-A direct-to-customer online shop for an Indonesian business that sells snacks, treats and supplies for **dogs and cats**. It has a mobile-first storefront and an admin dashboard. The point is to make the client less dependent on Shopee and Tokopedia: sell direct, own the customer list, and win repeat orders. The client also keeps selling on five marketplaces (TikTok Shop, Shopee, Tokopedia, Blibli, Lazada), so the admin will price for them and keep one stock across all channels (R23–R25, D40, planned for M8). To see which ads (Meta, TikTok, Google) bring visitors and sales, the storefront runs GA4 behind a consent banner and stores each order's first-touch ad source itself (R26, D42).
+A direct-to-customer online shop for an Indonesian business that sells snacks, treats and supplies for **dogs and cats**. It has a mobile-first storefront and an admin dashboard. The point is to make the client less dependent on Shopee and Tokopedia: sell direct, own the customer list, and win repeat orders. The client also keeps selling on five marketplaces (TikTok Shop, Shopee, Tokopedia, Blibli, Lazada), so the admin prices for them and keeps one stock across all channels (R23–R25, D40, D41, M8: built against a fake platform; real connectors wait on open question 11). To see which ads (Meta, TikTok, Google) bring visitors and sales, the storefront runs GA4 behind a consent banner and stores each order's first-touch ad source itself (R26, D42).
 
 Read these before writing code:
 
 | File | What it holds |
 |---|---|
 | `requirements.md` | Every page and feature, with IDs (P*, R*, A*, M*, V*, N*). **The spec.** |
-| `decisions.md` | Why the stack and architecture are what they are (D1–D42). Check it before changing anything structural. |
+| `decisions.md` | Why the stack and architecture are what they are (D1–D43). Check it before changing anything structural. |
 | `coding_style.md` | How code is written: layout, layers, naming, tests. |
 | `project_status.md` | What's done, what's next and what's blocked. **Update it at the end of every work session.** |
 | `docs/design-references/` | Screenshots of the Petly template, which is the visual reference only (D12). |
@@ -84,9 +84,9 @@ One client-rendered route tree (D2) under `app/routes/admin/`, with its own layo
 | A14 | Roles & Permissions | `/admin/roles`, `/admin/permissions` | `roles` | Roles CRUD, the Permissions list, and the usednd-menu RBAC table (see "Roles, Permissions and RBAC") |
 | A16 | Activity log | `/admin/activity` | **SUPERADMIN only** | Every staff action, the SUPERADMIN's included, kept 18 months, filterable and exportable. Read-only (D27) |
 | A15 | Admin users | `/admin/users` | **SUPERADMIN only** | Add staff by email, assign roles, suspend, reactivate and remove staff (see "Admin access") |
-| A18 | Marketplace pricing (planned, R23) | `/admin/marketplace/pricing` | `marketplace` | Recommended selling price per variant and platform from HPP, target profit and the platform's dated fee rates, worked backwards, since fees are a % of the price. Breakdown like the platform's own |
-| A19 | Marketplace channels & stock (planned, R24) | `/admin/marketplace` | `marketplace` | Platform connections, daily orders per platform, one stock balance pushed to every platform, SKU mapping, reorder dates from sales speed and lead time |
-| A20 | Data retention (planned, R25) | `/admin/settings/retention` | **SUPERADMIN only** | Keep business data at least N years. N can't be shorter than the longest product warranty. Changes are logged |
+| A18 | Marketplace pricing (R23) | `/admin/marketplace/pricing` | `marketplace` | Recommended selling price per variant and platform from HPP, target profit and the platform's dated fee rates, worked backwards, since fees are a % of the price. Breakdown like the platform's own |
+| A19 | Marketplace channels & stock (R24) | `/admin/marketplace` | `marketplace` | Platform connections, daily orders per platform, one stock balance pushed to every platform, SKU mapping, reorder dates from sales speed and lead time |
+| A20 | Data retention (R25) | `/admin/settings/retention` | **SUPERADMIN only** (section `settings`) | Keep business data at least N years. N can't be shorter than the longest product warranty. Changes are logged |
 | A22 | Popular search terms (R26) | `/admin/reports/search-terms` | `reports` | Top storefront search terms and zero-result terms from the anonymous search log. Organic Google keywords are in Search Console, not here (D42) |
 | A21 | Ad sources (R26) | `/admin/reports/attribution` | `reports` | Paid orders and revenue by first-touch source / medium / campaign for a WIB date range. Reads `orders`, not the aggregates (D42). A4 order detail shows the same source |
 
@@ -149,6 +149,30 @@ Staff upload the photo in the hero of `/` from the **Beranda** panel of `/admin/
 - **Nobody can edit or delete it, the SUPERADMIN included.** No update or delete endpoint exists. The backend runs as a **non-owner DB role** (`petshop_app`, created in a migration) that has only `INSERT, SELECT` on this table. Alembic and the TimescaleDB retention job run as the owner (`petshop`). A table owner can always delete rows, so the app must not connect as the owner.
 - **Viewing: SUPERADMIN only.** `/admin/activity` is guarded by `require_superadmin()`, a hard-coded check like staff management (A15). It is **not** in the RBAC matrix, so no role can be granted it. The SUPERADMIN can list, view details and export (Excel) entries. Filter by staff member, action, menu, entity and date range in WIB.
 - **Retention: 18 months.** A TimescaleDB retention policy (`add_retention_policy('admin_activity_log', INTERVAL '18 months')`) drops older chunks automatically. Set in the migration, not in `.env`.
+
+## Marketplace channels and data retention (A18–A20, R23–R25, D40, D41)
+
+**Built (2026-11-19, branch `feat/marketplace`)** against a fake platform only. Real connectors wait on open question 11 and each platform's API approval; `docs/marketplace-connectors.md` lists what each one needs. Fee rates, the retention period and the warranty per product are settings, not code, because open questions 12–14 are still open.
+
+### A18 pricing (`/admin/marketplace/pricing`, key `marketplace`)
+- **Rates are dated data:** `marketplace_fee_sets` (platform, name, category or all, seller program, `effective_from`, percentage base, rounding step) with `marketplace_fee_lines` (group, the platform's own label, fixed Rp, `percent_bp`, optional cap). A variant uses the newest set already in effect for its own category, then its parent, then "all categories". A rate change is a new set ("Salin jadi tarif baru"), so the old one stays as history.
+- **Percentages are basis points** (`950` = 9.50 %), so all maths stays integer (D16). The UI types "9,5" and converts with `percentToBp()`.
+- **The maths lives in `services/pricing_math.py`, pure:** `forward(price)` gives the breakdown, `backward(payout)` gives the lowest price whose final payout reaches it (`price = V + (N + F) / (1 − r)`, rounded up, then checked against `forward()`, caps included). Refuse `r ≥ 100 %` (`RATE_TOO_HIGH`). The rounding step is off by default. The expected adjustment (Biaya Penyesuaian) comes after the estimate and is covered by the price.
+- **HPP is `ProductVariant.cost_price`.** No HPP gives `NO_COST_PRICE`, and no rate set gives `NO_FEE_SET`, shown per cell, never a guess.
+- **Listed prices** live on `marketplace_listings` (typed by staff until a connector reads them). A listed price below the recommendation is flagged. Prices are never pushed to a platform (D40).
+- The tests reproduce the real Shopee order in R23 in both directions. Keep them green.
+
+### A19 channels and stock (`/admin/marketplace`, key `marketplace`)
+- **`MarketplaceChannel`** (`integrations/marketplaces/`): `connect()`, `refresh_token()`, `orders(since)`, `push_stock(sku, qty)`, `listings()`. `get_marketplace_channel(platform)` returns the fake with `MARKETPLACE_CHANNELS=fake` (refused in production), otherwise `422 MARKETPLACE_CONNECTOR_MISSING`. Connecting is SUPERADMIN only.
+- **Our stock is the only stock (D9).** `services/marketplace.py` imports orders into `marketplace_orders`/`marketplace_order_items`. Each mapped line takes stock through `services/stock.py` as a `marketplace_sale` movement with `marketplace_order_id`. A cancel or return gives it back. Never write `stock` here either. A sale we can't cover is recorded as `stock_short` (oversold) rather than driving stock below 0. A line for an unmapped platform SKU waits, and mapping the SKU takes the stock then.
+- **Sync = import every connected platform, then push our balance** to each mapped SKU whose listed stock differs (that covers shop sales too). It's idempotent, and a failing platform is recorded on its connection without stopping the others. It runs from the worker every 15 minutes, from `POST /api/v1/jobs/marketplace-sync` (JOBS_SECRET) on Render, and from the "Sinkronkan sekarang" button.
+- **Replenishment:** `product_variants.reorder_point` (falls back to `low_stock_threshold`) and `lead_time_days`. The average daily sales over `marketplace_settings.sales_window_days` (28) across the shop (`sales_by_variant_daily`, D5) and platform orders give the date stock reaches the minimum; the reorder date is that minus the lead time. No sales means no date. Due ones (within `reminder_days`) show on the dashboard (A12).
+- Daily sales per platform sit beside the shop's own (`sales_daily`). The marketplace side groups `marketplace_orders`, which is fine at this shop's size; move it to a continuous aggregate if it grows.
+
+### A20 data retention (`/admin/settings/retention`, SUPERADMIN only)
+- `data_retention.years` (default 10, open question 13) and `products.warranty_months` (0 = none) guard each other: N below the longest warranty (`RETENTION_BELOW_WARRANTY`) and a warranty longer than N (`WARRANTY_EXCEEDS_RETENTION`) are both refused. Changes go through `AuditDep` (D27).
+- `services/retention.purge()` removes, older than N calendar years: orders in a final status untouched since then (items, payments, history and voucher redemptions cascade), Midtrans and KiriminAja notification logs, marketplace orders, stock movements and sales events. Open orders are never removed. **The activity log isn't touched** (its own 18 months, D27). It runs from the worker on the 1st at 03:30 WIB and from `POST /api/v1/jobs/data-retention` on Render.
+- A new table with business data must be added to `retention._targets()`.
 
 ## Store branding (A17, D31)
 
@@ -327,7 +351,7 @@ There is **no password**, and **customers have no register page**. The same code
   - **Origin check (CSRF):** every cookie-authenticated request (`/auth/refresh`, `/auth/logout`) and every state-changing request must carry an `Origin` header that's in `CORS_ORIGINS`, or it gets `403 BAD_ORIGIN`.
   - **Midtrans webhooks** are server-to-server, so CORS doesn't apply. They're trusted only through the `signature_key` check and a Status API re-check (D8).
   - **KiriminAja webhooks** (`POST /api/v1/shipping/kiriminaja/webhook`) are exempt from the Origin check too (`ORIGIN_EXEMPT_PATHS` in `main.py`). They must carry `Authorization: Bearer <KIRIMINAJA_API_KEY>`, compared with `hmac.compare_digest` (D10).
-  - The Midtrans notification (`POST /api/v1/payments/midtrans/notification`) and the expiry job (`POST /api/v1/jobs/expire-orders`, `Authorization: Bearer <JOBS_SECRET>`) are in `ORIGIN_EXEMPT_PATHS` as well (D8, D36).
+  - The Midtrans notification (`POST /api/v1/payments/midtrans/notification`) and the job endpoints (`POST /api/v1/jobs/expire-orders`, `/jobs/marketplace-sync`, `/jobs/data-retention`, all `Authorization: Bearer <JOBS_SECRET>`) are in `ORIGIN_EXEMPT_PATHS` as well (D8, D36, R24, R25).
 - Storefront and API share one origin in production (`/api` behind Caddy), so normal traffic never needs a CORS preflight. The allow-list is there to refuse every other site.
 
 ### SQL injection

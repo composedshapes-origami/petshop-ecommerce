@@ -31,6 +31,7 @@ from app.schemas.catalog import (
 )
 from app.schemas.common import PageParams
 from app.schemas.content import ProductImageIn, ProductImageRead
+from app.services import retention
 from app.services import stock as stock_service
 from app.services.media import media_read, require_media
 from app.services.stock import StockChange
@@ -275,6 +276,7 @@ async def product_read(
         seo_title=p.seo_title,
         meta_description=p.meta_description,
         is_active=p.is_active,
+        warranty_months=p.warranty_months,
         variants=[variant_read(v) for v in await _variants(session, p.id)],
         images=await product_images(session, p.id, storage),
         created_at=p.created_at,
@@ -427,6 +429,7 @@ async def _add_variants(
 
 async def create_product(session: AsyncSession, body: ProductCreate, user_id: uuid.UUID) -> Product:
     await _check_category(session, body.category_id)
+    await retention.check_warranty(session, body.warranty_months)
     slug = (
         await _slug_or_conflict(session, Product, body.slug, None)
         if body.slug
@@ -447,6 +450,10 @@ async def update_product(session: AsyncSession, p: Product, body: ProductUpdate)
         await _check_category(session, data["category_id"])
     if data.get("slug"):
         data["slug"] = await _slug_or_conflict(session, Product, data["slug"], p.id)
+    if "warranty_months" in data and data["warranty_months"] is None:
+        del data["warranty_months"]
+    if data.get("warranty_months"):
+        await retention.check_warranty(session, data["warranty_months"])
     if data.get("is_active") and not [v for v in await _variants(session, p.id) if v.is_active]:
         raise AppError("NO_ACTIVE_VARIANT", "Produk aktif butuh minimal satu varian aktif.", 422)
     for k, v in data.items():
