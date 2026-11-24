@@ -185,7 +185,8 @@ function deleteGaCookies(): void {
     const name = c.split("=")[0]?.trim() ?? "";
     if (name !== "_ga" && !name.startsWith("_ga_") && name !== "_gid") continue;
     for (const d of domains) {
-      document.cookie = `${name}=; Max-Age=0; path=/${d ? `; domain=${d}` : ""}`;
+      // A dated-in-the-past Expires is dropped at once everywhere; Max-Age=0 can linger for a tick.
+      document.cookie = `${name}=; Expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/${d ? `; domain=${d}` : ""}`;
     }
   }
 }
