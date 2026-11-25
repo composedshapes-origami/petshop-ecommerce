@@ -51,7 +51,17 @@ export function meta({ matches, loaderData, params }: Route.MetaArgs) {
   ];
 }
 
-export default function BlogPost({ loaderData, params }: Route.ComponentProps) {
+// The hooks live below the boundary: a useQuery beside it runs before it hydrates the
+// prefetched data, so on the server it would render the page empty.
+export default function BlogPost(props: Route.ComponentProps) {
+  return (
+    <HydrationBoundary state={props.loaderData.dehydratedState}>
+      <BlogPostView {...props} />
+    </HydrationBoundary>
+  );
+}
+
+function BlogPostView({ loaderData, params }: Route.ComponentProps) {
   const { data: post } = useQuery(postQuery(params.slug));
   const more = useQuery(blogQuery({ page: 1, page_size: 4 })).data?.items.filter(
     (p) => p.slug !== params.slug,
@@ -60,7 +70,7 @@ export default function BlogPost({ loaderData, params }: Route.ComponentProps) {
   const url = `${loaderData.origin}/blog/${post.slug}`;
 
   return (
-    <HydrationBoundary state={loaderData.dehydratedState}>
+    <>
       <JsonLd
         data={{
           "@context": "https://schema.org",
@@ -139,7 +149,7 @@ export default function BlogPost({ loaderData, params }: Route.ComponentProps) {
           </div>
         </section>
       ) : null}
-    </HydrationBoundary>
+    </>
   );
 }
 

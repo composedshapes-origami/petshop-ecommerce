@@ -7,7 +7,7 @@
 # After the first sync, set these to the real onrender.com URLs and redeploy:
 #   petshop-backend:  APP_URL, CORS_ORIGINS, MEDIA_PUBLIC_URL
 #   petshop-frontend: API_INTERNAL_URL, IMAGE_ORIGINS
-#   petshop-data-retention: BACKEND_URL
+#   petshop-data-retention, petshop-expire-orders: BACKEND_URL
 
 databases:
   - name: petshop-db
@@ -144,6 +144,27 @@ services:
     schedule: "30 20 1 * *"
     buildCommand: "true"
     startCommand: python deploy/render/run_job.py data-retention
+    envVars:
+      - key: BACKEND_URL # https://<backend>.onrender.com (public: plain http gets a 308, D39)
+        sync: false
+      - key: JOBS_SECRET
+        fromService:
+          type: web
+          name: petshop-backend
+          envVarKey: JOBS_SECRET
+
+  # Expiry backstop (D9, D36): expires unpaid orders past their window and releases their
+  # stock, asking Midtrans' Status API first. Shop requests also sweep lazily, so this covers
+  # quiet hours. Hourly, on the hour; each run takes seconds.
+  - type: cron
+    name: petshop-expire-orders
+    runtime: python
+    plan: starter
+    region: singapore
+    branch: main
+    schedule: "0 * * * *"
+    buildCommand: "true"
+    startCommand: python deploy/render/run_job.py expire-orders
     envVars:
       - key: BACKEND_URL # https://<backend>.onrender.com (public: plain http gets a 308, D39)
         sync: false

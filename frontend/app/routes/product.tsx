@@ -51,14 +51,22 @@ export function meta({ matches, loaderData, params }: Route.MetaArgs) {
   ];
 }
 
-/** `key` resets the picker (variant, qty, photo) when client navigation moves to another product. */
+/**
+ * `key` resets the picker (variant, qty, photo) when client navigation moves to another product.
+ * The hooks live below the boundary: a useQuery beside it runs before it hydrates the
+ * prefetched data, so on the server it would render the page empty.
+ */
 export default function Product(props: Route.ComponentProps) {
-  return <ProductView key={props.params.slug} {...props} />;
+  return (
+    <HydrationBoundary state={props.loaderData.dehydratedState}>
+      <ProductView key={props.params.slug} slug={props.params.slug} />
+    </HydrationBoundary>
+  );
 }
 
-function ProductView({ loaderData, params }: Route.ComponentProps) {
-  const { data: p } = useQuery(productQuery(params.slug));
-  const related = useRelated(params.slug).data;
+function ProductView({ slug }: { slug: string }) {
+  const { data: p } = useQuery(productQuery(slug));
+  const related = useRelated(slug).data;
   const { add } = useCartActions();
   const [variantId, setVariantId] = useState<string | null>(null);
   const [qty, setQty] = useState(1);
@@ -106,7 +114,7 @@ function ProductView({ loaderData, params }: Route.ComponentProps) {
   };
 
   return (
-    <HydrationBoundary state={loaderData.dehydratedState}>
+    <>
       <JsonLd
         data={{
           "@context": "https://schema.org",
@@ -292,7 +300,7 @@ function ProductView({ loaderData, params }: Route.ComponentProps) {
           </ul>
         </section>
       ) : null}
-    </HydrationBoundary>
+    </>
   );
 }
 

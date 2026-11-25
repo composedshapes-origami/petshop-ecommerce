@@ -47,7 +47,17 @@ export function meta({ matches, location }: Route.MetaArgs) {
   ];
 }
 
+// The hooks live below the boundary: a useQuery beside it runs before it hydrates the
+// prefetched data, so on the server it would render the page empty.
 export default function Blog({ loaderData }: Route.ComponentProps) {
+  return (
+    <HydrationBoundary state={loaderData.dehydratedState}>
+      <BlogList />
+    </HydrationBoundary>
+  );
+}
+
+function BlogList() {
   const [sp] = useSearchParams();
   const query = parse(sp);
   const { data } = useQuery(blogQuery(query));
@@ -64,7 +74,7 @@ export default function Blog({ loaderData }: Route.ComponentProps) {
     }`;
 
   return (
-    <HydrationBoundary state={loaderData.dehydratedState}>
+    <>
       <PageHero title={t.blog.title} crumbs={[{ label: t.blog.title }]} />
       <div className="mx-auto max-w-6xl px-4 py-10 md:py-16">
         <p className="mb-8 max-w-2xl text-lg text-navy-700">{t.blog.lead}</p>
@@ -140,6 +150,6 @@ export default function Blog({ loaderData }: Route.ComponentProps) {
         )}
         <Pagination page={query.page ?? 1} pages={pages} params={sp} />
       </div>
-    </HydrationBoundary>
+    </>
   );
 }
