@@ -97,8 +97,11 @@ utm_source=google&utm_medium=cpc&utm_campaign={campaignid}&utm_term={keyword}
 
 Kata kunci yang diketik orang di **Google** sebelum masuk ke toko tidak terlihat di GA4 maupun di Admin. Google hanya menunjukkannya di **Google Search Console**.
 
-1. **Search Console:** daftarkan domain toko di [search.google.com/search-console](https://search.google.com/search-console) (verifikasi lewat Admin → Pengaturan Toko → kode verifikasi Search Console, M3). Lalu di GA4: **Admin → Penautan produk → Penautan Search Console → Tautkan**, pilih properti Search Console dan aliran web toko. Setelah itu kata kunci Google muncul di GA4 di **Laporan → Search Console** (kadang perlu ditambahkan lewat **Library**).
-2. **Google Ads:** di GA4, **Admin → Penautan produk → Penautan Google Ads → Tautkan**. Lalu di Google Ads impor konversi `purchase` dari GA4 supaya Google Ads tahu iklan mana yang menghasilkan penjualan.
+1. **Search Console:** di [search.google.com/search-console](https://search.google.com/search-console) → **Tambahkan properti** → pilih **Awalan URL** (bukan Domain, kecuali Anda mengelola DNS domainnya) → isi alamat toko, misalnya `https://tokoanda.id/`.
+   - **Verifikasi** → pilih **Tag HTML** → salin kodenya (boleh seluruh tag `<meta …>` atau hanya isi `content`) → tempel di **Admin → Pengaturan Toko → Google Search Console (kode verifikasi)** → Simpan → kembali ke Search Console, klik **Verifikasi**. Tag langsung muncul di semua halaman toko, tanpa deploy.
+   - **Sitemap:** di Search Console → **Sitemap** → isi `sitemap.xml` → **Kirim**. Sitemap dibuat otomatis dari produk dan artikel yang tampil di toko.
+2. **Tautkan ke GA4:** pakai akun Google yang menjadi **Pemilik** di Search Console dan **Editor** di GA4. Di GA4: **Admin → Penautan produk → Penautan Search Console → Tautkan**, pilih properti Search Console dan aliran web toko. Setelah itu kata kunci Google muncul di GA4 di **Laporan → Search Console** (kadang perlu ditambahkan lewat **Library**).
+3. **Google Ads:** di GA4, **Admin → Penautan produk → Penautan Google Ads → Tautkan**. Lalu di Google Ads impor konversi `purchase` dari GA4 supaya Google Ads tahu iklan mana yang menghasilkan penjualan.
 
 Kedua penautan ini dilakukan pemilik akun Google toko; tidak ada kode yang perlu diubah.
 
