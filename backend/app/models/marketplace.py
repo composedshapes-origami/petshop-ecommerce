@@ -13,9 +13,11 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     String,
+    Text,
     UniqueConstraint,
     Uuid,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field, SQLModel
 
 from app.models.base import IdMixin, TimestampMixin, utcnow
@@ -152,7 +154,7 @@ ConnectionStatus = Literal["not_connected", "connected", "expired", "error"]
 class MarketplaceConnection(IdMixin, TimestampMixin, table=True):
     """One per platform, linked once by the SUPERADMIN through the platform's own flow (R24).
 
-    Real connectors will add encrypted token columns; the fake needs none.
+    Tokens are encrypted at rest (D44); the fake's are made up.
     """
 
     __tablename__ = "marketplace_connections"  # pyright: ignore[reportAssignmentType]
@@ -178,6 +180,29 @@ class MarketplaceConnection(IdMixin, TimestampMixin, table=True):
     last_sync_at: datetime | None = Field(default=None, sa_type=_tz())  # pyright: ignore[reportArgumentType]
     last_error: str | None = Field(default=None, max_length=300)
     last_error_at: datetime | None = Field(default=None, sa_type=_tz())  # pyright: ignore[reportArgumentType]
+    secrets_enc: str | None = Field(default=None, sa_column=Column(Text, nullable=True))
+    """Access/refresh tokens or the seller's API key, encrypted (core/crypto.py, D44)."""
+    access_expires_at: datetime | None = Field(default=None, sa_type=_tz())  # pyright: ignore[reportArgumentType]
+    refresh_expires_at: datetime | None = Field(default=None, sa_type=_tz())  # pyright: ignore[reportArgumentType]
+    extra: dict[str, str] = Field(
+        default_factory=lambda: {}, sa_column=Column(JSONB, nullable=False, server_default="{}")
+    )
+    """Non-secret ids the connector needs: shop_id, shop_cipher, seller code, username."""
+    oauth_state_hash: str | None = Field(default=None, max_length=64, index=True)
+    """SHA-256 of the pending authorisation's `state`, single use."""
+    oauth_state_expires_at: datetime | None = Field(default=None, sa_type=_tz())  # pyright: ignore[reportArgumentType]
+    oauth_user_id: uuid.UUID | None = Field(
+        default=None,
+        sa_column=Column(
+            Uuid,
+            ForeignKey(
+                "users.id",
+                ondelete="SET NULL",
+                name="fk_marketplace_connections_oauth_user_id_users",
+            ),
+        ),
+    )
+    """The SUPERADMIN who started the pending authorisation."""
 
 
 MarketplaceOrderStatus = Literal["unpaid", "paid", "shipped", "completed", "cancelled", "returned"]

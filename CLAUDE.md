@@ -7,7 +7,7 @@ Read these before writing code:
 | File | What it holds |
 |---|---|
 | `requirements.md` | Every page and feature, with IDs (P*, R*, A*, M*, V*, N*). **The spec.** |
-| `decisions.md` | Why the stack and architecture are what they are (D1–D43). Check it before changing anything structural. |
+| `decisions.md` | Why the stack and architecture are what they are (D1–D44). Check it before changing anything structural. |
 | `coding_style.md` | How code is written: layout, layers, naming, tests. |
 | `project_status.md` | What's done, what's next and what's blocked. **Update it at the end of every work session.** |
 | `docs/design-references/` | Screenshots of the Petly template, which is the visual reference only (D12). |
@@ -152,7 +152,9 @@ Whatever staff add or change in the admin appears in the Petshop shop. The admin
 - The tests reproduce the real Shopee order in R23 in both directions. Keep them green.
 
 ### A19 channels and stock (`/admin/marketplace`, key `marketplace`)
-- **`MarketplaceChannel`** (`integrations/marketplaces/`): `connect()`, `refresh_token()`, `orders(since)`, `push_stock(sku, qty)`, `listings()`. `get_marketplace_channel(platform)` returns the fake with `MARKETPLACE_CHANNELS=fake` (refused in production), otherwise `422 MARKETPLACE_CONNECTOR_MISSING`. Connecting is SUPERADMIN only.
+- **`MarketplaceChannel`** (`integrations/marketplaces/`, D44): `authorize_url()`, `exchange()`, `refresh()`, `orders(since)`, `listings()`, `push_stock(target)`. Real connectors for Shopee, TikTok Shop (also Tokopedia, which moved onto TikTok Shop's API in 2025), Lazada and Blibli, plus the fake. `MARKETPLACE_CHANNELS=live` turns on each platform whose app keys are set; `fake` is local only; `none` (default) answers `422 MARKETPLACE_CONNECTOR_MISSING`. Setup: `docs/marketplace-connectors.md`.
+- **Connecting is SUPERADMIN only.** OAuth platforms: a hashed single-use `state` (15 min) and a redirect to the platform, back to the one callback `GET /api/v1/marketplace/callback`, which logs the connection itself (no AuditDep there). Blibli: the seller's API key, checked with one call. Tokens and keys are stored **encrypted** with `MARKETPLACE_TOKEN_KEY` (`core/crypto.py`); never log or return them. Tokens are refreshed before they end and once on refusal; after that the connection shows expired.
+- **Each connector keeps its response field names in `_parse_*` functions.** They are unverified against live platforms (Blibli's endpoints especially); fix them there.
 - **Our stock is the only stock (D9).** `services/marketplace.py` imports orders into `marketplace_orders`/`marketplace_order_items`. Each mapped line takes stock through `services/stock.py` as a `marketplace_sale` movement with `marketplace_order_id`. A cancel or return gives it back. Never write `stock` here either. A sale we can't cover is recorded as `stock_short` (oversold) rather than driving stock below 0. A line for an unmapped platform SKU waits, and mapping the SKU takes the stock then.
 - **Sync = import every connected platform, then push our balance** to each mapped SKU whose listed stock differs (that covers shop sales too). It's idempotent, and a failing platform is recorded on its connection without stopping the others. It runs from the worker every 15 minutes, from `POST /api/v1/jobs/marketplace-sync` (JOBS_SECRET) on Render, and from the "Sinkronkan sekarang" button.
 - **Replenishment:** `product_variants.reorder_point` (falls back to `low_stock_threshold`) and `lead_time_days`. The average daily sales over `marketplace_settings.sales_window_days` (28) across the shop (`sales_by_variant_daily`, D5) and platform orders give the date stock reaches the minimum; the reorder date is that minus the lead time. No sales means no date. Due ones (within `reminder_days`) show on the dashboard (A12).

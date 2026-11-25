@@ -23,7 +23,9 @@ from app.models.base import utcnow
 from app.models.marketplace import Platform
 from app.schemas.common import Page
 from app.schemas.marketplace import (
+    BlibliCredentials,
     ChannelRead,
+    ConnectStart,
     DailySales,
     DailySalesParams,
     FakeOrderIn,
@@ -76,16 +78,39 @@ async def list_channels(session: SessionDep, _: CanList) -> list[ChannelRead]:
 
 @router.post(
     "/channels/{platform}/connect",
-    response_model=list[ChannelRead],
+    response_model=ConnectStart,
     status_code=200,
-    summary="Connect a platform (SUPERADMIN only, the platform's own authorisation flow)",
+    summary="Start connecting a platform (SUPERADMIN only): where to send the browser",
     name="connect",
 )
 async def connect(
     session: SessionDep, user: CanUpdate, audit: AuditDep, platform: Platform
+) -> ConnectStart:
+    await _superadmin(session, user)
+    url = await svc.start_connect(session, platform, user.id, get_marketplace_channel)
+    audit.record("marketplace_connection", platform, after={"step": "authorize"}, platform=platform)
+    return ConnectStart(mode="credentials" if url is None else "oauth", authorize_url=url)
+
+
+@router.post(
+    "/channels/{platform}/credentials",
+    response_model=list[ChannelRead],
+    status_code=200,
+    summary="Connect a platform with the seller's API key (Blibli; SUPERADMIN only)",
+    name="connect_credentials",
+)
+async def connect_credentials(
+    session: SessionDep,
+    user: CanUpdate,
+    audit: AuditDep,
+    platform: Platform,
+    body: BlibliCredentials,
 ) -> list[ChannelRead]:
     await _superadmin(session, user)
-    conn = await svc.connect(session, platform, get_marketplace_channel(platform), user.id)
+    conn = await svc.connect_credentials(
+        session, platform, body.model_dump(), user.id, get_marketplace_channel
+    )
+    # The keys themselves are never logged (D27).
     audit.record(
         "marketplace_connection",
         conn.id,

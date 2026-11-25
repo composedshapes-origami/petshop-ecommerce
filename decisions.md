@@ -459,3 +459,15 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
   - **Not on the CDN:** images come from the backend itself.
 - **Moving off it:** set `STORAGE_BACKEND=s3` with `S3_*`, copy the files across keeping the same keys, and nothing in the database changes.
 - **Existing images:** none on Render yet (uploads failed without S3), so nothing to migrate.
+
+### D44 · Real marketplace connectors: one interface, OAuth with a single callback, tokens encrypted — Accepted, 2026-11-25
+- **Decision:**
+  - Connectors for **Shopee** (Open Platform v2), **TikTok Shop** (Partner API 202309), **Lazada** (Open Platform, Indonesia) and **Blibli** (Seller API) implement `MarketplaceChannel`. **Tokopedia** uses the TikTok Shop class and app: Tokopedia's own Open API was retired in 2025 and its shops are managed through TikTok Shop's APIs. A seller account with several shops picks them by `TIKTOK_SHOP_SHOP_CODE` / `TOKOPEDIA_SHOP_CODE`.
+  - `MARKETPLACE_CHANNELS=none | fake | live`. With `live`, each platform turns on when its app keys are set. Production refuses `fake` and refuses `live` without `MARKETPLACE_TOKEN_KEY`.
+  - **One callback URL for every OAuth platform**, `/api/v1/marketplace/callback`, through the shop's domain. The single-use `state` (hashed, 15 minutes, bound to the SUPERADMIN who started it) says which platform is coming back; Shopee carries it in the redirect URL because it doesn't echo `state`. TikTok Shop and Tokopedia share one app, so one registered URL is all they can have.
+  - **Blibli has no OAuth:** the SUPERADMIN enters the seller's API Seller Key, checked with one call before it's stored.
+  - **Secrets at rest are Fernet-encrypted** with `MARKETPLACE_TOKEN_KEY`; non-secret ids (shop id, cipher, seller code) are plain JSON. Tokens never appear in logs or API responses.
+  - **Refresh:** before a sync when the access token ends within 10 minutes, and once when a platform refuses it; a second refusal marks the connection expired.
+  - **Each connector maps the platform's fields in one `_parse_*` place**, and its tests use recorded responses, so a field the live API names differently is a one-line fix.
+- **Why:** the client wants all five platforms; writing them behind the D40 interface now means the first approved app only needs keys and a sandbox check. One callback keeps registration simple and works with the shared TikTok/Tokopedia app.
+- **Not verified:** none of the platforms has approved our app (open question 11), so nothing has run against a live API. Signing follows published client code (Blibli's own PHP client for Blibli); response field names, Lazada's sellable-stock call and all of Blibli's order/product/stock paths need the first sandbox run. Webhooks aren't used yet.

@@ -401,6 +401,35 @@ export interface BestSellersReport {
   items: BestSeller[];
 }
 
+/** BlibliCredentials */
+export interface BlibliCredentials {
+  /**
+   * Api Seller Key
+   * @minLength 8
+   * @maxLength 200
+   */
+  api_seller_key: string;
+  /**
+   * Business Partner Code
+   * @minLength 2
+   * @maxLength 40
+   * @pattern ^[A-Za-z0-9-]+$
+   */
+  business_partner_code: string;
+  /**
+   * Username
+   * @minLength 3
+   * @maxLength 200
+   */
+  username: string;
+  /**
+   * Signature Key
+   * @maxLength 200
+   * @default ""
+   */
+  signature_key?: string;
+}
+
 /** BlogCount */
 export interface BlogCount {
   /** Name */
@@ -947,6 +976,8 @@ export interface ChannelRead {
   status: "not_connected" | "connected" | "expired" | "error";
   /** Connector Available */
   connector_available: boolean;
+  /** Connect Mode */
+  connect_mode: "oauth" | "credentials";
   /** Connector Notes */
   connector_notes: string;
   /** Test Orders */
@@ -998,6 +1029,14 @@ export interface CheckoutRead {
   order: CustomerOrderRead;
   /** What the payment page needs to open Snap (R15). */
   payment: PaymentSession;
+}
+
+/** ConnectStart */
+export interface ConnectStart {
+  /** Mode */
+  mode: "oauth" | "credentials";
+  /** Authorize Url */
+  authorize_url: string | null;
 }
 
 /** ContactIn */
@@ -5833,6 +5872,11 @@ export interface AdminMarketplaceConnectParams {
   platform: "tiktok_shop" | "shopee" | "tokopedia" | "blibli" | "lazada";
 }
 
+export interface AdminMarketplaceConnectCredentialsParams {
+  /** Platform */
+  platform: "tiktok_shop" | "shopee" | "tokopedia" | "blibli" | "lazada";
+}
+
 export interface AdminMarketplaceDisconnectParams {
   /** Platform */
   platform: "tiktok_shop" | "shopee" | "tokopedia" | "blibli" | "lazada";
@@ -7325,6 +7369,22 @@ export class Api<
         path: `/api/v1/jobs/marketplace-sync`,
         method: "POST",
         format: "json",
+        ...params,
+      }),
+  };
+  marketplace = {
+    /**
+     * No description
+     *
+     * @tags marketplace
+     * @name MarketplaceCallback
+     * @summary Platform authorisation callback; redirects to /admin/marketplace
+     * @request GET:/api/v1/marketplace/callback
+     */
+    marketplaceCallback: (params: RequestParams = {}) =>
+      this.request<any, void>({
+        path: `/api/v1/marketplace/callback`,
+        method: "GET",
         ...params,
       }),
   };
@@ -9309,7 +9369,7 @@ export class Api<
      *
      * @tags admin-marketplace
      * @name AdminMarketplaceConnect
-     * @summary Connect a platform (SUPERADMIN only, the platform's own authorisation flow)
+     * @summary Start connecting a platform (SUPERADMIN only): where to send the browser
      * @request POST:/api/v1/admin/marketplace/channels/{platform}/connect
      * @secure
      */
@@ -9317,10 +9377,34 @@ export class Api<
       { platform }: AdminMarketplaceConnectParams,
       params: RequestParams = {},
     ) =>
-      this.request<ChannelRead[], ErrorResponse>({
+      this.request<ConnectStart, ErrorResponse>({
         path: `/api/v1/admin/marketplace/channels/${platform}/connect`,
         method: "POST",
         secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-marketplace
+     * @name AdminMarketplaceConnectCredentials
+     * @summary Connect a platform with the seller's API key (Blibli; SUPERADMIN only)
+     * @request POST:/api/v1/admin/marketplace/channels/{platform}/credentials
+     * @secure
+     */
+    adminMarketplaceConnectCredentials: (
+      { platform }: AdminMarketplaceConnectCredentialsParams,
+      data: BlibliCredentials,
+      params: RequestParams = {},
+    ) =>
+      this.request<ChannelRead[], ErrorResponse>({
+        path: `/api/v1/admin/marketplace/channels/${platform}/credentials`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
         format: "json",
         ...params,
       }),

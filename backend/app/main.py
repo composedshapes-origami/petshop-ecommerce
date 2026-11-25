@@ -14,6 +14,7 @@ from app.api.v1 import (
     checkout,
     content,
     jobs,
+    marketplace,
     menus,
     payments,
     shipping,
@@ -118,6 +119,7 @@ def create_app() -> FastAPI:
     app.include_router(checkout.router, prefix=API_PREFIX)
     app.include_router(payments.router, prefix=API_PREFIX)
     app.include_router(jobs.router, prefix=API_PREFIX)
+    app.include_router(marketplace.router, prefix=API_PREFIX)
     for admin in (
         admin_exports,  # first: …/export.xlsx must not reach a /{id} route
         admin_branding,
