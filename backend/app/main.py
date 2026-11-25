@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1 import (
+    account,
     addresses,
     auth,
     brand,
@@ -113,6 +114,7 @@ def create_app() -> FastAPI:
     app.include_router(catalog.router, prefix=API_PREFIX)
     app.include_router(shipping.router, prefix=API_PREFIX)
     app.include_router(cart.router, prefix=API_PREFIX)
+    app.include_router(account.router, prefix=API_PREFIX)
     app.include_router(wishlist.router, prefix=API_PREFIX)
     app.include_router(addresses.router, prefix=API_PREFIX)
     app.include_router(checkout.router, prefix=API_PREFIX)

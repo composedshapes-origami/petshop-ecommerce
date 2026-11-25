@@ -3,3 +3,5 @@ build
 app/api/generated
 bun.lock
 openapi.json
+# Google Search Console ownership file: must stay byte-for-byte as Google issued it.
+public/google*.html

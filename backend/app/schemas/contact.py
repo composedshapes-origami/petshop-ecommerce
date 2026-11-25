@@ -8,19 +8,19 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, EmailStr, StringCons
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 
 
-def _clean(v: str) -> str:
+def clean_text(v: str) -> str:
     return _CONTROL.sub("", v).strip()
 
 
 Name = Annotated[
     str,
     StringConstraints(strip_whitespace=True, min_length=2, max_length=100),
-    AfterValidator(_clean),
+    AfterValidator(clean_text),
 ]
 Message = Annotated[
     str,
     StringConstraints(strip_whitespace=True, min_length=10, max_length=2000),
-    AfterValidator(_clean),
+    AfterValidator(clean_text),
 ]
 Phone = Annotated[str, StringConstraints(pattern=r"^(\+?\d[\d ]{7,17})?$")]
 
