@@ -1,10 +1,12 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import type { ChannelRead, ListingRead, StockRow } from "~/api/generated/api";
 import { errorMessage } from "~/api/queries/admin/common";
 import {
   useChannels,
-  useConnect,
+  useConnectCredentials,
+  useDisconnect,
+  useStartConnect,
   useDailySales,
   useFakeOrder,
   useListings,
@@ -20,6 +22,7 @@ import { Can } from "~/components/admin/Guard";
 import {
   Badge,
   Button,
+  ConfirmButton,
   cx,
   DataTable,
   ErrorNote,
@@ -42,7 +45,7 @@ import { isPlatform, PLATFORM_LABELS, PLATFORMS, type Platform } from "~/lib/adm
 import { usePermissions } from "~/lib/admin/permissions";
 import { formatRupiah } from "~/lib/formatRupiah";
 import { useFormErrors } from "~/lib/useFormErrors";
-import { numberError } from "~/lib/validation";
+import { numberError, textError } from "~/lib/validation";
 
 const DEFAULTS = {
   tab: "kanal",
@@ -54,6 +57,8 @@ const DEFAULTS = {
   reorder_due: "",
   from: "",
   to: "",
+  connected: "",
+  connect_error: "",
 };
 type Filters = typeof DEFAULTS;
 type SetFilters = ReturnType<typeof useUrlFilters<Filters>>[1];
@@ -126,7 +131,7 @@ function ChannelsPage() {
       ) : f.tab === "penjualan" ? (
         <SalesTab f={f} set={set} />
       ) : (
-        <ChannelsTab />
+        <ChannelsTab f={f} set={set} />
       )}
     </>
   );
@@ -134,11 +139,30 @@ function ChannelsPage() {
 
 // ---------------------------------------------------------------- channels
 
-function ChannelsTab() {
+/** What the platform's redirect back can report (`?connect_error=`), in plain words. */
+const CONNECT_ERRORS: Record<string, string> = {
+  MARKETPLACE_STATE_INVALID:
+    "Tautan otorisasi kedaluwarsa atau sudah dipakai. Klik Hubungkan sekali lagi.",
+  MARKETPLACE_SHOP_AMBIGUOUS:
+    "Akun penjual ini punya beberapa toko. Developer perlu mengisi kode toko di server dulu.",
+  MARKETPLACE_TOKEN_EXPIRED: "Platform menolak otorisasi. Coba hubungkan lagi.",
+  MARKETPLACE_UNAVAILABLE: "Platform sedang tidak bisa dihubungi. Coba lagi nanti.",
+  MARKETPLACE_CONNECTOR_MISSING: "Kunci aplikasi platform ini belum diisi di server.",
+};
+
+function ChannelsTab({ f, set }: { f: Filters; set: SetFilters }) {
   const { can, isSuper } = usePermissions();
   const channels = useChannels();
-  const connect = useConnect();
+  const start = useStartConnect();
+  const disconnect = useDisconnect();
+  const [credentials, setCredentials] = useState<Platform | null>(null);
   const sync = useSync();
+
+  const begin = async (platform: Platform) => {
+    const res = await start.mutateAsync(platform);
+    if (res.mode === "credentials") setCredentials(platform);
+    else if (res.authorize_url) window.location.assign(res.authorize_url);
+  };
   if (channels.isPending) return <Loading />;
   if (channels.isError) return <ErrorNote text={errorMessage(channels.error)} />;
   const anyConnected = channels.data.some((c) => c.status === "connected");
@@ -161,6 +185,17 @@ function ChannelsTab() {
           Pesanan diambil dan stok dikirim otomatis setiap 15 menit.
         </p>
       </div>
+      {f.connected && isPlatform(f.connected) ? (
+        <Notice tone="green" onClose={() => set({ connected: "" }, { keepPage: true })}>
+          {PLATFORM_LABELS[f.connected]} terhubung. Sinkronkan untuk mengambil pesanan dan SKU.
+        </Notice>
+      ) : null}
+      {f.connect_error ? (
+        <Notice tone="red" onClose={() => set({ connect_error: "" }, { keepPage: true })}>
+          Gagal menghubungkan:{" "}
+          {CONNECT_ERRORS[f.connect_error] ?? "platform menolak. Coba lagi atau cek log server."}
+        </Notice>
+      ) : null}
       {testOrders ? (
         <p className="mb-4 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
           Mode uji: platform di bawah ini palsu (MARKETPLACE_CHANNELS=fake). Tidak ada data yang
@@ -173,11 +208,15 @@ function ChannelsTab() {
             key={c.platform}
             c={c}
             isSuper={isSuper}
-            busy={connect.isPending}
-            onToggle={(on) => void connect.mutateAsync({ platform: c.platform, on })}
+            busy={start.isPending}
+            onConnect={() => void begin(c.platform as Platform)}
+            onDisconnect={() => disconnect.mutateAsync(c.platform as Platform)}
           />
         ))}
       </div>
+      {credentials ? (
+        <CredentialsModal platform={credentials} onClose={() => setCredentials(null)} />
+      ) : null}
       {testOrders && can("marketplace", "update") ? <FakeOrderPanel /> : null}
     </>
   );
@@ -187,12 +226,14 @@ function ChannelCard({
   c,
   isSuper,
   busy,
-  onToggle,
+  onConnect,
+  onDisconnect,
 }: {
   c: ChannelRead;
   isSuper: boolean;
   busy: boolean;
-  onToggle: (on: boolean) => void;
+  onConnect: () => void;
+  onDisconnect: () => Promise<unknown>;
 }) {
   const st = STATUS[c.status] ?? { label: c.status, tone: "zinc" as const };
   return (
@@ -216,32 +257,155 @@ function ChannelCard({
       {c.last_error ? <p className="mt-2 text-xs text-red-700">{c.last_error}</p> : null}
       {!c.connector_available ? (
         <details className="mt-3 text-xs text-zinc-600">
-          <summary className="cursor-pointer">Konektor belum tersedia: yang dibutuhkan</summary>
+          <summary className="cursor-pointer">Konektor belum aktif: yang dibutuhkan</summary>
           <p className="mt-1">{c.connector_notes}</p>
         </details>
       ) : null}
       {isSuper ? (
         <div className="mt-3">
           {c.status === "connected" ? (
-            <Button size="sm" busy={busy} onClick={() => onToggle(false)}>
-              Putuskan
-            </Button>
+            <ConfirmButton
+              size="sm"
+              label="Putuskan"
+              title={`Putuskan ${c.label}?`}
+              body="Sinkron berhenti dan token dihapus dari server. Cabut juga akses aplikasi di Seller Center platformnya."
+              confirmLabel="Putuskan"
+              onConfirm={onDisconnect}
+            />
           ) : (
             <Button
               size="sm"
               variant="primary"
               busy={busy}
               disabled={!c.connector_available}
-              onClick={() => onToggle(true)}
+              onClick={onConnect}
             >
-              Hubungkan
+              {c.status === "expired" || c.status === "error" ? "Hubungkan ulang" : "Hubungkan"}
             </Button>
           )}
+          {c.connect_mode === "oauth" && c.connector_available && c.status !== "connected" ? (
+            <p className="mt-2 text-xs text-zinc-500">
+              Anda akan dibawa ke halaman {c.label} untuk menyetujui akses, lalu kembali ke sini.
+            </p>
+          ) : null}
         </div>
       ) : (
         <p className="mt-3 text-xs text-zinc-500">Hanya SUPERADMIN yang bisa menghubungkan.</p>
       )}
     </Panel>
+  );
+}
+
+function Notice({
+  tone,
+  onClose,
+  children,
+}: {
+  tone: "green" | "red";
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      role="status"
+      className={cx(
+        "mb-4 flex items-start justify-between gap-3 rounded-md px-3 py-2 text-sm",
+        tone === "green" ? "bg-emerald-50 text-emerald-900" : "bg-red-50 text-red-900",
+      )}
+    >
+      <p>{children}</p>
+      <button type="button" className="text-xs underline" onClick={onClose}>
+        {ta.close}
+      </button>
+    </div>
+  );
+}
+
+const CREDENTIAL_FIELDS = {
+  api_seller_key: "API Seller Key",
+  business_partner_code: "Kode seller",
+  username: "Username Seller Center",
+  signature_key: "Signature Key",
+} as const;
+type CredentialField = keyof typeof CREDENTIAL_FIELDS;
+
+/** Blibli has no OAuth: the seller's own API key from Seller Center (D44). */
+function CredentialsModal({ platform, onClose }: { platform: Platform; onClose: () => void }) {
+  const save = useConnectCredentials();
+  const [form, setForm] = useState<Record<CredentialField, string>>({
+    api_seller_key: "",
+    business_partner_code: "",
+    username: "",
+    signature_key: "",
+  });
+  const fields = CREDENTIAL_FIELDS;
+  const errors = useFormErrors(
+    {
+      api_seller_key: textError(form.api_seller_key, fields.api_seller_key, {
+        required: true,
+        min: 8,
+        max: 200,
+      }),
+      business_partner_code: textError(form.business_partner_code, fields.business_partner_code, {
+        required: true,
+        min: 2,
+        max: 40,
+        pattern: /^[A-Za-z0-9-]+$/,
+        patternMessage: "Kode seller hanya huruf, angka dan tanda hubung. Contoh: TOQ-15130",
+      }),
+      username: textError(form.username, fields.username, { required: true, min: 3, max: 200 }),
+      signature_key: textError(form.signature_key, fields.signature_key, { max: 200 }),
+    },
+    [form],
+    { labels: { ...fields } },
+  );
+  return (
+    <Modal
+      open
+      onOpenChange={(o) => !o && onClose()}
+      title={`Hubungkan ${PLATFORM_LABELS[platform]}`}
+      footer={
+        <>
+          <Button onClick={onClose}>{ta.cancel}</Button>
+          <Button
+            variant="primary"
+            busy={save.isPending}
+            onClick={() =>
+              void errors.submit(async () => {
+                await save.mutateAsync({ platform, body: form });
+                onClose();
+              })
+            }
+          >
+            Hubungkan
+          </Button>
+        </>
+      }
+    >
+      <p className="mb-4 text-sm text-zinc-600">
+        Buat API Seller Key di Seller Center Blibli → Seller API Manager. Kunci disimpan terenkripsi
+        dan tidak pernah ditampilkan lagi. Kami cek dulu dengan satu panggilan ke Blibli.
+      </p>
+      {(Object.keys(fields) as CredentialField[]).map((k) => (
+        <Field
+          key={k}
+          label={fields[k]}
+          required={k !== "signature_key"}
+          hint={k === "signature_key" ? "Isi hanya jika Anda membuat Signature Key." : undefined}
+          error={errors.of(k)}
+        >
+          {(id) => (
+            <Input
+              id={id}
+              autoComplete="off"
+              spellCheck={false}
+              value={form[k]}
+              onChange={(e) => setForm((x) => ({ ...x, [k]: e.target.value }))}
+            />
+          )}
+        </Field>
+      ))}
+    </Modal>
   );
 }
 

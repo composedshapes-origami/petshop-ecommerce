@@ -196,7 +196,9 @@ class ChannelRead(BaseModel):
     label: str
     status: ConnectionStatus
     connector_available: bool
-    """False until a real connector exists (open question 11); the fake counts in local runs."""
+    """True when the server has this platform's app keys (or runs the fake)."""
+    connect_mode: Literal["oauth", "credentials"]
+    """`credentials`: Blibli asks for the seller's API key instead of a redirect."""
     connector_notes: str
     test_orders: bool
     """True only with MARKETPLACE_CHANNELS=fake outside production: the page offers test orders."""
@@ -207,6 +209,30 @@ class ChannelRead(BaseModel):
     mapped_skus: int
     unmapped_skus: int
     mismatched_skus: int
+
+
+class ConnectStart(BaseModel):
+    mode: Literal["oauth", "credentials"]
+    authorize_url: str | None
+    """Send the browser here (oauth). None for credentials."""
+
+
+class BlibliCredentials(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    api_seller_key: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=8, max_length=200)
+    ]
+    business_partner_code: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True, min_length=2, max_length=40, pattern=r"^[A-Za-z0-9-]+$"
+        ),
+    ]
+    username: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=200)]
+    """The Seller Center (MTA) login, usually an email."""
+    signature_key: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
+    """Only if a Signature Key was set in Seller Center."""
 
 
 class SyncPlatformResult(BaseModel):

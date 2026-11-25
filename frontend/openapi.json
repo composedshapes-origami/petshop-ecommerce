@@ -3598,6 +3598,20 @@
         }
       }
     },
+    "/api/v1/marketplace/callback": {
+      "get": {
+        "tags": [
+          "marketplace"
+        ],
+        "summary": "Platform authorisation callback; redirects to /admin/marketplace",
+        "operationId": "marketplace_callback",
+        "responses": {
+          "303": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
     "/api/v1/admin/products/export.xlsx": {
       "get": {
         "tags": [
@@ -12922,7 +12936,7 @@
         "tags": [
           "admin-marketplace"
         ],
-        "summary": "Connect a platform (SUPERADMIN only, the platform's own authorisation flow)",
+        "summary": "Start connecting a platform (SUPERADMIN only): where to send the browser",
         "operationId": "admin-marketplace_connect",
         "security": [
           {
@@ -12953,11 +12967,105 @@
             "content": {
               "application/json": {
                 "schema": {
+                  "$ref": "#/components/schemas/ConnectStart"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/marketplace/channels/{platform}/credentials": {
+      "post": {
+        "tags": [
+          "admin-marketplace"
+        ],
+        "summary": "Connect a platform with the seller's API key (Blibli; SUPERADMIN only)",
+        "operationId": "admin-marketplace_connect_credentials",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "platform",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "tiktok_shop",
+                "shopee",
+                "tokopedia",
+                "blibli",
+                "lazada"
+              ],
+              "type": "string",
+              "title": "Platform"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlibliCredentials"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
                   "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/ChannelRead"
                   },
-                  "title": "Response Admin-Marketplace Connect"
+                  "title": "Response Admin-Marketplace Connect Credentials"
                 }
               }
             }
@@ -17059,6 +17167,43 @@
         ],
         "title": "BestSellersReport"
       },
+      "BlibliCredentials": {
+        "properties": {
+          "api_seller_key": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 8,
+            "title": "Api Seller Key"
+          },
+          "business_partner_code": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 2,
+            "pattern": "^[A-Za-z0-9-]+$",
+            "title": "Business Partner Code"
+          },
+          "username": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Username"
+          },
+          "signature_key": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Signature Key",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "api_seller_key",
+          "business_partner_code",
+          "username"
+        ],
+        "title": "BlibliCredentials"
+      },
       "BlogCount": {
         "properties": {
           "name": {
@@ -18385,6 +18530,14 @@
             "type": "boolean",
             "title": "Connector Available"
           },
+          "connect_mode": {
+            "type": "string",
+            "enum": [
+              "oauth",
+              "credentials"
+            ],
+            "title": "Connect Mode"
+          },
           "connector_notes": {
             "type": "string",
             "title": "Connector Notes"
@@ -18458,6 +18611,7 @@
           "label",
           "status",
           "connector_available",
+          "connect_mode",
           "connector_notes",
           "test_orders",
           "shop_name",
@@ -18554,6 +18708,35 @@
           "payment"
         ],
         "title": "CheckoutRead"
+      },
+      "ConnectStart": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "oauth",
+              "credentials"
+            ],
+            "title": "Mode"
+          },
+          "authorize_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Authorize Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "authorize_url"
+        ],
+        "title": "ConnectStart"
       },
       "ContactIn": {
         "properties": {

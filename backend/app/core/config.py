@@ -109,8 +109,32 @@ class Settings(BaseSettings):
     """R15: QRIS and e-wallets."""
 
     # Marketplaces (R24, D40). Real connectors don't exist yet (open question 11).
-    marketplace_channels: Literal["none", "fake"] = "none"
-    """`fake` serves in-memory platforms for local runs; production refuses it."""
+    marketplace_channels: Literal["none", "fake", "live"] = "none"
+    """`live` = the real connectors, each one available once its app keys below are set.
+    `fake` serves in-memory platforms for local runs; production refuses it."""
+    marketplace_token_key: str | None = None
+    """Fernet key that encrypts platform tokens and seller keys at rest. Required for `live`.
+    Make one with `Fernet.generate_key()` (docs/marketplace-connectors.md)."""
+    marketplace_sandbox: bool | None = None
+    """None = the platforms' test hosts unless APP_ENV=production (only Shopee and Blibli
+    have separate ones)."""
+    # One app per platform, registered in the client's name (N8). docs/marketplace-connectors.md
+    shopee_partner_id: str | None = None
+    shopee_partner_key: str | None = None
+    tiktok_shop_app_key: str | None = None
+    """TikTok Shop Partner Center app. Tokopedia shops use the same API and app (D44)."""
+    tiktok_shop_app_secret: str | None = None
+    tiktok_shop_auth_url: str = "https://auth.tiktok-shops.com/oauth/authorize"
+    tiktok_shop_shop_code: str | None = None
+    """Which authorised shop is the TikTok one, when the seller account has several."""
+    tokopedia_shop_code: str | None = None
+    """Which authorised shop is the Tokopedia one, when the seller account has several."""
+    lazada_app_key: str | None = None
+    lazada_app_secret: str | None = None
+    blibli_client_id: str | None = None
+    """Blibli API client (Basic auth). Each seller's own API key is entered when connecting."""
+    blibli_client_key: str | None = None
+    blibli_channel_id: str = "petshop"
 
     # Jobs (D9). Lets an outside scheduler run the expiry backstop where there's no worker.
     jobs_secret: str | None = None
@@ -137,6 +161,12 @@ class Settings(BaseSettings):
     def kiriminaja_is_sandbox(self) -> bool:
         return (
             not self.is_production if self.kiriminaja_sandbox is None else self.kiriminaja_sandbox
+        )
+
+    @property
+    def marketplace_is_sandbox(self) -> bool:
+        return (
+            not self.is_production if self.marketplace_sandbox is None else self.marketplace_sandbox
         )
 
     @property
@@ -194,6 +224,8 @@ class Settings(BaseSettings):
             problems.append("SHIPPING_PROVIDER and PAYMENT_GATEWAY can't be fake in production")
         if self.marketplace_channels == "fake":
             problems.append("MARKETPLACE_CHANNELS can't be fake in production")
+        if self.marketplace_channels == "live" and len(self.marketplace_token_key or "") != 44:
+            problems.append("MARKETPLACE_CHANNELS=live needs MARKETPLACE_TOKEN_KEY (a Fernet key)")
         if not self.rate_limit_enabled:
             problems.append("RATE_LIMIT_ENABLED can't be false in production (D39)")
         if problems:
