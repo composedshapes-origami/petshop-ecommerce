@@ -12,7 +12,6 @@ import {
   resetConsent,
   setConsent,
   track,
-  trackPageView,
   trackPurchaseOnce,
 } from "~/lib/analytics";
 import {
@@ -77,7 +76,6 @@ describe("GA4 loading (R26, D42)", () => {
     expect(isLoaded()).toBe(false);
     expect(gtagScripts()).toHaveLength(0);
     track("view_item", { currency: "IDR", value: 1, items: [] });
-    expect(trackPageView("https://toko.test/", "Beranda")).toBe(false);
     expect(window.dataLayer).toBeUndefined();
 
     setConsent("denied");
@@ -145,26 +143,51 @@ describe("GA4 loading (R26, D42)", () => {
     expect(document.cookie).not.toMatch(/_ga/);
   });
 
-  it("the first page view after consent carries this tab's ad tags", () => {
-    captureAttribution("https://toko.test/?utm_source=TikTok&utm_campaign=promo&ttclid=E.C.P");
-    configureAnalytics(ID);
-    setConsent("granted");
-    expect(trackPageView("https://toko.test/produk/biskuit", "Biskuit")).toBe(true);
-    expect(trackPageView("https://toko.test/keranjang", "Keranjang")).toBe(true);
-    const [first, second] = events("page_view");
-    const url = new URL(String(first?.page_location));
-    expect(url.pathname).toBe("/produk/biskuit");
-    expect(url.searchParams.get("utm_source")).toBe("tiktok");
-    expect(url.searchParams.get("ttclid")).toBe("E.C.P");
-    expect(second?.page_location).toBe("https://toko.test/keranjang");
-  });
-
-  it("with consent already stored, page views are sent as they are", () => {
-    captureAttribution("https://toko.test/?utm_source=tiktok");
+  it("never sends its own page_view: GA's enhanced measurement does, once per page", () => {
     localStorage.setItem(CONSENT_KEY, "granted");
     configureAnalytics(ID);
-    trackPageView("https://toko.test/masuk", "Masuk");
-    expect(events("page_view")[0]?.page_location).toBe("https://toko.test/masuk");
+    track("view_item", { currency: "IDR", value: 1, items: [] });
+    expect(events("page_view")).toHaveLength(0);
+    expect(calls().find((x) => x[0] === "config")?.[2]).toMatchObject({ send_page_view: false });
+  });
+
+  it("a fresh Terima puts this tab's ad tags in the address bar before gtag.js loads", () => {
+    captureAttribution("https://toko.test/?utm_source=TikTok&utm_campaign=promo&ttclid=E.C.P");
+    window.history.replaceState(null, "", "/produk/biskuit");
+    configureAnalytics(ID);
+    let urlWhenScriptAdded = "";
+    const append = document.head.appendChild.bind(document.head);
+    document.head.appendChild = <T extends Node>(node: T): T => {
+      urlWhenScriptAdded = window.location.href;
+      return append(node);
+    };
+    try {
+      setConsent("granted");
+    } finally {
+      document.head.appendChild = append;
+    }
+    const url = new URL(urlWhenScriptAdded);
+    expect(url.pathname).toBe("/produk/biskuit");
+    expect(url.searchParams.get("utm_source")).toBe("tiktok");
+    expect(url.searchParams.get("utm_campaign")).toBe("promo");
+    expect(url.searchParams.get("ttclid")).toBe("E.C.P");
+    expect(events("page_view")).toHaveLength(0);
+  });
+
+  it("leaves the address bar alone with consent already stored, or without ad tags", () => {
+    captureAttribution("https://toko.test/?utm_source=tiktok");
+    window.history.replaceState(null, "", "/masuk");
+    localStorage.setItem(CONSENT_KEY, "granted");
+    configureAnalytics(ID);
+    expect(window.location.search).toBe("");
+
+    resetAnalyticsForTests();
+    sessionStorage.clear();
+    localStorage.clear();
+    window.history.replaceState(null, "", "/keranjang");
+    configureAnalytics(ID);
+    setConsent("granted");
+    expect(window.location.pathname + window.location.search).toBe("/keranjang");
   });
 
   it("doesn't add tags to a URL that already has its own", () => {

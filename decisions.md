@@ -499,3 +499,13 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
   - **Native apps:** out of scope.
   - **An offline-caching PWA:** stale prices and stock.
 - **Watch:** Safari and iOS limits, and browsers quietly revoking permission for sites that send too much. Keep staff events few and meaningful.
+
+### D47 · GA4 page views come from enhanced measurement, not from our code — Accepted, 2026-11-25 (refines D42)
+- **What we saw on the live site:** every page was counted twice. The shop's Google tag has enhanced measurement on, which sends a `page_view` on load and on every history change (marked `_ee=1`). Our code (D42) sent its own `page_view` on every route change as well. `send_page_view: false` in the config doesn't stop the enhanced-measurement one.
+- **Decision:**
+  - The storefront sends **no `page_view` of its own**. Enhanced measurement's page views, including "Page changes based on browser history events", **must stay on** in the GA4 web stream; turning them off would stop page views entirely. Its titles are right, because React Router updates `<title>` before GA reads it. Checked live: exactly one `page_view` per page, with the right URL and title.
+  - **Ad tags after a late "Terima":** GA's automatic page view reads only the address bar. `page_location` and `campaign_*` in the config are ignored for it (both checked against the live tag). So on a fresh "Terima", `tagAddressBar()` puts this tab's ad tags back into the URL with `history.replaceState`, right before gtag.js loads. That's before GA's history listener exists, so it adds no extra page view, and the next navigation drops the tags. With consent already stored, GA saw the landing URL itself.
+  - **The cookie-domain message stays on onrender.com.** The real tag ignores the page's `cookie_domain` (hostname or `none`) and first probes the top domain. On `*.onrender.com` that's a public suffix, so Firefox logs "Cookie _ga… has been rejected for invalid domain" before GA stores the cookie on the hostname. It's harmless, and it goes away on the shop's own domain. `cookie_domain` stays in the config as a best effort (PR #25).
+- **The owner must check in GA:**
+  - Enhanced measurement page views stay on.
+  - **User-provided data collection is off.** The tag had automatic detection of emails, phones and addresses on, which contradicts D42's "no personal data to Google". That's a GA setting, not code. See `docs/ga4-setup.md`.

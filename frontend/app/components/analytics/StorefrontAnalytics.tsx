@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useSyncExternalStore } from "react";
 import { useLocation, useRouteLoaderData } from "react-router";
 
 import { t } from "~/i18n/id";
@@ -8,7 +8,6 @@ import {
   resetConsent,
   setConsent,
   subscribeConsent,
-  trackPageView,
   type Consent,
 } from "~/lib/analytics";
 import { captureAttribution } from "~/lib/attribution";
@@ -23,8 +22,9 @@ export function useGaId(): string | null {
 
 /**
  * Storefront only (the admin never mounts it, D42). On every navigation it keeps
- * the ad link's first touch (R26, no consent needed) and, once the visitor chose
- * "Terima", sends a GA4 page view. Without an ID there is no banner and no GA.
+ * the ad link's first touch (R26, no consent needed). After "Terima", GA's own
+ * enhanced measurement counts the page views (D42). Without an ID there is no
+ * banner and no GA.
  */
 export function StorefrontAnalytics() {
   const gaId = useGaId();
@@ -42,18 +42,9 @@ export function StorefrontAnalytics() {
     configureAnalytics(gaId);
   }, [gaId]);
 
-  // One page view per navigation: also re-checked when consent changes, so "Terima"
-  // counts the page it was given on, but never twice for the same navigation.
-  const sentFor = useRef<string | null>(null);
   useEffect(() => {
     captureAttribution(window.location.href);
-    // After React Router has set the new page's <title>.
-    const id = window.setTimeout(() => {
-      if (sentFor.current === location.key) return;
-      if (trackPageView(window.location.href, document.title)) sentFor.current = location.key;
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, [location.key, consent]);
+  }, [location.key]);
 
   if (!gaId || consent !== "unset") return null;
   const choose = (choice: Consent) => setConsent(choice);

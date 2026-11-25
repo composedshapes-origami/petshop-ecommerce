@@ -15,7 +15,8 @@ Keduanya hanya bekerja kalau tautan iklan diberi **label UTM** (langkah 4).
 2. **Admin** (ikon roda gigi) → **Buat** → **Properti**. Nama: nama toko. Zona waktu: **Indonesia (GMT+07:00) Jakarta**. Mata uang: **Rupiah Indonesia (IDR)**.
 3. Isi info bisnis, lalu pilih tujuan **"Mendorong penjualan online"** (atau yang paling mirip).
 4. Saat diminta platform, pilih **Web**. Isi URL toko (misalnya `https://tokoanda.id`) dan nama aliran data, lalu **Buat aliran data**.
-5. Biarkan **Pengukuran yang disempurnakan** menyala.
+5. Biarkan **Pengukuran yang disempurnakan** menyala. Di ikon roda gigi-nya, **Tampilan halaman** harus aktif, termasuk **"Perubahan halaman berdasarkan peristiwa histori browser"**. Toko tidak mengirim tampilan halaman sendiri, jadi kalau ini dimatikan, GA4 tidak menghitung halaman sama sekali.
+6. **Matikan pengumpulan data yang diberikan pengguna.** Buka **Admin → Pengumpulan dan modifikasi data → Pengumpulan data** dan matikan **Pengumpulan data yang diberikan pengguna** (user-provided data collection). Kalau ada pilihan **deteksi otomatis** email, nomor telepon dan alamat di setelan tag (**Admin → Aliran data → aliran web → Konfigurasi setelan tag**), matikan juga. Toko berjanji tidak mengirim data pribadi pembeli ke Google (D42).
 
 ## 2. Ambil Measurement ID
 
