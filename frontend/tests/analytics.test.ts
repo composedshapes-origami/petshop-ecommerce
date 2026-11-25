@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   CONSENT_KEY,
   configureAnalytics,
+  gaCookieDomain,
   gaIdFrom,
   isLoaded,
   pageLocation,
@@ -106,7 +107,11 @@ describe("GA4 loading (R26, D42)", () => {
     expect(c[1]?.[1]).toBe("update");
     expect(c[1]?.[2]).toMatchObject({ analytics_storage: "granted" });
     expect(c[1]?.[2]).not.toHaveProperty("ad_personalization");
-    expect(c.find((x) => x[0] === "config")).toEqual(["config", ID, { send_page_view: false }]);
+    expect(c.find((x) => x[0] === "config")).toEqual([
+      "config",
+      ID,
+      { send_page_view: false, cookie_domain: gaCookieDomain(window.location.hostname) },
+    ]);
   });
 
   it("remembers Terima on the next page load, and Pengaturan cookie asks again", () => {
@@ -115,6 +120,16 @@ describe("GA4 loading (R26, D42)", () => {
     expect(isLoaded()).toBe(true);
     resetConsent();
     expect(readConsent()).toBeNull();
+  });
+
+  it("sets GA cookies on the exact hostname, never on a public suffix like onrender.com", () => {
+    expect(gaCookieDomain("petshop-frontend-ei1r.onrender.com")).toBe(
+      "petshop-frontend-ei1r.onrender.com",
+    );
+    expect(gaCookieDomain("tokoanda.co.id")).toBe("tokoanda.co.id");
+    expect(gaCookieDomain("localhost")).toBe("none");
+    expect(gaCookieDomain("127.0.0.1")).toBe("none");
+    expect(gaCookieDomain("::1")).toBe("none");
   });
 
   it("Tolak after Terima updates consent to denied and clears GA cookies", () => {
