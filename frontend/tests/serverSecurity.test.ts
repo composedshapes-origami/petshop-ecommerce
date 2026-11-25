@@ -9,6 +9,7 @@ import {
   newNonce,
   parseOrigins,
   securityHeaders,
+  staticFileHeaders,
 } from "../server/security.js";
 
 function directives(csp: string): Map<string, string[]> {
@@ -43,6 +44,27 @@ describe("CSP (D30, D39)", () => {
     const all = [...csp.values()].flat();
     expect(all).not.toContain("'unsafe-eval'");
     expect(csp.get("script-src")).not.toContain("'unsafe-inline'");
+  });
+
+  it("lets only our own service worker and manifest load (D46)", () => {
+    for (const analytics of [false, true]) {
+      const csp = directives(contentSecurityPolicy({ nonce: "abc", analytics }));
+      expect(csp.get("worker-src")).toEqual(["'self'"]);
+      expect(csp.get("manifest-src")).toEqual(["'self'"]);
+    }
+    // Push services are called by the backend, not the page.
+    const csp = directives(contentSecurityPolicy({ nonce: "abc" }));
+    expect(csp.get("connect-src")?.join(" ")).not.toMatch(/push|fcm|mozilla|apple|windows/);
+  });
+
+  it("serves the service worker uncached, everything else as before", () => {
+    expect(staticFileHeaders("/app/build/client/sw.js")).toEqual({
+      "Cache-Control": "no-cache",
+      "Service-Worker-Allowed": "/",
+    });
+    expect(staticFileHeaders("C:\\app\\build\\client\\sw.js")["Cache-Control"]).toBe("no-cache");
+    expect(staticFileHeaders("/app/build/client/favicon.ico")).toEqual({});
+    expect(staticFileHeaders("/app/build/client/assets/sw.js.map")).toEqual({});
   });
 
   it("adds Google's GA4 hosts only when analytics is on, and no inline script (D42)", () => {

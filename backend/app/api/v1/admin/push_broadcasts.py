@@ -47,7 +47,6 @@ async def list_broadcasts(session: SessionDep, _: CanList) -> PushBroadcastList:
     status_code=status.HTTP_201_CREATED,
     summary="Send a broadcast now or schedule it (one per WIB day)",
     name="create",
-    responses={409: {"model": PushBroadcastRead}},
 )
 async def create_broadcast(
     session: SessionDep, user: CanCreate, audit: AuditDep, body: PushBroadcastIn

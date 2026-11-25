@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { unsubscribe } from "~/lib/push";
 import { useSession } from "~/stores/session";
 
 import { api } from "../client";
@@ -49,7 +50,11 @@ export function useLogout() {
   const queryClient = useQueryClient();
   const signOut = useSession((s) => s.signOut);
   return useMutation({
-    mutationFn: () => api.auth.authLogout(),
+    mutationFn: async () => {
+      // This device stops getting push: the server row and the browser's subscription (D46).
+      const endpoint = await unsubscribe().catch(() => null);
+      return api.auth.authLogout(endpoint ? { push_endpoint: endpoint } : null);
+    },
     onSettled: () => {
       signOut();
       // Everything, not just auth: the next person on this browser must not see cached admin data.
