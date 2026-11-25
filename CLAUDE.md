@@ -88,6 +88,8 @@ One client-rendered route tree (D2) under `app/routes/admin/`, with its own layo
 | A19 | Marketplace channels & stock (R24) | `/admin/marketplace` | `marketplace` | Platform connections, daily orders per platform, one stock balance pushed to every platform, SKU mapping, reorder dates from sales speed and lead time |
 | A20 | Data retention (R25) | `/admin/settings/retention` | **SUPERADMIN only** (section `settings`) | Keep business data at least N years. N can't be shorter than the longest product warranty. Changes are logged |
 | A22 | Popular search terms (R26) | `/admin/reports/search-terms` | `reports` | Top storefront search terms and zero-result terms from the anonymous search log. Organic Google keywords are in Search Console, not here (D42) |
+| A23 | Push notifications (R27) | `/admin/notifikasi` | every staff member, own settings only | Turn push on for this device, pick events (only sections they can List), own devices, "Kirim tes" (D46) |
+| A24 | Push broadcasts (R27) | `/admin/content/push` | `content` | Promo or store notice to customers who turned on "Promo & info toko": compose, preview, send or schedule, max one a day, counts. Logged (D27) |
 | A21 | Ad sources (R26) | `/admin/reports/attribution` | `reports` | Paid orders and revenue by first-touch source / medium / campaign for a WIB date range. Reads `orders`, not the aggregates (D42). A4 order detail shows the same source |
 
 ### Rules
@@ -370,7 +372,7 @@ There is **no password**, and **customers have no register page**. The same code
   - `<JsonLd>` serialises with `JSON.stringify` and escapes `<`, `>` and `&` as `\u003c` etc., so a product name can't close the `<script>` tag.
 - **URLs from admin input** (menu items, banner links, social links) must be `https:`, `http:`, `mailto:`, `tel:` or a relative `/path`. This is validated in Pydantic and again at render, so `javascript:` and `data:` links are rejected.
 - **Content-Security-Policy**, set by `frontend/server.js` with a per-request nonce (`server/security.js` builds it; `entry.server.tsx` puts the nonce on `<ServerRouter>`, React's streaming scripts, `<Scripts>` and `<ScrollRestoration>` via `lib/nonce.ts`). `react-router dev` sends none:
-  `default-src 'self'; script-src 'self' 'nonce-…' https://app.midtrans.com https://app.sandbox.midtrans.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: <IMAGE_ORIGINS>; font-src 'self' data:; connect-src 'self' https://*.midtrans.com; frame-src https://app.midtrans.com https://app.sandbox.midtrans.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests` (over https) `; report-uri /csp-report`.
+  `default-src 'self'; script-src 'self' 'nonce-…' https://app.midtrans.com https://app.sandbox.midtrans.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: <IMAGE_ORIGINS>; font-src 'self' data:; connect-src 'self' https://*.midtrans.com; worker-src 'self'; manifest-src 'self'; frame-src https://app.midtrans.com https://app.sandbox.midtrans.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests` (over https) `; report-uri /csp-report`.
   When `GA_MEASUREMENT_ID` is set the server adds GA4's hosts (`https://www.googletagmanager.com` to script-src, `https://*.google-analytics.com` and `https://*.analytics.google.com` to img-src/connect-src, D42). Meta (`https://connect.facebook.net`, `https://www.facebook.com`) is added when its pixel ships. `CSP_REPORT_ONLY=true` ships it as `Content-Security-Policy-Report-Only` (the Render demo starts there); `/csp-report` logs violations. Add any new third party to the CSP deliberately, and set `IMAGE_ORIGINS` to wherever images come from when they aren't same-origin: the backend's origin on Render (`/media`, D43), or an S3/CDN origin.
   Checkout (P8) injects Midtrans `snap.js` at runtime (`lib/snap.ts`, only from `app.midtrans.com` or `app.sandbox.midtrans.com`), so the CSP nonce can't cover it: keep those two hosts in `script-src`, `https://*.midtrans.com` in `connect-src` and both in `frame-src`. Snap renders inside its own iframe, so its images don't need `img-src`.
 - **Other headers**, set by both apps (and Caddy in compose.prod, D39): `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, `X-Frame-Options: DENY`, HSTS over https. COOP is `same-origin-allow-popups` on the storefront (Snap's bank windows) and `same-origin` on the API. The API also sends `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` and `Cache-Control: no-store` on credentialed calls.
@@ -395,6 +397,23 @@ There is **no password**, and **customers have no register page**. The same code
 - **First-party attribution (`lib/attribution.ts`).** First link with `utm_*` or `gclid`/`fbclid`/`ttclid` wins for 30 days, kept in `localStorage`, sent as `attribution` with `POST /checkout`, cleaned by `schemas/attribution.py` (never refused), stored on `orders` (migration 0018), cleared after the order. No consent needed (D42 explains why); don't use it for anything but per-order reporting.
 - **Search:** the shop page sends one `search` event (`search_term`) per submitted term and posts it to `POST /api/v1/catalog/search-log` (term + server-side result count, no user or IP, `search_events`, migration 0019). Never log from `GET /catalog/products`: the suggestions box calls it per keystroke. `searchTermOf()` / `search_log.normalize()` drop anything that looks like an email or phone.
 - **CSP:** no inline GA snippet, so GA needs hosts, not a nonce: `script-src https://www.googletagmanager.com`, `connect-src https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com`, `img-src https://*.google-analytics.com https://www.googletagmanager.com`. `server/security.js` on PR #6 (D39) adds them only when `GA_MEASUREMENT_ID` is set (D42).
+
+## Push notifications (R27, D46)
+
+- **Standard Web Push, no SDK.** `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` on the backend. With no keys, push is off and the opt-in UI is hidden. The browser reads the public key from `GET /api/v1/push/config`, never from a build-time constant.
+- **One service worker:** `frontend/public/sw.js` at scope `/`, for both the shop and the admin. It handles `push` and `notificationclick` only. No offline caching, and no `fetch` handler.
+- **Never prompt on load.** `Notification.requestPermission()` runs only from a click on our own button: the P8 card, `/akun` → Notifikasi, or A23. Handle `denied` by showing "Diblokir di browser" with how to unblock. On iOS Safari outside a Home Screen app, explain "Add to Home Screen" instead.
+- **Subscriptions:** `POST`/`DELETE /api/v1/push/subscriptions` (login required, Origin-checked, rate-limited) store one row per device with its categories. Logout deletes the device's row. 404/410 from the push service deletes it.
+- **Sending goes through `services/push.py` only,** after the commit (background task on Render, worker in compose). Hook points:
+  - **Order transitions** in `services/orders.py`: paid, shipped, delivered, expired.
+  - **The expiry job:** the 30-minute reminder.
+  - **Stock movements** at or below the low-stock level.
+  - **Marketplace sync results.**
+  - **The contact form.**
+  - **Midtrans signature failures.**
+- **Staff events are filtered by RBAC at send time:** `list` on `orders`, `inventory`, `marketplace`, `content` or `payments` (D26). Customers only ever get their own orders, plus promos if they opted in.
+- **Payload** `{title, body, url, tag}` in Bahasa Indonesia, with no names, emails, phones or addresses. `tag` is per order or per event, so repeats replace each other.
+- **Email stays:** R19 emails go out whether or not push is on.
 
 ## Commands
 

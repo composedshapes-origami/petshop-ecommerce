@@ -41,8 +41,8 @@ Language: Bahasa Indonesia by default. Currency: IDR shown as `Rp 125.000`, with
 | P5 | Cat category | `/kucing` | `09-collections-grid` | Shop page pre-filtered to `pet_type=cat` |
 | P6 | Cart | `/keranjang` | `15-cart` | Works for guests (R12) |
 | P7 | Checkout | `/checkout` | `10-checkout` | Login required. Indonesian address form, not the template's |
-| P8 | Payment | `/checkout/bayar/:orderId` | (none) | Midtrans Snap. Pending, success and failure states |
-| P9 | My account | `/akun` | `01-login` style | Profile (name, phone), addresses. Changing the email sends a code to the **new** address and only switches after it's verified |
+| P8 | Payment | `/checkout/bayar/:orderId` | (none) | Midtrans Snap. Pending, success and failure states. Offers push notifications for this order's updates (R27) |
+| P9 | My account | `/akun` | `01-login` style | Profile (name, phone), addresses. Changing the email sends a code to the **new** address and only switches after it's verified A "Notifikasi" section turns push on per device and category (R27). |
 | P10 | Order history | `/akun/pesanan`, `/akun/pesanan/:id` | `15-cart` table style | List: newest first, 10 per page, status tabs (Semua, Belum dibayar, Diproses, Dikirim, Selesai, Dibatalkan), a pay link on unpaid orders. Detail: status timeline (R18), courier and resi, items, totals, address. Live tracking per R17 |
 | P11 | About us | `/tentang-kami` | `11-about` | |
 | P12 | Contact us | `/kontak` | `04-contact` | Form, WhatsApp button, Google Maps embed of the client's address |
@@ -97,6 +97,25 @@ Language: Bahasa Indonesia by default. Currency: IDR shown as `Rp 125.000`, with
   - Email to the customer on order created, paid, shipped (with resi) and delivered.
   - Email plus an admin-dashboard badge to the admin on a new paid order.
   - WhatsApp notifications are P2 (they need the WhatsApp Business API, which costs extra). P1 is a click-to-chat link with the order number filled in.
+  - Browser push notifications on top of email, for customers and staff who opt in (R27). Email always goes out; push never replaces it.
+- **R27 Push notifications** (added 2026-11-25, D46). Standard Web Push (Push API + a service worker, VAPID keys), so it works in Chrome, Edge, Firefox and Safari without a Firebase SDK or a paid push service. **Opt-in only, per device**, and the browser's permission prompt is never shown on page load: only after a click on our own button.
+  - **Storefront (customers, logged in):**
+    - **Where they turn it on:** a card on the payment page (P8) after an order is placed ("Kabari saya lewat notifikasi"), and a "Notifikasi" section on `/akun` (P9) with a switch per category and the list of devices that receive them (remove any).
+    - **Order updates** (on by default once a device opts in): payment received (`paid`), shipped (courier and resi), delivered, plus a reminder 30 minutes before an unpaid order expires and a note when it has expired. A tap opens the order page (P10).
+    - **Promo & info toko** (a separate switch, **off by default**, UU PDP): broadcasts written by staff in A24. At most one a day per customer.
+  - **Admin Dashboard (staff):**
+    - **Where they turn it on:** A23 `/admin/notifikasi`, per staff member and per device, with a switch per event and "Kirim tes".
+    - **Events:** new paid order (order number and total); paid order not processed after N hours (default 4); stock of a variant at or below its low-stock level (A3); reorder date reached (R24); marketplace sync failed or a platform connection about to expire (R24); new contact-form message (P12); Midtrans notification with a bad signature (A5).
+    - **Only what the person may see:** each event needs `list` on its section (`orders`, `inventory`, `marketplace`, `content`, `payments`), checked when the notification is sent, so a role change or suspension stops it at once.
+  - **Content:** title, short body, icon (store logo) and the URL to open. **No personal data** in the payload: no customer name, email, phone or address, only order number, status and total. Payloads are encrypted end to end (RFC 8291), but they show on lock screens.
+  - **iPhone and iPad:** Web Push only works after "Add to Home Screen" (iOS/iPadOS 16.4+). On iOS Safari the opt-in card explains that step instead of asking for permission.
+  - **Delivery:** sent after the database change is committed, never inside the request that made it; a background task on Render, the worker in compose. A subscription the push service reports as gone (404/410) is deleted. Logging out removes that device's subscription.
+  - **Acceptance:**
+    - No permission prompt appears until the user clicks our button; "Block" in the browser leaves the shop working and the switch shows "Diblokir di browser".
+    - A customer who opted in gets "Pembayaran diterima" within a minute of the Midtrans `settlement` notification, and a tap opens `/akun/pesanan/:id`. A second device gets it too; a removed device doesn't.
+    - A staff member with `list` on `orders` gets "Pesanan baru" for a paid order; one without it gets nothing. Suspending them stops it on the next event.
+    - A promo broadcast reaches only devices with "Promo & info toko" on, and a second broadcast the same day is refused.
+    - The payload of every push contains no name, email, phone or address.
 
 - **R20 Passwordless login.** Everyone logs in the same way: customers, staff and superadmins.
   1. Enter an email.
@@ -145,6 +164,8 @@ Separate route tree with an admin-only layout. Reuses the same API with admin sc
   - Publishing is refused if text or button colours fail WCAG AA contrast (N3).
   - Logos are PNG, JPEG or WebP (no SVG, N2). The brand also applies to emails, the favicon and the web manifest.
 - **A12 Dashboard home:** today's and this month's revenue, orders waiting to be processed, low-stock count, a 30-day sales chart.
+- **A23 Push notifications** (`/admin/notifikasi`, every staff member for themselves, R27): turn push on for this device, choose events, see and remove own devices, "Kirim tes". Only events for sections the person can List are offered.
+- **A24 Push broadcasts** (`/admin/content/push`, key `content`, R27): write a promo or store notice (title, body, link, optional image), preview it, send now or schedule. Goes only to customers with "Promo & info toko" on; at most one a day. Shows sent, delivered and failed counts. Every send is in the activity log.
 - **A21 Ad sources** (`/admin/reports/attribution`, key `reports`, R26): paid orders, revenue, average order value and share by first-touch source / medium / campaign for a WIB date range, with a chart and a table. Also on order detail (A4): source, medium, campaign, landing page, first visit and which click IDs came along.
 - **A22 Popular search terms** ("Kata kunci populer", `/admin/reports/search-terms`, key `reports`, R26): the most searched storefront terms and the terms whose last search found nothing, for a WIB date range. Organic Google keywords are not here; they're in Google Search Console (M3).
 
@@ -299,3 +320,4 @@ Live website · admin dashboard · source code · database access · domain and 
 14. Which seller programs are they in on each platform (e.g. Shopee Gratis Ongkir XTRA, Promo XTRA+), and what fees does each charge for their categories? The calculator needs these rates (R23).
 15. Ads and privacy (R26): which ad platforms do they run today (Meta, TikTok, Google), and who builds the ad links? They need UTM tags on every link (`docs/ga4-setup.md`). Is there a privacy policy page (Kebijakan Privasi) that can name Google Analytics, what it measures and how to withdraw consent? UU PDP expects one.
 16. **Public address.** The contact page map (P12) shows only district, city and province, because the shipping origin looks like a home address. Does the client want the full street shown and a pin on the map?
+17. **Push notifications (R27):** are promo broadcasts (A24) wanted at launch, or only order updates? Who may send them? Is 4 hours the right "paid but not processed" alert for staff, and should staff get alerts outside working hours?
