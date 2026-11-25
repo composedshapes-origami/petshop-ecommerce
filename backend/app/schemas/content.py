@@ -309,3 +309,10 @@ class PaymentCheckRead(BaseModel):
     message: str
     hints: list[str]
     last_snap_error: SnapFailureRead | None
+
+
+class SitemapEntry(BaseModel):
+    """One public URL for /sitemap.xml (M1), as a path on the shop's origin."""
+
+    path: str
+    lastmod: datetime | None
