@@ -9,7 +9,9 @@ from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.config import get_settings
-from app.models.auth import User
+from app.core.ids import new_id
+from app.models.activity import AdminActivity
+from app.models.auth import RefreshToken, User
 from app.models.email_change import EmailChange
 from tests.conftest import RecordingEmailSender
 from tests.factories import bearer, customer, staff, superadmin
@@ -210,18 +212,99 @@ async def test_same_email_and_resend_wait_and_hourly_limit(
     assert capped.status_code == 429
 
 
-async def test_staff_and_superadmin_cannot_change_their_email(
-    client: httpx.AsyncClient, session: AsyncSession, mailbox: RecordingEmailSender
+async def test_main_superadmin_cannot_change_email_here(
+    client: httpx.AsyncClient,
+    session: AsyncSession,
+    mailbox: RecordingEmailSender,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     boss = await superadmin(session)
+    monkeypatch.setattr(get_settings(), "superadmin_email", boss.email.upper())  # any case
     h = {**bearer(boss, "shop"), **ORIGIN}
+    assert (await client.get("/api/v1/auth/me", headers=h)).json()["can_change_email"] is False
     r = await client.post(f"{API}/email", json={"new_email": "baru@example.com"}, headers=h)
-    assert r.status_code == 403 and r.json()["error"]["code"] == "EMAIL_CHANGE_STAFF"
-    helper = await staff(session, {"content": ["view"]})
-    h2 = {**bearer(helper, "shop"), **ORIGIN}
-    r2 = await client.post(f"{API}/email", json={"new_email": "baru2@example.com"}, headers=h2)
-    assert r2.status_code == 403
+    assert r.status_code == 403 and r.json()["error"]["code"] == "EMAIL_CHANGE_MAIN"
     assert mailbox.sent == []
+
+
+async def test_a_code_stops_working_if_the_account_becomes_the_main_one(
+    client: httpx.AsyncClient,
+    session: AsyncSession,
+    mailbox: RecordingEmailSender,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    user, h = await shopper(session, "lama@example.com")
+    await client.post(f"{API}/email", json={"new_email": "baru@example.com"}, headers=h)
+    monkeypatch.setattr(get_settings(), "superadmin_email", "lama@example.com")
+    r = await client.post(
+        f"{API}/email/verify",
+        json={"new_email": "baru@example.com", "code": code_from(mailbox)},
+        headers=h,
+    )
+    assert r.status_code == 400
+    await session.refresh(user)
+    assert user.email == "lama@example.com"
+
+
+@pytest.mark.parametrize("kind", ["staff", "other_superadmin"])
+async def test_staff_change_ends_admin_sessions_and_is_logged(
+    client: httpx.AsyncClient,
+    session: AsyncSession,
+    mailbox: RecordingEmailSender,
+    monkeypatch: pytest.MonkeyPatch,
+    kind: str,
+) -> None:
+    monkeypatch.setattr(get_settings(), "superadmin_email", "utama@example.com")
+    if kind == "staff":
+        worker = await staff(session, {"content": ["view"]})
+    else:
+        worker = await superadmin(session)  # a SUPERADMIN who isn't the main address
+    old = worker.email
+    for scope in ("admin", "shop"):
+        session.add(
+            RefreshToken(
+                user_id=worker.id,
+                family_id=new_id(),
+                scope=scope,
+                token_hash=scope.ljust(64, "0"),
+                expires_at=dt.datetime.now(dt.UTC) + dt.timedelta(days=1),
+                created_at=dt.datetime.now(dt.UTC),
+            )
+        )
+    await session.commit()
+    h = {**bearer(worker, "shop"), **ORIGIN}
+    sent = await client.post(f"{API}/email", json={"new_email": "baru@example.com"}, headers=h)
+    assert sent.status_code == 202, sent.text
+    ok = await client.post(
+        f"{API}/email/verify",
+        json={"new_email": "baru@example.com", "code": code_from(mailbox)},
+        headers=h,
+    )
+    assert ok.status_code == 200, ok.text
+
+    tokens = (await session.exec(select(RefreshToken))).all()
+    for token in tokens:
+        await session.refresh(token)
+    revoked = {t.scope: t.revoked_at is not None for t in tokens}
+    assert revoked == {"admin": True, "shop": False}
+    [entry] = (
+        await session.exec(select(AdminActivity).where(AdminActivity.action == "email_changed"))
+    ).all()
+    assert entry.user_email == old and entry.details
+    assert entry.details["new_email"] == "baru@example.com"
+
+
+async def test_customer_change_is_not_in_the_admin_log(
+    client: httpx.AsyncClient, session: AsyncSession, mailbox: RecordingEmailSender
+) -> None:
+    _, h = await shopper(session, "lama@example.com")
+    await client.post(f"{API}/email", json={"new_email": "baru@example.com"}, headers=h)
+    await client.post(
+        f"{API}/email/verify",
+        json={"new_email": "baru@example.com", "code": code_from(mailbox)},
+        headers=h,
+    )
+    assert (await session.exec(select(AdminActivity))).all() == []
 
 
 async def test_other_origins_are_refused(client: httpx.AsyncClient, session: AsyncSession) -> None:

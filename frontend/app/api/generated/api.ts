@@ -2031,6 +2031,11 @@ export interface MeRead {
    */
   staff_status?: string;
   /**
+   * Can Change Email
+   * @default true
+   */
+  can_change_email?: boolean;
+  /**
    * Admin Session
    * @default false
    */

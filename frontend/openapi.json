@@ -20957,6 +20957,11 @@
             "title": "Staff Status",
             "default": "none"
           },
+          "can_change_email": {
+            "type": "boolean",
+            "title": "Can Change Email",
+            "default": true
+          },
           "admin_session": {
             "type": "boolean",
             "title": "Admin Session",
