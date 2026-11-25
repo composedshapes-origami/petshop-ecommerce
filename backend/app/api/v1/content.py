@@ -23,9 +23,11 @@ from app.schemas.content import (
     HomeContent,
     PageRead,
     PublicStoreSettings,
+    SitemapEntry,
 )
 from app.services import contact as contact_service
 from app.services import content as content_service
+from app.services import sitemap as sitemap_service
 
 router = APIRouter(prefix="/content", tags=["content"])
 
@@ -200,6 +202,18 @@ async def get_settings(session: SessionDep, response: Response) -> PublicStoreSe
         meta_pixel_id=d.meta_pixel_id,
         google_site_verification=d.google_site_verification,
     )
+
+
+@router.get(
+    "/sitemap",
+    response_model=list[SitemapEntry],
+    status_code=200,
+    summary="Public URLs for /sitemap.xml (M1)",
+    name="sitemap",
+)
+async def sitemap(session: SessionDep, response: Response) -> list[SitemapEntry]:
+    response.headers["Cache-Control"] = CACHE
+    return await sitemap_service.entries(session)
 
 
 @router.post(
