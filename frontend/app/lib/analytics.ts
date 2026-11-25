@@ -10,6 +10,10 @@
  *   personalisation (remarketing) stays denied: the shop doesn't do it.
  * - No inline snippet: gtag.js is added from this bundle, so the CSP needs only
  *   googletagmanager.com in script-src, not a nonce (D42).
+ * - Page views come from GA's own enhanced measurement (on load and on every
+ *   history change), not from this file: sending our own as well counted every
+ *   page twice. Enhanced measurement's page views, including "page changes based
+ *   on browser history events", must stay on in the GA4 stream (D42).
  * - Events carry catalog data only: never names, emails, phones or addresses.
  */
 import { sessionTouch, type Tags } from "./attribution";
@@ -54,8 +58,6 @@ declare global {
 
 let measurementId: string | null = null;
 let loaded = false;
-/** Set when "Terima" was clicked on this page: its first page view gets the tab's ad tags. */
-let tagFirstHit = false;
 
 /** The env value as the storefront may use it: a valid `G-…` ID, else null (nothing loads). */
 export function gaIdFrom(raw: string | undefined | null): string | null {
@@ -152,7 +154,7 @@ export function setConsent(choice: Consent): void {
   }
   if (choice === "granted") {
     if (measurementId && !loaded) {
-      tagFirstHit = true;
+      tagAddressBar();
       loadGtag(measurementId);
     }
     consentChanged();
@@ -180,11 +182,11 @@ export function resetConsent(): void {
 }
 
 /**
- * GA's `cookie_domain`: the exact hostname. GA's default ("auto") first tries the
- * highest domain it can, and on hosts like petshop-frontend-ei1r.onrender.com that's
- * `onrender.com`, a public suffix, so every cookie write is first rejected
- * ("Cookie … has been rejected for invalid domain" in Firefox) before it falls
- * back to the hostname. `none` for localhost and IPs, where a domain attribute fails.
+ * GA's `cookie_domain`: the exact hostname (`none` for localhost and IPs, where a
+ * domain attribute fails). Best effort: the shop's real Google tag still probes the
+ * top domain first, which on *.onrender.com is a public suffix, so Firefox logs one
+ * harmless "rejected for invalid domain" per cookie there. On the shop's own domain
+ * the first try succeeds and nothing is logged.
  */
 export function gaCookieDomain(hostname: string): string {
   return hostname === "localhost" || /^[\d.]+$/.test(hostname) || hostname.includes(":")
@@ -208,10 +210,8 @@ function deleteGaCookies(): void {
 }
 
 /**
- * The page's URL for GA4. The first hit after a fresh "Terima" carries the tags
- * of the ad link that opened this tab, so GA credits the campaign even if the
- * visitor accepted a few pages after landing. With consent already stored, GA
- * saw the landing page itself, so nothing is added.
+ * The current URL with the tags of the ad link that opened this tab, unless it
+ * already has tags of its own (or there were none).
  */
 export function pageLocation(href: string, touch: Tags | null): string {
   if (!touch) return href;
@@ -223,13 +223,25 @@ export function pageLocation(href: string, touch: Tags | null): string {
   return url.toString();
 }
 
-/** On every client-side route change (React Router), and on the first load. Returns whether sent. */
-export function trackPageView(href: string, title: string): boolean {
-  if (!loaded) return false;
-  const location = tagFirstHit ? pageLocation(href, sessionTouch()) : href;
-  tagFirstHit = false;
-  gtag("event", "page_view", { page_location: location, page_title: title });
-  return true;
+/**
+ * Right before gtag.js loads on a fresh "Terima": put this tab's ad tags back in
+ * the address bar, so GA's first (automatic) page view credits the campaign even
+ * when the visitor accepted a few pages after landing. GA's automatic page view
+ * reads only the real URL; `page_location` and `campaign_*` in the config are
+ * ignored for it (checked against the live tag, 2026-11-25). It runs before GA's
+ * history listener exists, so it adds no page view; the next navigation drops the
+ * tags again. With consent already stored, GA saw the landing URL itself.
+ */
+export function tagAddressBar(): void {
+  if (typeof window === "undefined") return;
+  const href = window.location.href;
+  const tagged = pageLocation(href, sessionTouch());
+  if (tagged === href) return;
+  try {
+    window.history.replaceState(window.history.state, "", tagged);
+  } catch {
+    // best effort: GA then credits the page without the campaign
+  }
 }
 
 export function track<E extends keyof GaEvents>(name: E, params: GaEvents[E]): void {
@@ -323,5 +335,4 @@ export function trackPurchaseOnce(order: PaidOrder, now = new Date()): boolean {
 export function resetAnalyticsForTests(): void {
   measurementId = null;
   loaded = false;
-  tagFirstHit = false;
 }

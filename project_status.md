@@ -119,6 +119,7 @@ Only the items that are started, done or at risk go here. Everything else is "No
 - **Product data.** If the client has no clean spreadsheet, entering the content will eat the timeline. Product entry isn't in the quote.
 
 ## Session log
+- **2026-11-25 (GA4 double page views, D47), branch `fix/ga-single-page-view`:** the live site sent two `page_view`s per page, one from GA's enhanced measurement and one from our code. Ours is removed. A fresh "Terima" now puts the tab's ad tags back in the address bar before gtag.js loads, so GA still credits a late-accepting visitor's campaign. Checked against the live tag (manual bootstrap): one `page_view` per page, the first one tagged. PR #25's `cookie_domain` doesn't silence Firefox's "rejected for invalid domain" on onrender.com, because the real tag ignores it; that's harmless and goes away on the shop's own domain (D47). **Owner to do in GA:** keep enhanced measurement page views on, and turn off user-provided data collection (it was on). Checks: frontend typecheck, lint, 206 vitest.
 - **2026-11-25 (push notifications spec, R27, D46), branch `docs/push-notifications`:**
   - **Docs only:** R27 and the R19 note; P8, P9, A23 and A24; open question 17; D46; the CLAUDE.md section; CSP `worker-src`/`manifest-src`; VAPID variables in the README; this file.
   - **Not built yet.** Next: `push_subscriptions` migration, `services/push.py` with `pywebpush`, `/sw.js`, the opt-in UI on P8, `/akun` and A23, the A24 composer, the hook points and tests.
