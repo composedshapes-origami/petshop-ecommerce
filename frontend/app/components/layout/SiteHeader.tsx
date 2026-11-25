@@ -32,7 +32,7 @@ export function SiteHeader({ storeName, logo }: { storeName: string; logo: Media
             image={logo}
             name={storeName}
             sizes="192px"
-            className="h-10 w-auto max-w-48 object-contain"
+            className="h-16 w-auto max-w-48 object-contain"
           />
         </Link>
         <nav aria-label="Utama" className="hidden flex-1 md:block">
