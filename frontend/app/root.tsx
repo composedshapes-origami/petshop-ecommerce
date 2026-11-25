@@ -7,12 +7,14 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
+  useRouteLoaderData,
   type LinksFunction,
 } from "react-router";
 
 import type { Route } from "./+types/root";
 import { NotFound } from "./components/layout/NotFound";
 import { BrandStyle } from "./components/brand/BrandStyle";
+import { DefaultShareImage } from "./components/seo/DefaultShareImage";
 import { refreshSession } from "./api/client";
 import { fetchPublishedBrand } from "./api/queries/brand";
 import { gaIdFrom } from "./lib/analytics";
@@ -31,13 +33,14 @@ export const links: LinksFunction = () => [{ rel: "manifest", href: "/manifest.w
  * `gaId` is the GA4 measurement ID from the server's env (D42); null when unset
  * or malformed, and then the storefront loads no analytics at all.
  */
-export async function loader() {
+export async function loader({ request }: Route.LoaderArgs) {
   const published = await fetchPublishedBrand();
   return {
     brand: normalizeBrand(published?.data),
     logos: logosOf(published),
     brandVersion: published?.version ?? null,
     gaId: gaIdFrom(process.env.GA_MEASUREMENT_ID),
+    origin: new URL(request.url).origin, // https behind Render and Caddy (TRUST_PROXY)
   };
 }
 
@@ -47,6 +50,7 @@ export const shouldRevalidate = () => false;
 export function Layout({ children }: { children: ReactNode }) {
   const { brand } = usePublishedBrand();
   const nonce = useNonce(); // CSP (D30): React Router's inline scripts need it
+  const root = useRouteLoaderData<typeof loader>("root");
   return (
     <html lang="id">
       <head>
@@ -54,6 +58,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content={brand.colors.navy_900} />
         <Meta />
+        <DefaultShareImage origin={root?.origin} alt={brand.store_name} />
         {brandFontFiles(brand).map((href) => (
           <link key={href} rel="preload" href={href} as="font" type="font/woff2" crossOrigin="" />
         ))}
