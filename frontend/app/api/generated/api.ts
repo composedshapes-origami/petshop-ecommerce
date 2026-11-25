@@ -3756,6 +3756,17 @@ export interface SimulatePaymentIn {
     | "credit_card";
 }
 
+/**
+ * SitemapEntry
+ * One public URL for /sitemap.xml (M1), as a path on the shop's origin.
+ */
+export interface SitemapEntry {
+  /** Path */
+  path: string;
+  /** Lastmod */
+  lastmod: string | null;
+}
+
 /** SnapFailureRead */
 export interface SnapFailureRead {
   /**
@@ -6708,6 +6719,22 @@ export class Api<
     contentGetSettings: (params: RequestParams = {}) =>
       this.request<PublicStoreSettings, any>({
         path: `/api/v1/content/settings`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags content
+     * @name ContentSitemap
+     * @summary Public URLs for /sitemap.xml (M1)
+     * @request GET:/api/v1/content/sitemap
+     */
+    contentSitemap: (params: RequestParams = {}) =>
+      this.request<SitemapEntry[], any>({
+        path: `/api/v1/content/sitemap`,
         method: "GET",
         format: "json",
         ...params,

@@ -15,11 +15,12 @@ import type { Route } from "./+types/root";
 import { NotFound } from "./components/layout/NotFound";
 import { BrandStyle } from "./components/brand/BrandStyle";
 import { DefaultShareImage } from "./components/seo/DefaultShareImage";
-import { refreshSession } from "./api/client";
+import { api, refreshSession } from "./api/client";
 import { fetchPublishedBrand } from "./api/queries/brand";
 import { gaIdFrom } from "./lib/analytics";
 import { brandFontFiles, logosOf, normalizeBrand } from "./lib/brand";
 import { useNonce } from "./lib/nonce";
+import { siteVerificationFrom } from "./lib/seo";
 import { usePublishedBrand } from "./lib/useBrand";
 import { useGuestCart } from "./stores/guestCart";
 import { useGuestWishlist } from "./stores/guestWishlist";
@@ -32,10 +33,18 @@ export const links: LinksFunction = () => [{ rel: "manifest", href: "/manifest.w
  * down the page still renders, with the theme.css defaults (never a 500).
  * `gaId` is the GA4 measurement ID from the server's env (D42); null when unset
  * or malformed, and then the storefront loads no analytics at all.
+ * `siteVerification` is the Google Search Console token from store settings (A11, M3).
  */
 export async function loader({ request }: Route.LoaderArgs) {
-  const published = await fetchPublishedBrand();
+  const [published, settings] = await Promise.all([
+    fetchPublishedBrand(),
+    api.content.contentGetSettings().catch((err: unknown) => {
+      console.error("settings: no verification tag this time", err);
+      return null;
+    }),
+  ]);
   return {
+    siteVerification: siteVerificationFrom(settings?.google_site_verification),
     brand: normalizeBrand(published?.data),
     logos: logosOf(published),
     brandVersion: published?.version ?? null,
@@ -57,6 +66,9 @@ export function Layout({ children }: { children: ReactNode }) {
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="theme-color" content={brand.colors.navy_900} />
+        {root?.siteVerification ? (
+          <meta name="google-site-verification" content={root.siteVerification} />
+        ) : null}
         <Meta />
         <DefaultShareImage origin={root?.origin} alt={brand.store_name} />
         {brandFontFiles(brand).map((href) => (

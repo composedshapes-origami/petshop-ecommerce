@@ -708,6 +708,31 @@
         }
       }
     },
+    "/api/v1/content/sitemap": {
+      "get": {
+        "tags": [
+          "content"
+        ],
+        "summary": "Public URLs for /sitemap.xml (M1)",
+        "operationId": "content_sitemap",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SitemapEntry"
+                  },
+                  "type": "array",
+                  "title": "Response Content Sitemap"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/content/contact": {
       "post": {
         "tags": [
@@ -25637,6 +25662,33 @@
         ],
         "title": "SimulatePaymentIn",
         "description": "Local runs only (PAYMENT_GATEWAY=fake)."
+      },
+      "SitemapEntry": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "lastmod": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lastmod"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "lastmod"
+        ],
+        "title": "SitemapEntry",
+        "description": "One public URL for /sitemap.xml (M1), as a path on the shop's origin."
       },
       "SnapFailureRead": {
         "properties": {

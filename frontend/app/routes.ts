@@ -70,6 +70,8 @@ export default [
     ]),
   ]),
   route("manifest.webmanifest", "routes/manifest.ts"),
+  route("sitemap.xml", "routes/sitemap.ts"),
+  route("robots.txt", "routes/robots.ts"),
   route("healthz", "routes/healthz.ts"),
   route("api/*", "routes/api-proxy.ts"),
 ] satisfies RouteConfig;
