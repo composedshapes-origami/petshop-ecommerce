@@ -29,7 +29,7 @@ _errors: dict[int | str, dict[str, Any]] = {
 }
 
 
-async def _me(session: SessionDep, user: User, scope: str = "shop") -> MeRead:
+async def build_me(session: SessionDep, user: User, scope: str = "shop") -> MeRead:
     roles = await auth_service.role_names(session, user.id)
     superadmin = SUPERADMIN_ROLE in roles
     admin_session = scope == "admin"
@@ -73,7 +73,7 @@ async def _token_response(
     return TokenRead(
         access_token=issued.access_token,
         expires_in=get_settings().access_token_minutes * 60,
-        user=await _me(session, issued.user, issued.scope),
+        user=await build_me(session, issued.user, issued.scope),
     )
 
 
@@ -214,4 +214,4 @@ async def logout(
 
 @router.get("/me", response_model=MeRead, summary="The logged-in user", responses=_errors)
 async def me(user: CurrentUser, session: SessionDep, scope: TokenScope) -> MeRead:
-    return await _me(session, user, scope)
+    return await build_me(session, user, scope)

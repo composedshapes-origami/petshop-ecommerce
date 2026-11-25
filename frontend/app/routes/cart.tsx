@@ -6,6 +6,7 @@ import { apiErrorCode, apiErrorDetails } from "~/api/client";
 import type { CartLine } from "~/api/generated/api";
 import { useCart, useCartActions } from "~/api/queries/cart";
 import { CartNotice, useRetryMerge } from "~/components/cart/CartNotice";
+import { PageHero } from "~/components/layout/PageHero";
 import { ProductImage } from "~/components/product/Img";
 import { t } from "~/i18n/id";
 import { formatRupiah } from "~/lib/formatRupiah";
@@ -29,9 +30,7 @@ export default function Cart() {
 
   return (
     <>
-      <section className="hero-wave pb-20 text-center">
-        <h1 className="pt-14 text-4xl text-navy-900 md:text-5xl">{t.cart.title}</h1>
-      </section>
+      <PageHero title={t.cart.title} crumbs={[{ label: t.cart.title }]} />
       <section className="mx-auto max-w-4xl px-4 py-10">
         <CartNotice />
         {mode === "loading" || (!empty && query.isPending) ? (
@@ -43,7 +42,7 @@ export default function Cart() {
             <p className="text-muted">{t.cart.empty}</p>
             <Link
               to="/shop"
-              className="mt-4 inline-flex min-h-11 items-center rounded-full bg-navy-900 px-6 font-semibold text-white"
+              className="mt-4 inline-flex min-h-11 items-center rounded-full bg-sun-400 px-6 font-semibold text-navy-900 hover:bg-sun-500"
             >
               {t.cart.continue}
             </Link>
@@ -85,7 +84,7 @@ export default function Cart() {
               <Link
                 to={mode === "server" ? "/checkout" : "/masuk?next=/checkout"}
                 aria-disabled={!cart.ready}
-                className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-navy-900 px-6 font-semibold text-white hover:bg-navy-950 aria-disabled:pointer-events-none aria-disabled:opacity-50"
+                className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-sun-400 px-6 font-semibold text-navy-900 hover:bg-sun-500 aria-disabled:pointer-events-none aria-disabled:opacity-50"
               >
                 {mode === "server" ? t.cart.checkout : t.cart.loginToCheckout}
               </Link>

@@ -1420,6 +1420,29 @@ export interface Dashboard {
   reorder_reminders?: ReorderReminder[];
 }
 
+/** EmailChangeRequest */
+export interface EmailChangeRequest {
+  /**
+   * New Email
+   * @format email
+   */
+  new_email: string;
+}
+
+/** EmailChangeVerify */
+export interface EmailChangeVerify {
+  /**
+   * New Email
+   * @format email
+   */
+  new_email: string;
+  /**
+   * Code
+   * @pattern ^\d{6}$
+   */
+  code: string;
+}
+
 /** ErrorBody */
 export interface ErrorBody {
   /** Code */
@@ -3151,6 +3174,22 @@ export interface ProductUpdate {
   is_active?: boolean | null;
   /** Warranty Months */
   warranty_months?: number | null;
+}
+
+/** ProfileIn */
+export interface ProfileIn {
+  /**
+   * Name
+   * @maxLength 120
+   * @default ""
+   */
+  name?: string;
+  /**
+   * Phone
+   * @default ""
+   * @pattern ^(\+62\d{8,13})?$
+   */
+  phone?: string;
 }
 
 /**
@@ -6985,6 +7024,73 @@ export class Api<
     cartMerge: (data: CartItemsIn, params: RequestParams = {}) =>
       this.request<MergeRead, ErrorResponse | HTTPValidationError>({
         path: `/api/v1/cart/merge`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+  };
+  account = {
+    /**
+     * No description
+     *
+     * @tags account
+     * @name AccountUpdateProfile
+     * @summary Edit my name and phone
+     * @request PATCH:/api/v1/account/profile
+     * @secure
+     */
+    accountUpdateProfile: (data: ProfileIn, params: RequestParams = {}) =>
+      this.request<MeRead, ErrorResponse>({
+        path: `/api/v1/account/profile`,
+        method: "PATCH",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags account
+     * @name AccountRequestEmailChange
+     * @summary Email a code to a new address (same answer if it's already in use)
+     * @request POST:/api/v1/account/email
+     * @secure
+     */
+    accountRequestEmailChange: (
+      data: EmailChangeRequest,
+      params: RequestParams = {},
+    ) =>
+      this.request<LoginCodeSent, ErrorResponse>({
+        path: `/api/v1/account/email`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags account
+     * @name AccountVerifyEmailChange
+     * @summary Enter the code; the email switches and this device stays logged in
+     * @request POST:/api/v1/account/email/verify
+     * @secure
+     */
+    accountVerifyEmailChange: (
+      data: EmailChangeVerify,
+      params: RequestParams = {},
+    ) =>
+      this.request<MeRead, ErrorResponse>({
+        path: `/api/v1/account/email/verify`,
         method: "POST",
         body: data,
         secure: true,

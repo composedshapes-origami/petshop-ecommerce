@@ -4,9 +4,9 @@
 token expiry times, non-secret connector ids (`extra`) and the pending authorisation's
 hashed `state`, its expiry and the SUPERADMIN who started it.
 
-Revision ID: 0025
-Revises: 0024
-Create Date: 2026-11-24
+Revision ID: 0026
+Revises: 0025
+Create Date: 2026-11-25
 """
 
 from collections.abc import Sequence
@@ -17,8 +17,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0025"
-down_revision: str | None = "0024"
+revision: str = "0026"
+down_revision: str | None = "0025"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

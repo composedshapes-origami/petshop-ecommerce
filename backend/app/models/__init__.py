@@ -16,6 +16,7 @@ from app.models.content import (
     ProductImage,
     StoreSettings,
 )
+from app.models.email_change import EmailChange
 from app.models.marketplace import (
     MarketplaceConnection,
     MarketplaceFeeLine,
@@ -52,6 +53,7 @@ __all__ = [
     "Category",
     "ContactMessage",
     "DataRetention",
+    "EmailChange",
     "Faq",
     "IdMixin",
     "LoginCode",
