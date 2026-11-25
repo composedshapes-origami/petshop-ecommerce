@@ -1,4 +1,4 @@
-"""Content (A11): banners, blog posts, FAQ, static pages, store settings.
+"""Content (A11): banners, blog posts, FAQ, static pages, store settings, the Beranda hero.
 
 Only published / active / in-window rows reach the public endpoints (R22, D29).
 Flush only; AuditDep commits admin writes (D27).
@@ -19,10 +19,13 @@ from app.models.base import utcnow
 from app.models.content import Banner, BlogPost, Faq, Media, Page, StoreSettings
 from app.schemas.common import PageParams
 from app.schemas.content import (
+    DEFAULT_HERO_ALT,
     BannerIn,
     BannerRead,
     BlogPostIn,
     BlogPostRead,
+    HomeContent,
+    MediaRead,
     StoreSettingsData,
     StoreSettingsRead,
 )
@@ -237,18 +240,43 @@ async def get_settings_row(session: AsyncSession) -> StoreSettings:
     return row
 
 
-async def settings_read(session: AsyncSession, row: StoreSettings) -> StoreSettingsRead:
+async def _hero_read(
+    session: AsyncSession, storage: ObjectStorage, data: StoreSettingsData
+) -> MediaRead | None:
+    if data.home_hero_image is None:
+        return None
+    m = await session.get(Media, data.home_hero_image)
+    # Deleting it is refused while it's set (media.usage), so None means a stale id: show nothing.
+    return media_service.media_read(m, storage) if m else None
+
+
+async def settings_read(
+    session: AsyncSession, row: StoreSettings, storage: ObjectStorage | None = None
+) -> StoreSettingsRead:
+    """With `storage`, the hero photo comes back as a full MediaRead (admin)."""
     who = await session.get(User, row.updated_by) if row.updated_by else None
+    data = StoreSettingsData.model_validate(row.data)
     return StoreSettingsRead(
-        data=StoreSettingsData.model_validate(row.data),
+        data=data,
+        home_hero_image=await _hero_read(session, storage, data) if storage else None,
         updated_at=row.updated_at,
         updated_by_email=who.email if who else None,
+    )
+
+
+async def home_content(session: AsyncSession, storage: ObjectStorage) -> HomeContent:
+    data = StoreSettingsData.model_validate((await get_settings_row(session)).data)
+    return HomeContent(
+        hero_image=await _hero_read(session, storage, data),
+        hero_alt=data.home_hero_alt or DEFAULT_HERO_ALT,
     )
 
 
 async def save_settings(
     session: AsyncSession, data: StoreSettingsData, user_id: uuid.UUID
 ) -> StoreSettings:
+    if data.home_hero_image is not None:
+        await media_service.require_media(session, [data.home_hero_image], "hero")
     row = await get_settings_row(session)
     row.data = data.model_dump(mode="json")
     row.updated_by, row.updated_at = user_id, utcnow()

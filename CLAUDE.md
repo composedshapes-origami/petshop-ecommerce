@@ -78,7 +78,7 @@ One client-rendered route tree (D2) under `app/routes/admin/`, with its own layo
 | A8 | Sales reports | `/admin/reports/sales` | `reports` | Revenue, order count and AOV by day, week and month for a date range. Chart plus table |
 | A9 | Best sellers | `/admin/reports/best-sellers` | `reports` | Top products and variants by quantity and by revenue for a date range |
 | A10 | Excel export | button on A1, A3, A4, A6, A8, A9 | same as the page | `.xlsx` of what's on screen, with the current filters applied |
-| A11 | Content | `/admin/content/*` | `content` | Banners, blog, FAQ, static pages, store settings (address, WhatsApp, social links, tracking IDs) |
+| A11 | Content | `/admin/content/*` | `content` | Banners, blog, FAQ, static pages, store settings (address, WhatsApp, social links, tracking IDs, the Beranda hero photo) |
 | A17 | Store branding | `/admin/branding` | `branding` | Store name, tagline, logos, favicon, colours, fonts, corner style. Draft → preview → publish, version history (see "Store branding") |
 | A13 | Menu Builder | `/admin/menus/:menuKey` | `menus` | usednd-menu tree editor (next section) |
 | A14 | Roles & Permissions | `/admin/roles`, `/admin/permissions` | `roles` | Roles CRUD, the Permissions list, and the usednd-menu RBAC table (see "Roles, Permissions and RBAC") |
@@ -115,7 +115,7 @@ Whatever staff add or change in the admin appears in the Petshop shop. The admin
 | A1 Products, A3 Inventory | Shop, category, search and product pages (P3–P6): name, variants, prices, images, stock status, SEO fields |
 | A2 Categories | Category pages, filters and the header dropdowns |
 | A7 Discounts & vouchers | Sale prices and badges on product cards and pages; vouchers work at checkout. Codes are never listed publicly unless marked "show on shop" |
-| A11 Content | Homepage banners and promo blocks (on schedule), blog, FAQ, About, Shipping & Return, store name, WhatsApp, social links in the footer |
+| A11 Content | Homepage hero photo, banners and promo blocks (on schedule), blog, FAQ, About, Shipping & Return, store name, WhatsApp, social links in the footer |
 | A13 Menu Builder | Header and footer menus |
 | A17 Store branding | Every page: logo, store name, colours, fonts, favicon, default share image, plus emails and the web manifest |
 
@@ -123,6 +123,17 @@ Whatever staff add or change in the admin appears in the Petshop shop. The admin
 - **Public and admin APIs are separate.** The storefront reads `/api/v1/<resource>` (public schemas, no cost price, no internal notes). The admin writes to `/api/v1/admin/<resource>`. They share services and tables, so there's no copying or syncing step.
 - **Changes appear on the next page load.** SSR pages fetch on every request, with `Cache-Control: public, max-age=0, s-maxage=60, stale-while-revalidate=300` at most. An admin save also invalidates the matching public React Query keys. No rebuild or redeploy is ever needed to show new data.
 - **Admin-only data never appears in the shop:** customers, orders, payments, staff, roles, reports and the activity log.
+
+### Beranda hero photo (A11)
+Staff upload the photo in the hero of `/` from the **Beranda** panel of `/admin/content/settings`. It's one photo, not a schedule: scheduled hero *banners* (`placement=hero`) still exist in A11 but the homepage doesn't render them.
+
+- **Storage:** `StoreSettingsData.home_hero_image` (media ID, default `null`) and `home_hero_alt` (≤ 200 chars, default "Anjing dan kucing peliharaan yang sehat dan bahagia") in the `store_settings` JSONB row. No migration: older rows get the defaults. `save_settings` checks the ID with `media.require_media(..., "hero")`.
+- **Upload:** `POST /api/v1/admin/media` with `purpose=hero`, which needs `update` on `content` (the photo is saved with the settings). The photo must be at least **1200 × 500 px**; anything smaller is `422 IMAGE_TOO_SMALL`. Same pipeline as other images (D18, D30).
+- **APIs:** `GET /api/v1/content/home` (public, `s-maxage=60`) returns `hero_image` as a full `MediaRead` (or `null`) and `hero_alt` (a blank alt falls back to the default). The admin settings responses return `home_hero_image` as a `MediaRead` beside `data`.
+- **Deleting:** `media.usage()` counts `store_settings.data->>'home_hero_image'`, so the photo in use answers `409 MEDIA_IN_USE`.
+- **Admin:** `components/admin/SingleImageField.tsx` (upload, thumbnail, Ganti, Hapus), the generic half of `BrandLogoField`. The shop changes after **Simpan**, and the change is in the activity log with before/after (D27).
+- **Storefront:** `components/home/HeroPhoto.tsx`, server-rendered under the CTA: `srcset` from `srcSetOf`, `sizes`, the stored `width`/`height`, `fetchpriority="high"`, never lazy (it's the LCP image). It's cropped with `object-cover` to 4:3 on phones, 16:9 from `sm` and 21:9 from `lg`, so the subject belongs in the middle. With no photo the hero is exactly the plain one.
+- **SSR rule:** a route's `useQuery` calls must sit *under* its `<HydrationBoundary>` (`Home` → `HomeSections`). A hook beside the boundary runs before it hydrates, and SSR renders that section empty.
 
 ### Admin activity log (D27)
 - **What's logged:** every request a staff member or the SUPERADMIN makes to `/api/v1/admin/*`, allowed or denied, plus admin login events. Each row records which permission the request needed and whether the user's roles granted it. That covers:

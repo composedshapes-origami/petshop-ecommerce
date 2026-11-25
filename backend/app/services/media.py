@@ -21,13 +21,14 @@ from app.integrations.storage import ObjectStorage
 from app.models.base import utcnow
 from app.models.brand import BrandVersion
 from app.models.catalog import ProductVariant
-from app.models.content import Banner, BlogPost, Media, ProductImage
+from app.models.content import Banner, BlogPost, Media, ProductImage, StoreSettings
 from app.schemas.common import PageParams
 from app.schemas.content import MediaRead
 
 ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP"}
 WIDTHS = (400, 800, 1600)
 MIN_SIDE = 100  # brand logos: width only, since a wordmark can be wide and short
+HERO_MIN = (1200, 500)  # the homepage hero photo spans the page: at least 1200 x 500
 MAX_PIXELS = 40_000_000  # ~ 8000 x 5000; larger is refused (decompression bombs)
 WEBP_QUALITY = 82
 
@@ -57,7 +58,15 @@ def process_image(data: bytes, purpose: str = "product") -> Processed:
         raise AppError(
             "UNSUPPORTED_IMAGE", "File ini bukan gambar yang bisa dipakai.", 422
         ) from exc
-    if (img.width if purpose == "brand" else min(img.size)) < MIN_SIDE:
+    if purpose == "hero":
+        if img.width < HERO_MIN[0] or img.height < HERO_MIN[1]:
+            raise AppError(
+                "IMAGE_TOO_SMALL",
+                f"Foto beranda minimal {HERO_MIN[0]} x {HERO_MIN[1]} px.",
+                422,
+                {"min_width": HERO_MIN[0], "min_height": HERO_MIN[1]},
+            )
+    elif (img.width if purpose == "brand" else min(img.size)) < MIN_SIDE:
         raise AppError("IMAGE_TOO_SMALL", f"Gambar minimal {MIN_SIDE} px.", 422)
     has_alpha = img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info)
     img = img.convert("RGBA" if has_alpha else "RGB")
@@ -157,6 +166,10 @@ async def usage(session: AsyncSession, media_id: uuid.UUID) -> int:
             (col(BrandVersion.data)["logo"].astext == str(media_id))
             | (col(BrandVersion.data)["logo_inverse"].astext == str(media_id))
         ),
+        # The homepage hero photo (A11) lives in the store settings JSON.
+        select(func.count())
+        .select_from(StoreSettings)
+        .where(col(StoreSettings.data)["home_hero_image"].astext == str(media_id)),
     ]
     return sum([(await session.exec(c)).one() for c in checks])
 

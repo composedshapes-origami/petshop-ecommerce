@@ -448,6 +448,27 @@
         }
       }
     },
+    "/api/v1/content/home": {
+      "get": {
+        "tags": [
+          "content"
+        ],
+        "summary": "Beranda content: the hero photo",
+        "operationId": "content_get_home",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeContent"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/content/blog": {
       "get": {
         "tags": [
@@ -14328,7 +14349,8 @@
                     "banner",
                     "blog",
                     "page",
-                    "brand"
+                    "brand",
+                    "hero"
                   ],
                   "type": "string"
                 },
@@ -17521,7 +17543,8 @@
               "banner",
               "blog",
               "page",
-              "brand"
+              "brand",
+              "hero"
             ],
             "title": "Purpose"
           },
@@ -20334,6 +20357,31 @@
         ],
         "title": "HealthRead"
       },
+      "HomeContent": {
+        "properties": {
+          "hero_image": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hero_alt": {
+            "type": "string",
+            "title": "Hero Alt"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hero_image",
+          "hero_alt"
+        ],
+        "title": "HomeContent",
+        "description": "What the Beranda (homepage) needs from A11 besides banners, products and posts."
+      },
       "InventoryItem": {
         "properties": {
           "variant_id": {
@@ -21025,7 +21073,8 @@
               "banner",
               "blog",
               "page",
-              "brand"
+              "brand",
+              "hero"
             ],
             "title": "Purpose"
           },
@@ -26334,6 +26383,24 @@
             "minimum": 0.0,
             "title": "Cargo Min Weight Grams",
             "default": 10000
+          },
+          "home_hero_image": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Home Hero Image"
+          },
+          "home_hero_alt": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Home Hero Alt",
+            "default": "Anjing dan kucing peliharaan yang sehat dan bahagia"
           }
         },
         "additionalProperties": false,
@@ -26345,6 +26412,16 @@
         "properties": {
           "data": {
             "$ref": "#/components/schemas/StoreSettingsData"
+          },
+          "home_hero_image": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MediaRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "updated_at": {
             "anyOf": [

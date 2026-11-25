@@ -408,6 +408,13 @@ describe("form rules", () => {
     });
   });
 
+  it("caps the Beranda hero alt text at 200 characters", () => {
+    expect(only(validateSettings({ home_hero_alt: "a".repeat(200) }))).toEqual({});
+    expect(Object.keys(only(validateSettings({ home_hero_alt: "a".repeat(201) })))).toEqual([
+      "home_hero_alt",
+    ]);
+  });
+
   it("uses the backend's patterns for store settings and allows them empty", () => {
     expect(only(validateSettings({}))).toEqual({});
     expect(

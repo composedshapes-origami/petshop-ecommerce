@@ -1,9 +1,15 @@
 import { useState } from "react";
 
-import type { PaymentCheckRead, StoreSettingsData, StoreSettingsRead } from "~/api/generated/api";
+import type {
+  MediaRead,
+  PaymentCheckRead,
+  StoreSettingsData,
+  StoreSettingsRead,
+} from "~/api/generated/api";
 import { errorMessage } from "~/api/queries/admin/common";
 import { useCheckPayment, useSaveSettings, useStoreSettings } from "~/api/queries/admin/content";
 import { Can } from "~/components/admin/Guard";
+import { SingleImageField } from "~/components/admin/SingleImageField";
 import {
   Button,
   ErrorNote,
@@ -37,12 +43,15 @@ export default function Settings() {
 }
 
 const SOCIAL = ta.social;
+const HERO = ta.homeHero;
 
 function Form({ read }: { read: StoreSettingsRead }) {
   const { can } = usePermissions();
   const save = useSaveSettings();
   const editable = can("content", "update");
   const [d, setD] = useState<StoreSettingsData>(read.data);
+  // The thumbnail needs URLs; `d.home_hero_image` holds only the ID that gets saved.
+  const [hero, setHero] = useState<MediaRead | null>(read.home_hero_image ?? null);
   const origin = d.origin ?? {};
   const social = d.social ?? {};
   const set = <K extends keyof StoreSettingsData>(k: K, v: StoreSettingsData[K]) =>
@@ -59,6 +68,42 @@ function Form({ read }: { read: StoreSettingsRead }) {
         }
       />
       <div className="grid gap-6 xl:grid-cols-2">
+        <Panel title={HERO.panel} className="xl:col-span-2">
+          <div className="grid gap-x-6 gap-y-4 md:grid-cols-2">
+            <SingleImageField
+              id="home-hero"
+              label={HERO.label}
+              hint={HERO.hint}
+              purpose="hero"
+              labels={HERO}
+              background="#f4f4f5"
+              image={hero}
+              disabled={!editable}
+              onChange={(m) => {
+                setHero(m);
+                set("home_hero_image", m?.id ?? null);
+              }}
+            />
+            <div>
+              <Field
+                label={ta.fields.homeHeroAlt}
+                hint={HERO.altHint}
+                error={errors.of("home_hero_alt")}
+              >
+                {(id) => (
+                  <Input
+                    id={id}
+                    maxLength={200}
+                    value={d.home_hero_alt ?? ""}
+                    disabled={!editable || !hero}
+                    onChange={(e) => set("home_hero_alt", e.target.value)}
+                  />
+                )}
+              </Field>
+              {editable ? <p className="text-xs text-zinc-500">{HERO.saveNote}</p> : null}
+            </div>
+          </div>
+        </Panel>
         <Panel title="Kontak">
           <Field label="Email kontak" error={errors.of("contact_email")}>
             {(id) => (

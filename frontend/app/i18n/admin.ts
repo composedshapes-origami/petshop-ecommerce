@@ -135,6 +135,7 @@ export const ta = {
     ga4: "GA4 Measurement ID",
     metaPixel: "Meta Pixel ID",
     searchConsole: "Kode verifikasi Google Search Console",
+    homeHeroAlt: "Teks alternatif foto beranda",
     warranty: "Garansi",
     retentionYears: "Masa simpan data",
     platform: "Platform",
@@ -151,6 +152,20 @@ export const ta = {
     platformSku: "SKU platform",
     minStock: "Stok minimum",
     leadTime: "Waktu tunggu pemasok",
+  },
+  // A11: the Beranda hero photo, saved with the store settings.
+  homeHero: {
+    panel: "Beranda",
+    label: "Foto utama beranda",
+    hint: "Tampil besar di bagian atas beranda. Minimal 1200 × 500 px; foto lebar (mis. 1600 × 700) paling pas. Taruh bagian penting di tengah: di HP kiri-kanan foto terpotong. Tanpa foto, beranda tetap polos.",
+    empty: "Belum ada foto. Beranda tampil polos.",
+    upload: "Unggah foto",
+    replace: "Ganti",
+    remove: "Hapus",
+    uploading: "Mengunggah…",
+    altHint:
+      "Jelaskan isi foto untuk pembaca layar dan Google, mis. “Kucing oranye makan camilan”.",
+    saveNote: "Foto baru tampil di toko setelah Anda klik Simpan.",
   },
   // Errors that need more than a label and a limit.
   rules: {

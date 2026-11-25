@@ -1,7 +1,8 @@
 """Admin: image uploads and the media library (D18, D30).
 
 The permission depends on what the image is for: product photos need
-`products.update`, banners/blog/pages need `content.create`, the brand
+`products.update`, banners/blog/pages need `content.create`, the homepage
+hero photo `content.update` (it is saved with the store settings), the brand
 needs `branding.update`.
 """
 
@@ -32,6 +33,7 @@ _SECTION: dict[str, tuple[str, Action]] = {
     "blog": ("content", "create"),
     "page": ("content", "create"),
     "brand": ("branding", "update"),
+    "hero": ("content", "update"),
 }
 
 

@@ -10,7 +10,7 @@ from sqlmodel import Field, SQLModel
 
 from app.models.base import IdMixin, TimestampMixin
 
-MediaPurpose = Literal["product", "banner", "blog", "page", "brand"]
+MediaPurpose = Literal["product", "banner", "blog", "page", "brand", "hero"]
 BannerPlacement = Literal["hero", "promo"]
 PostStatus = Literal["draft", "published"]
 
