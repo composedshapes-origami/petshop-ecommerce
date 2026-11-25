@@ -97,6 +97,31 @@ services:
       # The frontend's /api proxy and SSR prove themselves with this (D39).
       - key: PROXY_SECRET
         generateValue: true
+      # Marketplace connectors (R24, D44): off until a platform approves the app. Then set
+      # MARKETPLACE_CHANNELS=live, a Fernet MARKETPLACE_TOKEN_KEY and that platform's keys.
+      # docs/marketplace-connectors.md
+      - key: MARKETPLACE_CHANNELS
+        value: none
+      - key: MARKETPLACE_TOKEN_KEY
+        sync: false
+      - key: MARKETPLACE_SANDBOX
+        value: "true"
+      - key: SHOPEE_PARTNER_ID
+        sync: false
+      - key: SHOPEE_PARTNER_KEY
+        sync: false
+      - key: TIKTOK_SHOP_APP_KEY
+        sync: false
+      - key: TIKTOK_SHOP_APP_SECRET
+        sync: false
+      - key: LAZADA_APP_KEY
+        sync: false
+      - key: LAZADA_APP_SECRET
+        sync: false
+      - key: BLIBLI_CLIENT_ID
+        sync: false
+      - key: BLIBLI_CLIENT_KEY
+        sync: false
 
   - type: web
     name: petshop-frontend

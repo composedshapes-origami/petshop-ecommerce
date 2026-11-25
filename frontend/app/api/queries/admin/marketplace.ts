@@ -1,6 +1,7 @@
 import { api } from "~/api/client";
 import type {
   AdminMarketplaceDailySalesParams,
+  BlibliCredentials,
   AdminMarketplaceListListingsParams,
   AdminMarketplaceListOrdersParams,
   AdminMarketplaceListStockParams,
@@ -97,13 +98,25 @@ const afterSync = {
 export const useChannels = () =>
   useAdminQuery(channelKeys.channels(), () => api.adminMarketplace.adminMarketplaceListChannels());
 
-export const useConnect = () =>
+/** Step 1 of connecting (D44): where to send the browser, or "credentials" for Blibli. */
+export const useStartConnect = () =>
   useAdminMutation(
-    ({ platform, on }: { platform: Platform; on: boolean }) =>
-      on
-        ? api.adminMarketplace.adminMarketplaceConnect({ platform })
-        : api.adminMarketplace.adminMarketplaceDisconnect({ platform }),
-    { invalidate: [marketplaceKeys.all()], ok: "Koneksi diperbarui." },
+    (platform: Platform) => api.adminMarketplace.adminMarketplaceConnect({ platform }),
+    { ok: false },
+  );
+
+export const useDisconnect = () =>
+  useAdminMutation(
+    (platform: Platform) => api.adminMarketplace.adminMarketplaceDisconnect({ platform }),
+    { invalidate: [marketplaceKeys.all()], ok: "Platform diputuskan." },
+  );
+
+/** Blibli: the seller's API key instead of a redirect. */
+export const useConnectCredentials = () =>
+  useAdminMutation(
+    ({ platform, body }: { platform: Platform; body: BlibliCredentials }) =>
+      api.adminMarketplace.adminMarketplaceConnectCredentials({ platform }, body),
+    { fieldErrors: true, invalidate: [marketplaceKeys.all()], ok: "Platform terhubung." },
   );
 
 export const useSync = () =>

@@ -15,7 +15,9 @@ Admin services only flush (D32). `sync_all` is also used by the worker and the j
 endpoint, which commit per platform.
 """
 
+import hashlib
 import logging
+import secrets
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -27,14 +29,19 @@ from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.config import get_settings as get_app_settings
+from app.core.crypto import seal, unseal
 from app.core.db import fetch_rows
 from app.core.errors import AppError
 from app.core.text import like_pattern
 from app.integrations.marketplaces import (
     CONNECTOR_NOTES,
     ChannelOrder,
+    ChannelTokens,
     MarketplaceChannel,
-    has_connectors,
+    MarketplaceTokenError,
+    StockTarget,
+    connect_mode,
+    connector_configured,
 )
 from app.models.base import utcnow
 from app.models.catalog import Product, ProductVariant
@@ -136,7 +143,8 @@ async def list_channels(session: AsyncSession) -> list[ChannelRead]:
                 platform=p,
                 label=PLATFORM_LABELS[p],
                 status=(c.status if c else "not_connected"),  # pyright: ignore[reportArgumentType]
-                connector_available=has_connectors(),
+                connector_available=connector_configured(p),
+                connect_mode=connect_mode(p),
                 connector_notes=CONNECTOR_NOTES[p],
                 test_orders=test_orders,
                 shop_name=c.shop_name if c else None,
@@ -151,24 +159,143 @@ async def list_channels(session: AsyncSession) -> list[ChannelRead]:
     return out
 
 
-async def connect(
-    session: AsyncSession, platform: str, channel: MarketplaceChannel, user_id: uuid.UUID
-) -> MarketplaceConnection:
-    account = await channel.connect()
+# ---------------------------------------------------------------- connecting (D44)
+
+STATE_LIFETIME = timedelta(minutes=15)
+REFRESH_MARGIN = timedelta(minutes=10)
+ChannelFactory = Callable[[str, ChannelTokens | None], MarketplaceChannel]
+
+
+def callback_url() -> str:
+    """One URL for every platform, through the shop's own domain (the /api proxy, D34).
+    Register it on each platform's app. The `state` says which platform is coming back."""
+    return f"{get_app_settings().app_url.rstrip('/')}/api/v1/marketplace/callback"
+
+
+def tokens_of(conn: MarketplaceConnection) -> ChannelTokens | None:
+    if not conn.secrets_enc:
+        return None
+    return ChannelTokens(
+        secrets=unseal(conn.secrets_enc),
+        shop_id=conn.shop_id or "",
+        shop_name=conn.shop_name or "",
+        access_expires_at=conn.access_expires_at,
+        refresh_expires_at=conn.refresh_expires_at,
+        extra=dict(conn.extra or {}),
+    )
+
+
+def store_tokens(conn: MarketplaceConnection, tokens: ChannelTokens) -> None:
+    conn.secrets_enc = seal(tokens.secrets)
+    conn.shop_id = tokens.shop_id or conn.shop_id
+    conn.shop_name = tokens.shop_name or conn.shop_name
+    conn.access_expires_at = tokens.access_expires_at
+    conn.refresh_expires_at = tokens.refresh_expires_at
+    conn.extra = {**(conn.extra or {}), **tokens.extra}
+    conn.updated_at = utcnow()
+
+
+def _hash(state: str) -> str:
+    return hashlib.sha256(state.encode()).hexdigest()
+
+
+async def start_connect(
+    session: AsyncSession, platform: str, user_id: uuid.UUID, factory: ChannelFactory
+) -> str | None:
+    """OAuth platforms: the URL to send the SUPERADMIN to, with a single-use state.
+    Credentials platforms (Blibli): None; the page asks for the keys instead."""
+    channel = factory(platform, None)
+    if channel.connect_mode == "credentials":
+        return None
+    state = secrets.token_urlsafe(32)
     conn = await get_connection(session, platform)
-    now = utcnow()
-    conn.status, conn.shop_id, conn.shop_name = "connected", account.shop_id, account.shop_name
-    conn.connected_by, conn.connected_at, conn.updated_at = user_id, now, now
-    conn.last_error = None
+    conn.oauth_state_hash, conn.oauth_user_id = _hash(state), user_id
+    conn.oauth_state_expires_at = utcnow() + STATE_LIFETIME
+    await session.flush()
+    return channel.authorize_url(state, callback_url())
+
+
+def _connected(
+    conn: MarketplaceConnection, tokens: ChannelTokens, user_id: uuid.UUID | None
+) -> None:
+    store_tokens(conn, tokens)
+    conn.status, conn.connected_by, conn.connected_at = "connected", user_id, utcnow()
+    conn.last_error = conn.last_error_at = None
+    conn.oauth_state_hash = conn.oauth_state_expires_at = conn.oauth_user_id = None
+
+
+async def finish_connect(
+    session: AsyncSession, params: dict[str, str], factory: ChannelFactory
+) -> tuple[MarketplaceConnection, uuid.UUID | None]:
+    """The platform's redirect back to us. The state must match a pending authorisation
+    started by a SUPERADMIN in the last 15 minutes; it is spent either way."""
+    state = params.get("state") or ""
+    conn: MarketplaceConnection | None = None
+    if state:
+        conn = (
+            await session.exec(
+                select(MarketplaceConnection).where(
+                    MarketplaceConnection.oauth_state_hash == _hash(state)
+                )
+            )
+        ).first()
+    expires = conn.oauth_state_expires_at if conn else None
+    if conn is None or expires is None or expires < utcnow():
+        raise AppError(
+            "MARKETPLACE_STATE_INVALID", "Tautan otorisasi tidak valid atau kedaluwarsa.", 400
+        )
+    user_id = conn.oauth_user_id
+    conn.oauth_state_hash = conn.oauth_state_expires_at = None
+    await session.flush()
+    tokens = await factory(conn.platform, None).exchange(params, callback_url())
+    _connected(conn, tokens, user_id)
+    await session.flush()
+    return conn, user_id
+
+
+async def connect_credentials(
+    session: AsyncSession,
+    platform: str,
+    fields: dict[str, str],
+    user_id: uuid.UUID,
+    factory: ChannelFactory,
+) -> MarketplaceConnection:
+    """Blibli: the seller's API key, checked with one call before it's stored."""
+    channel = factory(platform, None)
+    if channel.connect_mode != "credentials":
+        raise AppError(
+            "MARKETPLACE_OAUTH_ONLY", "Platform ini dihubungkan lewat halaman platformnya.", 422
+        )
+    tokens = await channel.exchange(fields, callback_url())
+    conn = await get_connection(session, platform)
+    _connected(conn, tokens, user_id)
     await session.flush()
     return conn
 
 
 async def disconnect(session: AsyncSession, platform: str) -> MarketplaceConnection:
+    """Stops syncing and forgets the tokens. Revoke the app on the platform's side too."""
     conn = await get_connection(session, platform)
     conn.status, conn.updated_at = "not_connected", utcnow()
+    conn.secrets_enc = conn.access_expires_at = conn.refresh_expires_at = None
     await session.flush()
     return conn
+
+
+async def fresh_channel(
+    session: AsyncSession,
+    conn: MarketplaceConnection,
+    factory: ChannelFactory,
+    *,
+    force: bool = False,
+) -> MarketplaceChannel:
+    """The connected channel, with its access token refreshed first when it's about to end."""
+    channel = factory(conn.platform, tokens_of(conn))
+    due = conn.access_expires_at is not None and conn.access_expires_at < utcnow() + REFRESH_MARGIN
+    if force or due:
+        store_tokens(conn, await channel.refresh())
+        await session.flush()
+    return channel
 
 
 # ---------------------------------------------------------------- importing orders
@@ -384,7 +511,9 @@ async def push_platform(
     for listing, ours in rows:
         if listing.listed_stock == ours or listing.platform_sku is None:
             continue
-        await channel.push_stock(listing.platform_sku, ours)
+        await channel.push_stock(
+            StockTarget(listing.platform_sku, listing.platform_item_id, ours, listing.listed_stock)
+        )
         listing.listed_stock, listing.synced_at = ours, now
         counts.pushed += 1
     await session.flush()
@@ -404,7 +533,7 @@ async def connected_platforms(session: AsyncSession) -> list[str]:
 
 async def sync_all(
     session: AsyncSession,
-    channel_for: Callable[[str], MarketplaceChannel],
+    channel_for: ChannelFactory,
     *,
     commit: bool,
 ) -> list[SyncPlatformResult]:
@@ -413,9 +542,12 @@ async def sync_all(
     With `commit` (worker, jobs endpoint) each platform is its own transaction and a
     failing platform is recorded without stopping the others. Without it (an admin
     request) everything is flushed for AuditDep to commit, and errors are still recorded
-    per platform.
+    per platform. An access token about to end is refreshed first; one the platform
+    refuses is refreshed once and the step retried, and if that fails too the connection
+    is marked expired for the SUPERADMIN to reconnect.
     """
     results: dict[str, SyncPlatformResult] = {}
+    channels: dict[str, MarketplaceChannel] = {}
     counts: dict[str, _Counts] = {}
     platforms = await connected_platforms(session)
     for phase in ("import", "push"):
@@ -423,14 +555,18 @@ async def sync_all(
             if phase == "push" and not results[platform].ok:
                 continue
             c = counts.setdefault(platform, _Counts())
+            step = import_platform if phase == "import" else push_platform
             try:
-                channel = channel_for(platform)
-                if phase == "import":
+                conn = await get_connection(session, platform)
+                if platform not in channels:
+                    channels[platform] = await fresh_channel(session, conn, channel_for)
+                try:
                     async with session.begin_nested():
-                        await import_platform(session, platform, channel, c)
-                else:
+                        await step(session, platform, channels[platform], c)
+                except MarketplaceTokenError:
+                    channels[platform] = await fresh_channel(session, conn, channel_for, force=True)
                     async with session.begin_nested():
-                        await push_platform(session, platform, channel, c)
+                        await step(session, platform, channels[platform], c)
                 results[platform] = SyncPlatformResult(
                     platform=platform,  # pyright: ignore[reportArgumentType]
                     ok=True,
@@ -455,6 +591,10 @@ async def sync_all(
                 )
             if commit:
                 await session.commit()
+    for channel in channels.values():
+        close = getattr(channel, "aclose", None)
+        if close is not None:
+            await close()
     return [results[p] for p in platforms]
 
 

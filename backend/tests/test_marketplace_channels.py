@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 from datetime import UTC, date, datetime, timedelta
+from urllib.parse import urlsplit
 
 import httpx
 import pytest
@@ -11,8 +12,9 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from app.core.config import get_settings
 from app.integrations import marketplaces
 from app.integrations.marketplaces.fake import FakeMarketplaceChannel
+from app.models.activity import AdminActivity
 from app.models.catalog import ProductVariant, StockMovement
-from app.models.marketplace import MarketplaceOrder
+from app.models.marketplace import MarketplaceConnection, MarketplaceOrder
 from app.services import retention
 from app.services.marketplace import forecast
 from tests.factories import bearer, customer, pay, place_order, product, staff, superadmin
@@ -32,6 +34,17 @@ def fakes(monkeypatch: pytest.MonkeyPatch) -> Iterator[dict[str, FakeMarketplace
 
     yield {p: fake(p) for p in ("shopee", "tokopedia", "lazada")}
     marketplaces._fakes.clear()  # pyright: ignore[reportPrivateUsage]
+
+
+async def connect(client: httpx.AsyncClient, h: dict[str, str], platform: str) -> str:
+    """Start connecting, then follow the platform's redirect back to our callback, like a
+    browser. Returns where the callback sent the admin."""
+    res = await client.post(f"{API}/channels/{platform}/connect", headers=h)
+    assert res.status_code == 200, res.text
+    url = urlsplit(str(res.json()["authorize_url"]))
+    back = await client.get(f"{url.path}?{url.query}", headers={"Origin": ""})
+    assert back.status_code == 303, back.text
+    return back.headers["location"]
 
 
 def test_forecast_dates() -> None:
@@ -69,10 +82,59 @@ async def test_connect_is_superadmin_only(
     manager = await staff(session, {"marketplace": ["list", "update"]})
     res = await client.post(f"{API}/channels/shopee/connect", headers=bearer(manager))
     assert res.status_code == 403 and res.json()["error"]["code"] == "SUPERADMIN_ONLY"
-    res = await client.post(f"{API}/channels/shopee/connect", headers=bearer(owner))
-    assert res.status_code == 200
-    shopee = next(c for c in res.json() if c["platform"] == "shopee")
+    h = bearer(owner)
+    res = await client.post(f"{API}/channels/shopee/connect", headers=h)
+    assert res.json()["mode"] == "oauth"
+    url = urlsplit(str(res.json()["authorize_url"]))
+    assert url.path == "/api/v1/marketplace/callback"
+    # A made-up or missing state is refused, and lands back on the page with a code.
+    bad = await client.get("/api/v1/marketplace/callback?code=fake-shopee&state=nope")
+    assert bad.status_code == 303
+    assert "connect_error=MARKETPLACE_STATE_INVALID" in bad.headers["location"]
+    back = await client.get(f"{url.path}?{url.query}")
+    assert back.headers["location"].endswith("/admin/marketplace?connected=shopee")
+    # The state is single use.
+    again = await client.get(f"{url.path}?{url.query}")
+    assert "connect_error=MARKETPLACE_STATE_INVALID" in again.headers["location"]
+    channels = (await client.get(f"{API}/channels", headers=h)).json()
+    shopee = next(c for c in channels if c["platform"] == "shopee")
     assert shopee["status"] == "connected" and shopee["shop_name"] == "Toko Uji"
+    assert next(c for c in channels if c["platform"] == "blibli")["connect_mode"] == "credentials"
+    conn = (
+        await session.exec(
+            select(MarketplaceConnection).where(MarketplaceConnection.platform == "shopee")
+        )
+    ).one()
+    assert conn.secrets_enc and "fake-token" not in conn.secrets_enc  # encrypted at rest
+    assert conn.connected_by == owner.id and conn.oauth_state_hash is None
+    log = (
+        await session.exec(
+            select(AdminActivity).where(
+                AdminActivity.entity == "marketplace_connection",
+                AdminActivity.method == "GET",
+            )
+        )
+    ).one()
+    assert log.user_id == owner.id and log.details == {"platform": "shopee"}
+
+    # Blibli: no redirect, the seller's API key instead, never logged.
+    res = await client.post(f"{API}/channels/blibli/connect", headers=h)
+    assert res.json() == {"mode": "credentials", "authorize_url": None}
+    keys = {
+        "api_seller_key": "seller-key-123456",
+        "business_partner_code": "TOQ-15130",
+        "username": "owner@toko.id",
+    }
+    res = await client.post(f"{API}/channels/blibli/credentials", json=keys, headers=h)
+    assert res.status_code == 200, res.text
+    assert next(c for c in res.json() if c["platform"] == "blibli")["status"] == "connected"
+    logged = [(a.after, a.details) for a in (await session.exec(select(AdminActivity))).all()]
+    assert "seller-key-123456" not in repr(logged)
+
+    # Disconnecting forgets the tokens.
+    await client.post(f"{API}/channels/shopee/disconnect", headers=h)
+    await session.refresh(conn)
+    assert conn.status == "not_connected" and conn.secrets_enc is None
     marketplaces._fakes.clear()  # pyright: ignore[reportPrivateUsage]
 
 
@@ -92,7 +154,7 @@ async def test_orders_take_our_stock_and_balance_goes_out(
     shopee.add_listing("SHP-1", 10, "Biskuit Ayam 200 g")
     tokped.add_listing("TKP-1", 10)
     for p in ("shopee", "tokopedia"):
-        assert (await client.post(f"{API}/channels/{p}/connect", headers=h)).status_code == 200
+        assert (await connect(client, h, p)).endswith(f"connected={p}")
 
     # First sync: the platform SKUs show up unmapped.
     res = await client.post(f"{API}/sync", headers=h)
@@ -188,7 +250,7 @@ async def test_failing_platform_doesnt_stop_the_others(
     h = bearer(owner)
     _, (v,) = await product(session, "Snack", [("SN-1", 10_000, 5)])
     for p in ("shopee", "lazada"):
-        await client.post(f"{API}/channels/{p}/connect", headers=h)
+        await connect(client, h, p)
     for p, sku in (("shopee", "S1"), ("lazada", "L1")):
         fakes[p].add_listing(sku, 5)
         await client.put(
@@ -223,7 +285,7 @@ async def test_reorder_dates_reminders_and_daily_sales(
     owner = await superadmin(session)
     h = bearer(owner)
     _, (v, _idle) = await product(session, "Kibble", [("KB-1", 100_000, 60), ("KB-2", 100_000, 9)])
-    await client.post(f"{API}/channels/shopee/connect", headers=h)
+    await connect(client, h, "shopee")
     fakes["shopee"].add_listing("S-KB1", 60)
     await client.put(
         f"{API}/listings/mapping",
@@ -274,7 +336,7 @@ async def test_retention_removes_old_marketplace_orders(
     owner = await superadmin(session)
     h = bearer(owner)
     await product(session, "Treat", [("TR-1", 1_000, 5)])
-    await client.post(f"{API}/channels/shopee/connect", headers=h)
+    await connect(client, h, "shopee")
     fakes["shopee"].add_order("OLD", [("X", 1, 1_000)])
     fakes["shopee"].add_order("NEW", [("X", 1, 1_000)])
     await client.post(f"{API}/sync", headers=h)
@@ -297,7 +359,7 @@ async def test_fake_order_button_only_with_the_fake(
 ) -> None:
     owner = await superadmin(session)
     h = bearer(owner)
-    await client.post(f"{API}/channels/shopee/connect", headers=h)
+    await connect(client, h, "shopee")
     body = {
         "platform": "shopee",
         "platform_order_id": "UJI-1",
@@ -309,3 +371,40 @@ async def test_fake_order_button_only_with_the_fake(
     assert res.status_code == 200 and res.json()["platforms"][0]["orders_imported"] == 1
     get_settings().marketplace_channels = "none"
     assert (await client.post(f"{API}/dev/fake-order", json=body, headers=h)).status_code == 422
+
+
+@pytest.mark.db
+async def test_tokens_are_refreshed_before_and_after_expiry(
+    client: httpx.AsyncClient, session: AsyncSession, fakes: dict[str, FakeMarketplaceChannel]
+) -> None:
+    owner = await superadmin(session)
+    h = bearer(owner)
+    await connect(client, h, "shopee")
+    conn = (
+        await session.exec(
+            select(MarketplaceConnection).where(MarketplaceConnection.platform == "shopee")
+        )
+    ).one()
+    # About to end: refreshed before the sync, and the new token is stored (encrypted).
+    conn.access_expires_at = datetime.now(UTC) + timedelta(minutes=2)
+    old = conn.secrets_enc
+    await session.commit()
+    res = (await client.post(f"{API}/sync", headers=h)).json()["platforms"][0]
+    assert res["ok"] and fakes["shopee"].refreshes == 1
+    await session.refresh(conn)
+    assert conn.secrets_enc != old
+    assert conn.access_expires_at and conn.access_expires_at > datetime.now(UTC) + timedelta(
+        hours=3
+    )
+
+    # Refused mid-sync: refreshed once and retried.
+    fakes["shopee"].reject_tokens = 1
+    res = (await client.post(f"{API}/sync", headers=h)).json()["platforms"][0]
+    assert res["ok"] and fakes["shopee"].refreshes == 2
+
+    # Refused again after the refresh: marked expired for the SUPERADMIN to reconnect.
+    fakes["shopee"].reject_tokens = 2
+    res = (await client.post(f"{API}/sync", headers=h)).json()["platforms"][0]
+    assert not res["ok"]
+    await session.refresh(conn)
+    assert conn.status == "expired"
