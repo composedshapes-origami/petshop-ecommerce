@@ -478,3 +478,24 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
   - An admin access token already issued stays valid until it expires (15 minutes).
 - **Why:** `ensure_superadmin()` re-creates `SUPERADMIN_EMAIL` with full access on every start (D22). If that account moved to another address, whoever holds the old inbox would get a SUPERADMIN back.
 - **To change the main address:** set `SUPERADMIN_EMAIL`, restart, log in with it, then remove SUPERADMIN from the old account.
+
+
+### D46 · Push notifications with standard Web Push (VAPID), one service worker, opt-in per device — Accepted, 2026-11-25
+- **Decision:**
+  - **Web Push, no vendor SDK.** The browser's Push API with VAPID keys; the backend signs and encrypts with `pywebpush`. Keys come from env: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (secret) and `VAPID_SUBJECT` (`mailto:` the store's address). Empty keys mean push is off: no opt-in buttons, and nothing is sent. The browser gets the public key from `GET /api/v1/push/config`.
+  - **One service worker for the shop and the admin**, `/sw.js` at the frontend's root (scope `/`). It is served by the SSR server with `Cache-Control: no-cache`. It only handles `push` and `notificationclick`: it shows the notification and opens or focuses its URL. **No offline caching**, so pages stay server-rendered and fresh (D2).
+  - **Subscriptions are per device:** `push_subscriptions(id, user_id, audience customer|staff, endpoint unique, p256dh, auth, device_label, categories jsonb, created_at, last_sent_at, failures)`. They're saved by `POST /api/v1/push/subscriptions`, which needs login, is Origin-checked and rate-limited. 404/410 from the push service deletes the row; 3 other failures in a row disable it. Logout deletes the device's row.
+  - **Opt-in only after a click on our button.** `Notification.requestPermission()` is never called on load. Storefront: the card on P8 and the switches on `/akun`. Admin: A23. "Promo & info toko" is its own category, off by default (UU PDP consent for marketing).
+  - **Who gets admin events is decided at send time** by the same RBAC check as the API (`list` on the event's section, D26). Suspended staff get nothing.
+  - **Sending:** `services/push.py` `notify(user_ids | audience, event, payload)` runs after the commit: a FastAPI background task on Render (no worker), the worker queue in compose. TTL is 24 h for order and stock events and 30 min for the expiry reminder; urgency is `high` for new paid orders, `normal` otherwise. A send is never retried beyond what the push service does.
+  - **Payload:** `{title, body, url, tag}` in Bahasa Indonesia, with the store logo as icon. Never a customer's name, email, phone or address; the order number, status and total are enough. `tag` collapses repeats (one notification per order).
+  - **Broadcasts (A24):** `content` + `create` to write, at most one a day per customer, scheduled ones sent by the worker or a Render cron call to `/api/v1/jobs/push-broadcasts`. Each send is logged (D27) with its counts.
+  - **CSP:** `worker-src 'self'` and `manifest-src 'self'`. Push services are called by the backend, not the page, so `connect-src` doesn't change.
+  - **iOS:** push needs the site added to the Home Screen (iOS/iPadOS 16.4+). The manifest from A17 already has `display: standalone`, and the opt-in card explains the step on iOS Safari.
+- **Why:** it's free, has no third party that sees who our customers are, works in every current browser, and both the shop and the admin are on one origin, so one worker serves both.
+- **Rejected:**
+  - **Firebase Cloud Messaging SDK:** extra Google JavaScript and a Firebase project, for what the standard API already does.
+  - **OneSignal and similar:** subscriber data with a third party, and paid tiers.
+  - **Native apps:** out of scope.
+  - **An offline-caching PWA:** stale prices and stock.
+- **Watch:** Safari and iOS limits, and browsers quietly revoking permission for sites that send too much. Keep staff events few and meaningful.

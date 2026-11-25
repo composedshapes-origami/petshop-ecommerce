@@ -77,6 +77,7 @@ After the first sync, set these to the real URLs and redeploy:
 | `petshop-frontend` | `IMAGE_ORIGINS` | `https://<backend>.onrender.com` (CSP img-src, so images load) |
 | `petshop-data-retention` | `BACKEND_URL` | `https://<backend>.onrender.com` (the public URL; plain http gets a 308) |
 | `petshop-expire-orders` | `BACKEND_URL` | Same as above |
+| `petshop-backend` | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Push notifications (R27, D46). Generate the pair once with `npx web-push generate-vapid-keys`, keep the private key secret, set the subject to `mailto:<store email>`. Empty = push off. Changing the keys invalidates every existing subscription |
 | `petshop-frontend` | `GA_MEASUREMENT_ID` | The shop's `G-XXXXXXXXXX` GA4 ID. Leave empty for no analytics (R26, D42; owner how-to: `docs/ga4-setup.md`) |
 
 Also needed on the backend:
