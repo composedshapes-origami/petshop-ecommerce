@@ -56,7 +56,9 @@ def upgrade() -> None:
         sa.Column("last_sent_at", TZ, nullable=True),
         sa.Column("failures", sa.Integer(), nullable=False, server_default="0"),
         sa.Column("disabled_at", TZ, nullable=True),
-        sa.CheckConstraint("audience IN ('customer', 'staff')", name="ck_push_subscriptions_audience"),
+        sa.CheckConstraint(
+            "audience IN ('customer', 'staff')", name="ck_push_subscriptions_audience"
+        ),
         sa.ForeignKeyConstraint(["user_id"], ["users.id"], ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id"),
         sa.UniqueConstraint("endpoint", name="push_subscriptions_endpoint_key"),
