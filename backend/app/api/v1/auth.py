@@ -13,7 +13,14 @@ from app.core.errors import AppError, ErrorResponse
 from app.core.security import normalize_email
 from app.integrations.email import EmailSender, OutgoingEmail, get_email_sender
 from app.models.auth import SUPERADMIN_ROLE, User
-from app.schemas.auth import LoginCodeRequest, LoginCodeSent, LoginVerifyRequest, MeRead, TokenRead
+from app.schemas.auth import (
+    LoginCodeRequest,
+    LoginCodeSent,
+    LoginVerifyRequest,
+    LogoutIn,
+    MeRead,
+    TokenRead,
+)
 from app.services import account as account_service
 from app.services import auth as auth_service
 from app.services import roles as role_service
@@ -203,14 +210,15 @@ async def refresh(
 @router.post(
     "/logout",
     status_code=status.HTTP_204_NO_CONTENT,
-    summary="Log out this device (revokes its refresh token family)",
+    summary="Log out this device (revokes its refresh token family, removes its push row)",
 )
 async def logout(
     response: Response,
     session: SessionDep,
+    body: LogoutIn | None = None,
     petshop_refresh: Annotated[str | None, Cookie()] = None,
 ) -> None:
-    await auth_service.logout(session, petshop_refresh)
+    await auth_service.logout(session, petshop_refresh, body.push_endpoint if body else None)
     response.delete_cookie(REFRESH_COOKIE, path=_COOKIE_PATH)
 
 

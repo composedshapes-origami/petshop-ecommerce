@@ -31,7 +31,12 @@ SUPERADMIN_SECTIONS: Final[dict[str, str]] = {
     "settings": "Retensi Data",
 }
 
-ALL_SECTIONS: Final[dict[str, str]] = {**RBAC_SECTIONS, **SUPERADMIN_SECTIONS}
+# Every active staff member, for their own settings only. Not in the RBAC matrix (A23).
+SELF_SECTIONS: Final[dict[str, str]] = {
+    "notifikasi": "Notifikasi",
+}
+
+ALL_SECTIONS: Final[dict[str, str]] = {**RBAC_SECTIONS, **SUPERADMIN_SECTIONS, **SELF_SECTIONS}
 
 
 def section_for_url(url: str | None) -> str | None:

@@ -136,6 +136,21 @@ class Settings(BaseSettings):
     blibli_client_key: str | None = None
     blibli_channel_id: str = "petshop"
 
+    # Push notifications (R27, D46). Empty keys = push is off: no opt-in UI, nothing sent.
+    # Make the pair once with `npx web-push generate-vapid-keys` (README).
+    vapid_public_key: str = ""
+    vapid_private_key: str = ""
+    """Secret. Changing the pair invalidates every subscription."""
+    vapid_subject: str = ""
+    """`mailto:` the store's address (or an https URL): push services contact it on abuse."""
+    push_delivery: Literal["background", "worker"] = "background"
+    """Who sends after the commit: a background task in the API process (Render, no worker)
+    or the worker polling the outbox (compose)."""
+    push_broadcasts_enabled: bool = True
+    """A24 promo broadcasts. Open question 17: false hides A24 and the "Promo" switch."""
+    push_unprocessed_hours: int = Field(default=4, ge=1, le=72)
+    """Staff alert for a paid order still `paid` after this many hours (R27)."""
+
     # Jobs (D9). Lets an outside scheduler run the expiry backstop where there's no worker.
     jobs_secret: str | None = None
 
@@ -156,6 +171,10 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.app_env == "production"
+
+    @property
+    def push_enabled(self) -> bool:
+        return bool(self.vapid_public_key and self.vapid_private_key and self.vapid_subject)
 
     @property
     def kiriminaja_is_sandbox(self) -> bool:
@@ -190,6 +209,16 @@ class Settings(BaseSettings):
                 "CORS_ORIGINS must be exact origins like https://shop.example (no '*', "
                 "no path, no trailing slash): " + ", ".join(bad)
             )
+        return self
+
+    @model_validator(mode="after")
+    def _push_keys_together(self) -> Settings:
+        """All three VAPID values or none (D46); a half-set pair would fail every send."""
+        values = (self.vapid_public_key, self.vapid_private_key, self.vapid_subject)
+        if any(values) and not all(values):
+            raise ValueError("VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT go together")
+        if self.vapid_subject and not self.vapid_subject.startswith(("mailto:", "https://")):
+            raise ValueError("VAPID_SUBJECT must be mailto:<address> or an https:// URL")
         return self
 
     @model_validator(mode="after")

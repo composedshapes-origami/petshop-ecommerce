@@ -43,6 +43,7 @@ from app.schemas.orders import (
     StatusHistoryRead,
 )
 from app.services import attribution as attribution_service
+from app.services import push
 from app.services import stock as stock_service
 from app.services.stock import StockChange
 
@@ -133,6 +134,17 @@ async def _move(
     if stamp:
         setattr(order, stamp, now)
     await session.flush()
+    # Sent after the commit, never inside this request (R27, D46).
+    push.order_status_changed(
+        session,
+        order_id=order.id,
+        user_id=order.user_id,
+        number=order.number,
+        status=to,
+        total=order.total,
+        courier=order.courier_code,
+        resi=order.resi,
+    )
 
 
 async def _items(session: AsyncSession, order_id: uuid.UUID) -> list[OrderItem]:

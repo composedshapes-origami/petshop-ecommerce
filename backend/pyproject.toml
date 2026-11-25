@@ -22,6 +22,7 @@ dependencies = [
   "boto3>=1.43.123",
   "python-multipart>=0.0.33",
   "cryptography>=46",
+  "pywebpush>=2.5.0",
 ]
 
 [dependency-groups]

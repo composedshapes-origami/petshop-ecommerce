@@ -14,6 +14,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from app.core.errors import AppError
 from app.models.base import utcnow
 from app.models.catalog import ProductVariant, StockMovement, StockReason
+from app.services import push
 
 
 @dataclass(frozen=True)
@@ -70,7 +71,13 @@ async def apply(
         if c.delta == 0:
             continue
         v = variants[c.variant_id]
+        before = v.stock
         v.stock += c.delta
+        if c.delta < 0 and before > v.low_stock_threshold >= v.stock:
+            # Only when it crosses the line, so every later sale doesn't buzz again (R27).
+            push.low_stock(
+                session, sku=v.sku, name=v.name, stock=v.stock, threshold=v.low_stock_threshold
+            )
         v.updated_at = utcnow()
         m = StockMovement(
             variant_id=v.id,

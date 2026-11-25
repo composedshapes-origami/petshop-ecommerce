@@ -41,6 +41,7 @@ from app.models.base import utcnow
 from app.models.orders import PAID_STATUSES, Order, Payment, PaymentNotification
 from app.schemas.cart import JobResult
 from app.services import orders as order_service
+from app.services import push
 
 log = logging.getLogger(__name__)
 
@@ -189,6 +190,8 @@ async def handle_notification(
         payload=payload,
     )
     session.add(entry)
+    if not entry.signature_valid and not (number or "").startswith(MIDTRANS_TEST_PREFIX):
+        await push.bad_signature(session)  # staff with `payments` (R27)
     await session.commit()  # the log survives whatever happens next
     entry_id = entry.id
     if (number or "").startswith(MIDTRANS_TEST_PREFIX):
@@ -329,6 +332,9 @@ async def settle_overdue(
 
 
 async def expire_due(session: AsyncSession, gateway: PaymentGateway, limit: int = 20) -> JobResult:
+    # Whichever runs first (worker, expire-orders job, lazy sweep) sends the 30-minute
+    # payment reminder; each order gets it once (R27).
+    await push.remind_expiring(session)
     ids = (
         await session.exec(
             select(Order.id)
@@ -363,6 +369,7 @@ async def sweep_soon(factory: async_sessionmaker[AsyncSession], gateway: Payment
     try:
         async with factory() as session:
             result = await expire_due(session, gateway)
+            await push.run_alerts(session)  # Render has no worker: staff alerts, broadcasts
         if result.expired or result.paid:
             log.info("expiry sweep: %s", result.model_dump())
     except Exception:
