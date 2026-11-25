@@ -97,7 +97,7 @@ Check after a deploy: `curl -sI https://<frontend>.onrender.com/` should show `S
 Scheduled jobs (no worker on Render):
 
 - **Data retention (R25)** is the cron job `petshop-data-retention`, monthly at 03:30 WIB on the 2nd. It runs `deploy/render/run_job.py data-retention`, which POSTs `/api/v1/jobs/data-retention` with the backend's `JOBS_SECRET` (copied by `fromService`). To test it: **petshop-data-retention → Trigger Run**, then check the log line and **Retensi Data → Terakhir dijalankan** in the admin. Render bills cron jobs per running minute, with a small monthly minimum.
-- **Expiry backstop (D9, D36)** is the cron job `petshop-expire-orders`, hourly on the hour. It runs `deploy/render/run_job.py expire-orders`: unpaid orders past their payment window are checked with Midtrans' Status API, then expired (stock and voucher released) or marked paid. The log line shows `{"checked": …, "expired": …, "paid": …}`. Shop requests also sweep lazily, so this covers quiet hours.
+- **Expiry backstop (D9, D36)** is the cron job `petshop-expire-orders`, daily at 00:00 WIB (`0 17 * * *` UTC). It runs `deploy/render/run_job.py expire-orders`: unpaid orders past their payment window are checked with Midtrans' Status API, then expired (stock and voucher released) or marked paid. The log line shows `{"checked": …, "expired": …, "paid": …}`. Shop requests also sweep lazily, so an order left unpaid overnight with no visitors can hold its stock until the next run.
 - `marketplace-sync` can be added the same way once a real platform is connected (R24).
 
 The free database expires after 30 days, so don't keep real customer data on it.
