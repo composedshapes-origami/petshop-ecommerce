@@ -127,7 +127,10 @@ function loadGtag(id: string): void {
     analytics_storage: "granted",
   });
   gtag("js", new Date());
-  gtag("config", id, { send_page_view: false });
+  gtag("config", id, {
+    send_page_view: false,
+    cookie_domain: gaCookieDomain(window.location.hostname),
+  });
   const s = document.createElement("script");
   s.async = true;
   s.src = `${GTAG_ORIGIN}/gtag/js?id=${encodeURIComponent(id)}`;
@@ -176,11 +179,24 @@ export function resetConsent(): void {
   consentChanged();
 }
 
+/**
+ * GA's `cookie_domain`: the exact hostname. GA's default ("auto") first tries the
+ * highest domain it can, and on hosts like petshop-frontend-ei1r.onrender.com that's
+ * `onrender.com`, a public suffix, so every cookie write is first rejected
+ * ("Cookie … has been rejected for invalid domain" in Firefox) before it falls
+ * back to the hostname. `none` for localhost and IPs, where a domain attribute fails.
+ */
+export function gaCookieDomain(hostname: string): string {
+  return hostname === "localhost" || /^[\d.]+$/.test(hostname) || hostname.includes(":")
+    ? "none"
+    : hostname;
+}
+
+/** "Tolak" after "Terima": GA's cookies live on the exact hostname (or host-only), nowhere else. */
 function deleteGaCookies(): void {
   if (typeof document === "undefined") return;
   const host = window.location.hostname;
-  const parts = host.split(".");
-  const domains = ["", host, ...parts.slice(1).map((_, i) => "." + parts.slice(i + 1).join("."))];
+  const domains = gaCookieDomain(host) === "none" ? [""] : ["", host];
   for (const c of document.cookie.split(";")) {
     const name = c.split("=")[0]?.trim() ?? "";
     if (name !== "_ga" && !name.startsWith("_ga_") && name !== "_gid") continue;
