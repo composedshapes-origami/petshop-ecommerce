@@ -11,8 +11,8 @@ describe("DefaultShareImage", () => {
     const html = renderToStaticMarkup(
       <DefaultShareImage origin="https://shop.example" alt="Petshop" />,
     );
-    expect(html).toContain('property="og:image" content="https://shop.example/og-image.webp"');
-    expect(html).toContain('property="og:image:width" content="1734"');
+    expect(html).toContain('property="og:image" content="https://shop.example/og-image.jpg"');
+    expect(html).toContain('property="og:image:width" content="1200"');
     expect(html).toContain('name="twitter:card" content="summary_large_image"');
   });
 
@@ -20,8 +20,9 @@ describe("DefaultShareImage", () => {
     expect(renderToStaticMarkup(<DefaultShareImage origin={undefined} alt="x" />)).toBe("");
   });
 
-  it("points at a file that exists in public/", () => {
+  it("points at a JPEG in public/ that's small enough for link previews", () => {
     const file = readFileSync(resolve(process.cwd(), `public${SHARE_IMAGE.path}`));
-    expect(file.subarray(8, 12).toString("latin1")).toBe("WEBP");
+    expect([...file.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
+    expect(file.length).toBeLessThan(300 * 1024);
   });
 });

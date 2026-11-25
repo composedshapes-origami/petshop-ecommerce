@@ -1,9 +1,13 @@
-/** `public/og-image.webp` and its real pixel size. Update both if the file changes. */
+/**
+ * `public/og-image.jpg` and its real pixel size. Update both if the file changes. A 1200×630
+ * JPEG made from `og-image.webp` (the original): link-preview crawlers, WhatsApp especially,
+ * may skip large or WebP images, so keep it under 300 KB.
+ */
 export const SHARE_IMAGE = {
-  path: "/og-image.webp",
-  type: "image/webp",
-  width: 1734,
-  height: 907,
+  path: "/og-image.jpg",
+  type: "image/jpeg",
+  width: 1200,
+  height: 630,
 } as const;
 
 /**
