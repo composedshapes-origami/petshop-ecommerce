@@ -14,6 +14,7 @@ from app.core.security import normalize_email
 from app.integrations.email import EmailSender, OutgoingEmail, get_email_sender
 from app.models.auth import SUPERADMIN_ROLE, User
 from app.schemas.auth import LoginCodeRequest, LoginCodeSent, LoginVerifyRequest, MeRead, TokenRead
+from app.services import account as account_service
 from app.services import auth as auth_service
 from app.services import roles as role_service
 
@@ -47,6 +48,7 @@ async def build_me(session: SessionDep, user: User, scope: str = "shop") -> MeRe
         roles=roles,
         is_superadmin=superadmin,
         staff_status=user.staff_status,
+        can_change_email=not account_service.is_main_superadmin(user),
         admin_session=admin_session,
         permissions=permissions,
         admin_node_ids=nodes,

@@ -37,6 +37,7 @@ const ACTIONS = [
   "login_failed",
   "logout",
   "token_reuse",
+  "email_changed",
 ];
 const MENUS = [
   "dashboard",

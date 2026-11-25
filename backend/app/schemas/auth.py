@@ -34,6 +34,8 @@ class MeRead(BaseModel):
     roles: list[str]
     is_superadmin: bool
     staff_status: str = "none"
+    can_change_email: bool = True
+    """False only for the SUPERADMIN_EMAIL account (P9, D22)."""
     admin_session: bool = False
     """True when this session came from /admin/masuk. Only then does the admin open (D25)."""
     permissions: dict[str, list[str]] = Field(default_factory=lambda: {})

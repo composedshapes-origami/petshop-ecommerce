@@ -459,3 +459,11 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
   - **Not on the CDN:** images come from the backend itself.
 - **Moving off it:** set `STORAGE_BACKEND=s3` with `S3_*`, copy the files across keeping the same keys, and nothing in the database changes.
 - **Existing images:** none on Render yet (uploads failed without S3), so nothing to migrate.
+
+### D45 · Staff change their own email; only the `SUPERADMIN_EMAIL` account can't — Accepted, 2026-11-25
+- **Decision:** on `/akun`, everyone changes their login email with a code sent to the new address (P9), except the account whose email is `SUPERADMIN_EMAIL`. That one is changed on the server.
+  - For staff and other SUPERADMINs, the change revokes every admin refresh token (they sign in again at `/admin/masuk`) and writes `email_changed` to the activity log with the old and new address (D27). The old address gets the usual notice.
+  - An admin access token already issued stays valid until it expires (15 minutes).
+- **Why:** `ensure_superadmin()` re-creates `SUPERADMIN_EMAIL` with full access on every start (D22). If that account moved to another address, whoever holds the old inbox would get a SUPERADMIN back.
+- **To change the main address:** set `SUPERADMIN_EMAIL`, restart, log in with it, then remove SUPERADMIN from the old account.
+

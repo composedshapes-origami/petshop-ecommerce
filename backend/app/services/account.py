@@ -20,7 +20,7 @@ from app.core.security import (
     normalize_email,
 )
 from app.integrations.email import OutgoingEmail, email_change_code_email, email_changed_notice
-from app.models.auth import User
+from app.models.auth import RefreshToken, User
 from app.models.email_change import EmailChange
 from app.services import auth as auth_service
 
@@ -47,8 +47,13 @@ async def update_profile(session: AsyncSession, user: User, name: str, phone: st
     return user
 
 
-async def _staff_or_superadmin(session: AsyncSession, user: User) -> bool:
-    return user.staff_status != "none" or bool(await auth_service.role_names(session, user.id))
+def is_main_superadmin(user: User) -> bool:
+    """The account named by SUPERADMIN_EMAIL. Its address is changed on the server only: the
+    backend re-creates that address as a SUPERADMIN on every start (D22), so changing it here
+    would hand full access back to the old inbox.
+    """
+    main = get_settings().superadmin_email
+    return main is not None and normalize_email(user.email) == normalize_email(str(main))
 
 
 async def request_email_change(
@@ -62,11 +67,10 @@ async def request_email_change(
     """
     s = get_settings()
     new_email = normalize_email(new_email)
-    # Staff and the SUPERADMIN sign in with an address the SUPERADMIN manages (A15, D22).
-    if await _staff_or_superadmin(session, user):
+    if is_main_superadmin(user):
         raise AppError(
-            "EMAIL_CHANGE_STAFF",
-            "Email akun staf diubah oleh SUPERADMIN.",
+            "EMAIL_CHANGE_MAIN",
+            "Email SUPERADMIN utama diatur lewat SUPERADMIN_EMAIL di server.",
             403,
         )
     if new_email == user.email:
@@ -123,11 +127,18 @@ def _rate_limited(retry_after: int) -> AppError:
 
 
 async def verify_email_change(
-    session: AsyncSession, user: User, new_email: str, code: str
+    session: AsyncSession,
+    user: User,
+    new_email: str,
+    code: str,
+    *,
+    ip: str | None = None,
+    user_agent: str | None = None,
 ) -> OutgoingEmail:
     """Check the newest code for this user and address; on success switch the email.
 
-    Returns the notice to send to the OLD address. This device stays logged in.
+    Returns the notice to send to the OLD address. This device stays logged in to the shop.
+    For staff, every admin session ends and the change goes in the activity log (D27).
     """
     s = get_settings()
     new_email = normalize_email(new_email)
@@ -145,7 +156,7 @@ async def verify_email_change(
         pending is None
         or pending.consumed_at is not None
         or pending.new_email != new_email
-        or await _staff_or_superadmin(session, user)
+        or is_main_superadmin(user)
     ):
         raise _wrong()
     if pending.attempts >= s.login_code_max_attempts:
@@ -161,12 +172,28 @@ async def verify_email_change(
             raise AppError("CODE_LOCKED", "Terlalu banyak percobaan. Minta kode baru.", 400)
         raise _wrong(attempts_left=left)
 
+    # Look up roles before changing anything: a query would flush the new email early, and a
+    # clash on it has to surface at the commit below.
+    roles = await auth_service.role_names(session, user.id)
+    is_staff = bool(roles) or user.staff_status != "none"
     pending.consumed_at = now
     session.add(pending)
     old_email = user.email
     user.email = new_email
     user.updated_at = now
     session.add(user)
+    if is_staff:
+        with session.no_autoflush:
+            await _end_admin_sessions(session, user.id, now)
+        auth_service.log_admin_auth(
+            session,
+            "email_changed",
+            old_email,
+            user,
+            ip=ip,
+            user_agent=user_agent,
+            details={"old_email": old_email, "new_email": new_email, "roles": roles},
+        )
     try:
         await session.commit()
     except IntegrityError:
@@ -174,3 +201,17 @@ async def verify_email_change(
         await session.rollback()
         raise _wrong() from None
     return email_changed_notice(old_email, new_email)
+
+
+async def _end_admin_sessions(session: AsyncSession, user_id: uuid.UUID, now: datetime) -> None:
+    """Staff sign in to the admin again with the new address (D25)."""
+    tokens = await session.exec(
+        select(RefreshToken).where(
+            RefreshToken.user_id == user_id,
+            RefreshToken.scope == "admin",
+            col(RefreshToken.revoked_at).is_(None),
+        )
+    )
+    for token in tokens.all():
+        token.revoked_at = now
+        session.add(token)

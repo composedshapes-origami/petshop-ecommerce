@@ -494,12 +494,15 @@ export const id = {
     confirm: "Konfirmasi",
     confirming: "Memeriksa…",
     emailChanged: (email: string) => `Email akun sekarang ${email}.`,
-    staffEmail: "Email akun staf diubah oleh SUPERADMIN, bukan dari halaman ini.",
+    mainEmail:
+      "Ini akun SUPERADMIN utama. Emailnya diganti lewat SUPERADMIN_EMAIL di server, bukan dari halaman ini.",
+    staffEmailNote:
+      "Setelah diganti, Anda keluar dari admin. Masuk lagi di /admin/masuk dengan email baru.",
     emailErrors: {
       SAME_EMAIL: "Itu sudah email akun Anda.",
       RATE_LIMITED: "Terlalu banyak permintaan. Coba lagi nanti.",
       EMAIL_UNAVAILABLE: "Email tidak dapat dikirim. Coba lagi sebentar.",
-      EMAIL_CHANGE_STAFF: "Email akun staf diubah oleh SUPERADMIN.",
+      EMAIL_CHANGE_MAIN: "Email SUPERADMIN utama diatur lewat SUPERADMIN_EMAIL di server.",
       INVALID_CODE: "Kode salah atau sudah dipakai.",
       CODE_EXPIRED: "Kode sudah kedaluwarsa. Minta kode baru.",
       CODE_LOCKED: "Terlalu banyak percobaan. Minta kode baru.",

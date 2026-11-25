@@ -3,7 +3,7 @@
 import logging
 from typing import Annotated, Any
 
-from fastapi import APIRouter, BackgroundTasks, Depends, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, status
 
 from app.api.v1.auth import build_me
 from app.core.auth import CurrentUser, TokenScope
@@ -72,6 +72,7 @@ async def request_email_change(
 )
 async def verify_email_change(
     body: EmailChangeVerify,
+    request: Request,
     user: CurrentUser,
     session: SessionDep,
     scope: TokenScope,
@@ -79,7 +80,12 @@ async def verify_email_change(
     sender: Annotated[EmailSender, Depends(get_email_sender)],
 ) -> MeRead:
     notice = await account_service.verify_email_change(
-        session, user, str(body.new_email), body.code
+        session,
+        user,
+        str(body.new_email),
+        body.code,
+        ip=request.client.host if request.client else None,
+        user_agent=request.headers.get("user-agent"),
     )
     tasks.add_task(_send_quietly, sender, notice)
     return await build_me(session, user, scope)

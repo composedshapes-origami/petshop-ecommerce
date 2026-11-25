@@ -117,6 +117,7 @@ Only the items that are started, done or at risk go here. Everything else is "No
 - **Product data.** If the client has no clean spreadsheet, entering the content will eat the timeline. Product entry isn't in the quote.
 
 ## Session log
+- **2026-11-25 (staff email change, D45), branch `feat/staff-email-change`:** staff and SUPERADMINs other than the `SUPERADMIN_EMAIL` account can now change their email on `/akun`; their admin sessions end and the change is logged. `MeRead.can_change_email` drives the page. 4 account tests replace the old staff-blocked one; backend suite 364 passed; frontend lint, types, Prettier and tests clean. Not checked in a browser. Not pushed.
 - **2026-11-24 (account page and cart polish, P9, P6), branch `feat/cart-account`:**
   - **Built:** `/akun` is now a real page: profile (name, phone), login email change, address book (add, change, main address, delete, using the checkout's address fields), link to orders. Backend: `PATCH /account/profile`, `POST /account/email` (a code to the NEW address), `POST /account/email/verify` (switches the email, the old address gets a notice), table `email_changes` (migration 0025). The cart page, built earlier, got the standard page header and the yellow primary button.
   - **Rules:** same answer whether or not the new address is taken (nothing is sent for a taken one); staff and the SUPERADMIN can't change their email here (the SUPERADMIN's comes from `.env`, D22); 5 attempts, 10 minutes, resend wait and an hourly cap like login; this device stays logged in.

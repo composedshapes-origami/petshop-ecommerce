@@ -21,7 +21,7 @@ function message(err: unknown): string {
 
 /**
  * P9: changing the login email. The code goes to the NEW address and the email only switches
- * after it's entered (R20). Staff and the SUPERADMIN can't change theirs here.
+ * after it's entered (R20). Only the SUPERADMIN_EMAIL account can't.
  */
 export function EmailCard({ me }: { me: MeRead }) {
   const [step, setStep] = useState<"idle" | "email" | "code">("idle");
@@ -32,6 +32,7 @@ export function EmailCard({ me }: { me: MeRead }) {
   const request = useRequestEmailChange();
   const verify = useVerifyEmailChange();
   const staff = me.staff_status !== "none" || me.roles.length > 0;
+  const locked = me.can_change_email === false;
 
   const typed = newEmail.trim();
   const invalid = emailError(typed, a.newEmail, { required: true });
@@ -56,8 +57,10 @@ export function EmailCard({ me }: { me: MeRead }) {
         {done ? a.emailChanged(done) : null}
       </div>
 
-      {staff ? (
-        <p className="mt-3 text-sm text-muted">{a.staffEmail}</p>
+      {staff && !locked ? <p className="mt-2 text-sm text-muted">{a.staffEmailNote}</p> : null}
+
+      {locked ? (
+        <p className="mt-3 text-sm text-muted">{a.mainEmail}</p>
       ) : step === "idle" ? (
         <button
           type="button"
