@@ -53,6 +53,8 @@ DAY: Final = 24 * 3600
 REMINDER_TTL: Final = 30 * 60
 MAX_FAILURES: Final = 3
 REMINDER_BEFORE: Final = timedelta(minutes=30)
+UNPROCESSED_LOOKBACK: Final = timedelta(hours=48)
+"""Paid orders older than this past the cutoff are old news, not a "belum diproses" alert."""
 INSTANT_METHODS: Final = frozenset({"qris", "gopay", "shopeepay"})
 """Their window is 15 minutes (R15), too short for a 30-minute reminder."""
 
@@ -406,10 +408,13 @@ async def run_alerts(session: AsyncSession, now: datetime | None = None) -> Aler
     out.reminders = await remind_expiring(session, now)
 
     cutoff = now - timedelta(hours=settings.push_unprocessed_hours)
+    # Only recent ones: turning push on must not page staff about every old order at once.
     late = (
         await session.exec(
             select(Order.id, Order.number, Order.total).where(
-                Order.status == "paid", col(Order.paid_at) < cutoff
+                Order.status == "paid",
+                col(Order.paid_at) < cutoff,
+                col(Order.paid_at) >= cutoff - UNPROCESSED_LOOKBACK,
             )
         )
     ).all()

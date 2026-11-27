@@ -355,7 +355,7 @@ There is **no password**, and **customers have no register page**. The same code
   - **Origin check (CSRF):** every cookie-authenticated request (`/auth/refresh`, `/auth/logout`) and every state-changing request must carry an `Origin` header that's in `CORS_ORIGINS`, or it gets `403 BAD_ORIGIN`.
   - **Midtrans webhooks** are server-to-server, so CORS doesn't apply. They're trusted only through the `signature_key` check and a Status API re-check (D8).
   - **KiriminAja webhooks** (`POST /api/v1/shipping/kiriminaja/webhook`) are exempt from the Origin check too (`ORIGIN_EXEMPT_PATHS` in `main.py`). They must carry `Authorization: Bearer <KIRIMINAJA_API_KEY>`, compared with `hmac.compare_digest` (D10).
-  - The Midtrans notification (`POST /api/v1/payments/midtrans/notification`) and the job endpoints (`POST /api/v1/jobs/expire-orders`, `/jobs/marketplace-sync`, `/jobs/data-retention`, all `Authorization: Bearer <JOBS_SECRET>`) are in `ORIGIN_EXEMPT_PATHS` as well (D8, D36, R24, R25).
+  - The Midtrans notification (`POST /api/v1/payments/midtrans/notification`) and the job endpoints (`POST /api/v1/jobs/expire-orders`, `/jobs/marketplace-sync`, `/jobs/data-retention`, `/jobs/push-alerts`, all `Authorization: Bearer <JOBS_SECRET>`) are in `ORIGIN_EXEMPT_PATHS` as well (D8, D36, R24, R25).
 - Storefront and API share one origin in production (`/api` behind Caddy), so normal traffic never needs a CORS preflight. The allow-list is there to refuse every other site.
 
 ### SQL injection
@@ -404,13 +404,18 @@ There is **no password**, and **customers have no register page**. The same code
 - **One service worker:** `frontend/public/sw.js` at scope `/`, for both the shop and the admin. It handles `push` and `notificationclick` only. No offline caching, and no `fetch` handler.
 - **Never prompt on load.** `Notification.requestPermission()` runs only from a click on our own button: the P8 card, `/akun` → Notifikasi, or A23. Handle `denied` by showing "Diblokir di browser" with how to unblock. On iOS Safari outside a Home Screen app, explain "Add to Home Screen" instead.
 - **Subscriptions:** `POST`/`DELETE /api/v1/push/subscriptions` (login required, Origin-checked, rate-limited) store one row per device with its categories. Logout deletes the device's row. 404/410 from the push service deletes it.
-- **Sending goes through `services/push.py` only,** after the commit (background task on Render, worker in compose). Hook points:
-  - **Order transitions** in `services/orders.py`: paid, shipped, delivered, expired.
-  - **The expiry job:** the 30-minute reminder.
-  - **Stock movements** at or below the low-stock level.
-  - **Marketplace sync results.**
-  - **The contact form.**
-  - **Midtrans signature failures.**
+- **Sending goes through `services/push.py` only,** after the commit. Hooks only *queue*: `notify_users()` / `notify_staff()` add a `push_outbox` row in the caller's transaction, so a rolled-back change sends nothing. Then `deliver_pending()` claims rows (`FOR UPDATE SKIP LOCKED`), sends each once with `pywebpush` and never retries. `PUSH_DELIVERY=background` (Render): an `after_commit` listener starts it as a task in the API process. `PUSH_DELIVERY=worker` (compose): the worker polls every 10 s. TTL 24 h (30 min for the reminder), urgency `high` for new paid orders and the reminder. 404/410 deletes the row; 3 failures in a row disable it until the browser subscribes again. Only known push-service hosts are accepted as endpoints (no requests to internal hosts). Hook points:
+  - **Order transitions** in `services/orders.py` `_move()`: paid (+ staff "Pesanan baru"), shipped, delivered, expired.
+  - **The 30-minute reminder:** `remind_expiring()`, run by `expire_due()` (worker, `/jobs/expire-orders`, the shop's lazy sweep) and by `/jobs/push-alerts`. Once per order (`push_alert_marks`). Skipped for QRIS/e-wallets (15-minute window).
+  - **Low stock** in `services/stock.py`: only when a decrease crosses `low_stock_threshold`.
+  - **Marketplace sync failure** (once a day per platform) and **connections expiring within 3 days**.
+  - **Reorder date reached** (R24), checked hourly.
+  - **The contact form** (no name, email or text in the push).
+  - **Midtrans bad signature** (at most one alert an hour).
+  - **Paid but not processed** after `PUSH_UNPROCESSED_HOURS` (default 4), once per order.
+- **Time-based alerts run from `run_alerts()`:** worker every minute, `POST /api/v1/jobs/push-alerts` (Render cron `petshop-push-alerts`, every 10 minutes), and the lazy sweep. On Render the reminder lands 20–30 minutes before expiry, or as soon as a shop request comes in.
+- **A23** is section key `notifikasi` in `SELF_SECTIONS` (`core/admin_sections.py`): every active staff member sees it in the sidebar, it has no grants and isn't in the RBAC matrix. Its API is `/api/v1/admin/notifikasi/{events,test}`; saving a device is `POST /push/subscriptions` with `audience: staff` (needs an admin session). A browser used for the shop and the admin keeps one row; each side only changes its own categories.
+- **A24** is `/api/v1/admin/content/push` (`content` list/create/update). One broadcast per WIB day (partial unique index on `send_day`, cancelled ones excluded). Scheduled ones go out from `run_alerts()`. The send is logged to the activity log with its counts. `PUSH_BROADCASTS_ENABLED=false` (open question 17) refuses A24 and hides the customer "Promo" switch.
 - **Staff events are filtered by RBAC at send time:** `list` on `orders`, `inventory`, `marketplace`, `content` or `payments` (D26). Customers only ever get their own orders, plus promos if they opted in.
 - **Payload** `{title, body, url, tag}` in Bahasa Indonesia, with no names, emails, phones or addresses. `tag` is per order or per event, so repeats replace each other.
 - **Email stays:** R19 emails go out whether or not push is on.

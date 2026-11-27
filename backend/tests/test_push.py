@@ -596,7 +596,8 @@ async def test_push_alerts_job_unprocessed_orders(
     _, [v] = await product(session, variants=[("UNP-1", 50_000, 9)])
     old = await place_order(session, buyer, [(v, 1)])
     fresh = await place_order(session, buyer, [(v, 1)])
-    for o, hours in ((old, 5), (fresh, 1)):
+    ancient = await place_order(session, buyer, [(v, 1)])  # before push was on: no alert
+    for o, hours in ((old, 5), (fresh, 1), (ancient, 24 * 30)):
         row = await session.get(Order, o.id)
         assert row is not None
         row.status, row.paid_at = "paid", utcnow() - timedelta(hours=hours)

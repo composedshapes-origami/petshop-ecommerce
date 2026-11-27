@@ -64,7 +64,7 @@ Caddy gets the HTTPS certificate automatically. Backups run nightly at 02:00 WIB
 
 ## Deploy on Render (demo)
 
-`render.yaml` defines `petshop-backend`, `petshop-frontend`, `petshop-db` and the cron jobs `petshop-data-retention` and `petshop-expire-orders` (D34, D36, R25). The backend is on **Starter ($7/month) with a 1 GB Render Disk ($0.25/month)** for images (D43); the rest is free. In Render: **New → Blueprint**, then pick this repo.
+`render.yaml` defines `petshop-backend`, `petshop-frontend`, `petshop-db` and the cron jobs `petshop-data-retention`, `petshop-expire-orders` and `petshop-push-alerts` (D34, D36, R25, R27). The backend is on **Starter ($7/month) with a 1 GB Render Disk ($0.25/month)** for images (D43); the rest is free. In Render: **New → Blueprint**, then pick this repo.
 
 After the first sync, set these to the real URLs and redeploy:
 
@@ -99,6 +99,7 @@ Scheduled jobs (no worker on Render):
 
 - **Data retention (R25)** is the cron job `petshop-data-retention`, monthly at 03:30 WIB on the 2nd. It runs `deploy/render/run_job.py data-retention`, which POSTs `/api/v1/jobs/data-retention` with the backend's `JOBS_SECRET` (copied by `fromService`). To test it: **petshop-data-retention → Trigger Run**, then check the log line and **Retensi Data → Terakhir dijalankan** in the admin. Render bills cron jobs per running minute, with a small monthly minimum.
 - **Expiry backstop (D9, D36)** is the cron job `petshop-expire-orders`, daily at 00:00 WIB (`0 17 * * *` UTC). It runs `deploy/render/run_job.py expire-orders`: unpaid orders past their payment window are checked with Midtrans' Status API, then expired (stock and voucher released) or marked paid. The log line shows `{"checked": …, "expired": …, "paid": …}`. Shop requests also sweep lazily, so an order left unpaid overnight with no visitors can hold its stock until the next run.
+- **Push alerts (R27, D46)** is the cron job `petshop-push-alerts`, every 10 minutes. It runs `deploy/render/run_job.py push-alerts`: the 30-minute payment reminder, paid orders not processed after 4 hours, reorder dates, marketplace connections about to expire and scheduled A24 broadcasts, then sends what's queued. It does nothing until the VAPID keys are set. Pushes caused by a request (payment received, shipped, new order) don't wait for it: the API sends them right after the commit.
 - `marketplace-sync` can be added the same way once a real platform is connected (R24).
 
 The free database expires after 30 days, so don't keep real customer data on it.

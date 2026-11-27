@@ -499,6 +499,12 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
   - **Native apps:** out of scope.
   - **An offline-caching PWA:** stale prices and stock.
 - **Watch:** Safari and iOS limits, and browsers quietly revoking permission for sites that send too much. Keep staff events few and meaningful.
+- **As built (2026-11-27, branch `feat/push-notifications`):**
+  - "After the commit" is a **`push_outbox` table** written in the change's own transaction, plus an `after_commit` trigger (`PUSH_DELIVERY=background`, Render) or the worker polling it (`PUSH_DELIVERY=worker`, compose). Rows are claimed with `SKIP LOCKED` and sent once. Chosen over plain FastAPI `BackgroundTasks` because the hooks sit deep in services (webhook, stock, jobs) that have no request object, and a rolled-back change must send nothing.
+  - **Endpoint allow-list:** only `fcm.googleapis.com`, `*.push.services.mozilla.com`, `*.notify.windows.com` and `*.push.apple.com`. The backend POSTs to whatever endpoint a browser gives it, so anything else is refused (SSRF).
+  - **A23 has no RBAC key:** a new `SELF_SECTIONS` group (`notifikasi`) that every active staff member sees.
+  - **One broadcast per WIB day** is a partial unique index, so a second one can't slip in even from two admins at once.
+  - **Render:** a `petshop-push-alerts` cron every 10 minutes (reminders, unprocessed orders, reorder dates, expiring connections, scheduled broadcasts), plus the shop's lazy sweep. The reminder can be up to 10 minutes late with no shop traffic.
 
 ### D47 · GA4 page views come from enhanced measurement, not from our code — Accepted, 2026-11-25 (refines D42)
 - **What we saw on the live site:** every page was counted twice. The shop's Google tag has enhanced measurement on, which sends a `page_view` on load and on every history change (marked `_ee=1`). Our code (D42) sent its own `page_view` on every route change as well. `send_page_view: false` in the config doesn't stop the enhanced-measurement one.
