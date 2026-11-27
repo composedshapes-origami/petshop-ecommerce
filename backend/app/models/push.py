@@ -40,10 +40,13 @@ class PushSubscription(IdMixin, table=True):
     __tablename__ = "push_subscriptions"  # pyright: ignore[reportAssignmentType]
     __table_args__ = (
         CheckConstraint("audience IN ('customer', 'staff')", name="ck_push_subscriptions_audience"),
+        Index("ix_push_subscriptions_categories", "categories", postgresql_using="gin"),
     )
 
     user_id: uuid.UUID = Field(
-        sa_column=Column(Uuid, ForeignKey("users.id", ondelete="CASCADE"), index=True)
+        sa_column=Column(
+            Uuid, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+        )
     )
     audience: str = Field(max_length=8)
     """Where it was turned on: the shop (`customer`) or the admin (`staff`)."""
