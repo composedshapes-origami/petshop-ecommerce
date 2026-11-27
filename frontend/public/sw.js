@@ -54,12 +54,14 @@ self.addEventListener("notificationclick", (event) => {
     (async () => {
       const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
       for (const client of windows) {
-        if (client.url === target && "focus" in client) return client.focus();
+        if (client.url === target && "focus" in client) return client.focus().catch(() => client);
       }
       for (const client of windows) {
         if (new URL(client.url).origin === self.location.origin && "navigate" in client) {
-          await client.focus();
-          return client.navigate(target);
+          // Focus can be refused (no user gesture); opening the page matters more.
+          await client.focus().catch(() => undefined);
+          const moved = await client.navigate(target).catch(() => null);
+          if (moved) return moved;
         }
       }
       return self.clients.openWindow(target);

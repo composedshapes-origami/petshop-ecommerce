@@ -1,7 +1,9 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 import type { PushDeviceRead } from "~/api/generated/api";
 import {
+  pushKeys,
   useDeletePushEndpoint,
   usePushConfig,
   usePushDevices,
@@ -23,6 +25,8 @@ import {
 export type Audience = "customer" | "staff";
 
 const noSubscribe = () => () => undefined;
+/** The shop's categories; every other one is a staff event (A23). */
+const CUSTOMER_SIDE = new Set(["orders", "promo"]);
 const unsupported = () => "unsupported" as const;
 
 /**
@@ -30,6 +34,7 @@ const unsupported = () => "unsupported" as const;
  * on mount; asks for permission only in `enable()`, which buttons call on click.
  */
 export function usePushDevice(audience: Audience) {
+  const queryClient = useQueryClient();
   const config = usePushConfig();
   const devices = usePushDevices();
   const save = useSavePushSubscription();
@@ -88,6 +93,21 @@ export function usePushDevice(audience: Audience) {
       const sub = await currentSubscription();
       const json = sub?.toJSON();
       if (!json?.endpoint || !json.keys?.p256dh || !json.keys.auth) return;
+      // The switch moves at once; the server's answer (or a refetch on error) settles it.
+      const thisKey = await deviceKey(json.endpoint);
+      queryClient.setQueryData<PushDeviceRead[]>(pushKeys.devices(), (old) =>
+        old?.map((d) =>
+          d.device_key === thisKey
+            ? {
+                ...d,
+                categories: [
+                  ...d.categories.filter((c) => CUSTOMER_SIDE.has(c) === (audience === "staff")),
+                  ...categories,
+                ],
+              }
+            : d,
+        ),
+      );
       setBusy(true);
       try {
         await save.mutateAsync({
@@ -98,11 +118,12 @@ export function usePushDevice(audience: Audience) {
         });
       } catch {
         setFailed(true);
+        void queryClient.invalidateQueries({ queryKey: pushKeys.devices() });
       } finally {
         setBusy(false);
       }
     },
-    [audience, save],
+    [audience, save, queryClient],
   );
 
   /** Off for this browser: the browser forgets the subscription and so does the server. */
