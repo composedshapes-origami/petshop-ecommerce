@@ -35,6 +35,7 @@ from app.models.orders import (
     PaymentNotification,
     SalesEvent,
 )
+from app.models.push import PushAlertMark, PushBroadcast, PushOutbox, PushSubscription
 from app.models.rbac import MenuNode, Permission, RolePermission
 from app.models.retention import DataRetention
 from app.models.search import SearchEvent
@@ -76,6 +77,10 @@ __all__ = [
     "Product",
     "ProductImage",
     "ProductVariant",
+    "PushAlertMark",
+    "PushBroadcast",
+    "PushOutbox",
+    "PushSubscription",
     "RateEvent",
     "RefreshToken",
     "Role",

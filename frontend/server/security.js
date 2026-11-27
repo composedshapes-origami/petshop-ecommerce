@@ -84,6 +84,10 @@ export function contentSecurityPolicy({
     ["img-src", "'self'", "data:", "blob:", ...imageOrigins, ...ga(GA_IMAGE_ORIGINS)],
     ["font-src", "'self'", "data:"],
     ["connect-src", "'self'", "https://*.midtrans.com", ...ga(GA_CONNECT_ORIGINS)],
+    // The push service worker, /sw.js, and the web app manifest are ours only (D46).
+    // Push services are called by the backend, so connect-src stays as it is.
+    ["worker-src", "'self'"],
+    ["manifest-src", "'self'"],
     ["frame-src", ...MIDTRANS_ORIGINS, MAPS_EMBED_ORIGIN],
     ["object-src", "'none'"],
     ["base-uri", "'self'"],
@@ -93,6 +97,23 @@ export function contentSecurityPolicy({
   if (https) directives.push(["upgrade-insecure-requests"]);
   if (reportUri) directives.push(["report-uri", reportUri]);
   return directives.map((d) => d.join(" ")).join("; ");
+}
+
+/** The push service worker (R27, D46): one file at the root, scope `/`. */
+export const SERVICE_WORKER_FILE = "sw.js";
+
+/**
+ * Headers for files served from build/client. The service worker must never be
+ * cached by the browser or a CDN, or an old one keeps running after a deploy (D46).
+ * @param {string} filePath
+ * @returns {Record<string, string>}
+ */
+export function staticFileHeaders(filePath) {
+  const name = filePath.split(/[\\/]/).pop();
+  if (name === SERVICE_WORKER_FILE) {
+    return { "Cache-Control": "no-cache", "Service-Worker-Allowed": "/" };
+  }
+  return {};
 }
 
 /**

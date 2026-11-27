@@ -7,6 +7,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
+from sqlalchemy import delete as sa_delete
 from sqlalchemy import func, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlmodel import col, select
@@ -35,6 +36,7 @@ from app.models.auth import (
     User,
     UserRole,
 )
+from app.models.push import PushSubscription
 
 
 def utcnow() -> datetime:
@@ -271,7 +273,8 @@ async def rotate_refresh_token(session: AsyncSession, raw: str) -> IssuedTokens:
     return await _issue(session, user, family_id=token.family_id, scope=token.scope)
 
 
-async def logout(session: AsyncSession, raw: str | None) -> None:
+async def logout(session: AsyncSession, raw: str | None, push_endpoint: str | None = None) -> None:
+    """Revokes the session; with `push_endpoint`, this device stops getting push (D46)."""
     if not raw:
         return
     token = (
@@ -281,6 +284,13 @@ async def logout(session: AsyncSession, raw: str | None) -> None:
     ).first()
     if token is not None:
         await _revoke_family(session, token.family_id, utcnow())
+        if push_endpoint:
+            await session.exec(  # pyright: ignore[reportCallIssue, reportArgumentType]
+                sa_delete(PushSubscription).where(
+                    col(PushSubscription.user_id) == token.user_id,
+                    col(PushSubscription.endpoint) == push_endpoint,
+                )
+            )
         if token.scope == "admin":
             who = await session.get(User, token.user_id)
             log_admin_auth(session, "logout", who.email if who else None, who)

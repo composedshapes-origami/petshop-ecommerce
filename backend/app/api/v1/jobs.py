@@ -11,13 +11,15 @@ from app.core.errors import ErrorResponse
 from app.core.jobs import verify_jobs
 from app.integrations.marketplaces import get_marketplace_channel
 from app.schemas.marketplace import SyncResult
+from app.schemas.push import PushAlertsResult
 from app.schemas.retention import RetentionRunResult
-from app.services import marketplace, retention
+from app.services import marketplace, push, retention
 
 router = APIRouter(tags=["jobs"])
 
 RETENTION_JOB = "/jobs/data-retention"
 MARKETPLACE_SYNC_JOB = "/jobs/marketplace-sync"
+PUSH_ALERTS_JOB = "/jobs/push-alerts"
 
 
 @router.post(
@@ -43,4 +45,28 @@ async def data_retention(session: SessionDep) -> RetentionRunResult:
 async def marketplace_sync(session: SessionDep) -> SyncResult:
     return SyncResult(
         platforms=await marketplace.sync_all(session, get_marketplace_channel, commit=True)
+    )
+
+
+@router.post(
+    PUSH_ALERTS_JOB,
+    response_model=PushAlertsResult,
+    status_code=status.HTTP_200_OK,
+    summary="Push reminders, staff alerts and due broadcasts, then send (R27; every 10 minutes)",
+    dependencies=[Depends(verify_jobs)],
+    responses={401: {"model": ErrorResponse}, 503: {"model": ErrorResponse}},
+)
+async def push_alerts(session: SessionDep) -> PushAlertsResult:
+    """Expiry reminders, paid-but-not-processed orders, reorder dates, expiring platform
+    connections and scheduled A24 broadcasts. Then it sends whatever is queued, so
+    nothing waits for a request to come along."""
+    found = await push.run_alerts(session)
+    sent = await push.deliver_pending()
+    return PushAlertsResult(
+        reminders=found.reminders,
+        unprocessed=found.unprocessed,
+        reorder=found.reorder,
+        tokens=found.tokens,
+        broadcasts=found.broadcasts,
+        delivered=sent.delivered,
     )

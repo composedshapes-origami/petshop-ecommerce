@@ -87,7 +87,8 @@ async def test_me_lists_permissions_and_sidebar_nodes(
 
     side = (await client.get("/api/v1/admin/menus/sidebar", headers=bearer(user))).json()
     texts = [n["text"] for n in side["nodes"]]
-    assert texts == ["Pesanan", "Tampilan"]  # parents without allowed children are dropped
+    # Parents without allowed children are dropped; Notifikasi (A23) is every staff member's.
+    assert texts == ["Pesanan", "Tampilan", "Notifikasi"]
     assert [c["text"] for c in side["nodes"][1]["children"]] == ["Tampilan Toko"]
 
 
@@ -99,7 +100,7 @@ async def test_superadmin_me_has_everything(
     assert me["is_superadmin"] and me["staff_status"] == "active"
     assert me["permissions"]["orders"] == ["list", "view", "create", "update", "delete", "export"]
     side = (await client.get("/api/v1/admin/menus/sidebar", headers=bearer(owner))).json()
-    assert [n["text"] for n in side["nodes"]][-1] == "Pengaturan Admin"
+    assert [n["text"] for n in side["nodes"]][-2:] == ["Pengaturan Admin", "Notifikasi"]
 
 
 # ------------------------------------------------------------- roles + grants

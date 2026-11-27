@@ -6,6 +6,7 @@ import { useLogout, useMe } from "~/api/queries/auth";
 import { AddressBook } from "~/components/account/AddressBook";
 import { EmailCard } from "~/components/account/EmailCard";
 import { ProfileCard } from "~/components/account/ProfileCard";
+import { PushSettings } from "~/components/account/PushSettings";
 import { PageHero } from "~/components/layout/PageHero";
 import { t } from "~/i18n/id";
 import { storeNameFrom } from "~/lib/meta";
@@ -62,6 +63,7 @@ export default function Account() {
             <ProfileCard me={me.data} />
             <EmailCard me={me.data} />
             <AddressBook />
+            <PushSettings />
             <div>
               <button
                 type="button"

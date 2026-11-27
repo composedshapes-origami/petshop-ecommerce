@@ -528,6 +528,41 @@ export const id = {
     removeFailed: "Alamat gagal dihapus. Coba lagi.",
     addressFailed: "Alamat gagal disimpan. Periksa isian lalu coba lagi.",
   },
+  push: {
+    cardTitle: "Kabari saya lewat notifikasi",
+    cardLead:
+      "Dapat kabar di perangkat ini saat pembayaran diterima, pesanan dikirim dan sampai. Bisa dimatikan kapan saja di Akun.",
+    enable: "Aktifkan notifikasi",
+    enabling: "Mengaktifkan…",
+    enabled: "Notifikasi aktif di perangkat ini.",
+    manage: "Atur di Akun",
+    blocked: "Diblokir di browser",
+    blockedHow:
+      "Notifikasi untuk toko ini diblokir. Buka pengaturan situs di browser (ikon gembok di samping alamat), ubah Notifikasi menjadi Izinkan, lalu muat ulang halaman.",
+    iosTitle: "Di iPhone dan iPad, tambahkan ke Layar Utama dulu",
+    iosHow:
+      "Notifikasi hanya jalan dari aplikasi di Layar Utama (iOS 16.4 ke atas): ketuk tombol Bagikan di Safari, pilih “Tambah ke Layar Utama”, buka toko dari ikon itu, lalu aktifkan notifikasi di sini.",
+    unsupported: "Browser ini belum mendukung notifikasi web.",
+    failed: "Notifikasi belum bisa diaktifkan. Coba lagi.",
+    sectionTitle: "Notifikasi",
+    sectionLead:
+      "Notifikasi muncul di perangkat ini meski toko tidak sedang dibuka. Email tetap dikirim.",
+    thisDevice: "Perangkat ini",
+    deviceOn: "Aktif di perangkat ini",
+    deviceOff: "Mati di perangkat ini",
+    turnOff: "Matikan di perangkat ini",
+    categoriesTitle: "Jenis notifikasi di perangkat ini",
+    categoryHint: {
+      orders:
+        "Pembayaran diterima, pesanan dikirim dan sampai, pengingat sebelum pesanan kedaluwarsa.",
+      promo: "Promo dan kabar toko, paling banyak satu kali sehari.",
+    } as Record<string, string>,
+    devicesTitle: "Perangkat yang menerima notifikasi",
+    noDevices: "Belum ada perangkat.",
+    remove: "Hapus",
+    disabledDevice: "Nonaktif (gagal terkirim berkali-kali)",
+    added: (date: string) => `Ditambahkan ${date}`,
+  },
   system: {
     apiUp: "API tersambung",
     apiDown: "API tidak tersambung",

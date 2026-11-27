@@ -66,6 +66,7 @@ from app.schemas.marketplace import (
     StockRow,
     SyncPlatformResult,
 )
+from app.services import push
 from app.services import stock as stock_service
 from app.services.reports import WIB, sales_by_variant, sales_daily, today_wib, wib_range
 from app.services.stock import StockChange
@@ -583,6 +584,7 @@ async def sync_all(
                 conn.last_error, conn.last_error_at = exc.message[:300], utcnow()
                 if exc.code == "MARKETPLACE_TOKEN_EXPIRED":
                     conn.status = "expired"
+                await push.marketplace_failed(session, platform, exc.message)
                 await session.flush()
                 results[platform] = SyncPlatformResult(
                     platform=platform,  # pyright: ignore[reportArgumentType]

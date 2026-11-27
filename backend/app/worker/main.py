@@ -6,6 +6,7 @@ Jobs are added as milestones land:
 - M5: refresh sales continuous aggregates (D5)
 - R24: marketplace sync, every 15 minutes
 - R25: data retention, monthly on the 1st at 03:30 WIB
+- R27: push alerts every minute, the push outbox every 10 seconds (PUSH_DELIVERY=worker)
 """
 
 import asyncio
@@ -55,11 +56,41 @@ async def marketplace_sync() -> None:
         log.info("marketplace sync: %s", [r.model_dump(exclude_none=True) for r in results])
 
 
+async def push_alerts() -> None:
+    """R27: expiry reminders, paid-but-not-processed orders, reorder dates, expiring
+    platform connections, due broadcasts. Does nothing while push is off."""
+    from app.core.db import SessionFactory
+    from app.services.push import run_alerts
+
+    async with SessionFactory() as session:
+        result = await run_alerts(session)
+    if any(vars(result).values()):
+        log.info("push alerts: %s", vars(result))
+
+
+async def push_outbox() -> None:
+    """R27, D46: send what the API committed to the outbox."""
+    from app.core.config import get_settings
+    from app.services.push import deliver_pending
+
+    if not get_settings().push_enabled:
+        return
+    result = await deliver_pending()
+    if result.events:
+        log.info("push sent: %s", vars(result))
+
+
 def build_scheduler() -> AsyncIOScheduler:
     scheduler = AsyncIOScheduler(timezone="UTC")
     scheduler.add_job(heartbeat, "interval", minutes=5, id="heartbeat")  # pyright: ignore[reportUnknownMemberType]
     scheduler.add_job(  # pyright: ignore[reportUnknownMemberType]
         expire_unpaid_orders, "interval", minutes=1, id="expire_unpaid_orders", max_instances=1
+    )
+    scheduler.add_job(  # pyright: ignore[reportUnknownMemberType]
+        push_alerts, "interval", minutes=1, id="push_alerts", max_instances=1
+    )
+    scheduler.add_job(  # pyright: ignore[reportUnknownMemberType]
+        push_outbox, "interval", seconds=10, id="push_outbox", max_instances=1
     )
     scheduler.add_job(  # pyright: ignore[reportUnknownMemberType]
         marketplace_sync, "interval", minutes=15, id="marketplace_sync", max_instances=1

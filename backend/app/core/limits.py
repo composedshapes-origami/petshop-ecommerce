@@ -127,6 +127,7 @@ RULES: tuple[Rule, ...] = (
     Rule("order-payment", 20, 600, _post(f"{V1}/orders/[^/]+/payment")),
     Rule("cart", 120, 60, _writes(f"{V1}/cart")),
     Rule("addresses", 30, 60, _writes(f"{V1}/addresses")),
+    Rule("push", 30, 60, _writes(f"{V1}/push/")),
     # Area lookups cost a KiriminAja call on a cache miss (D37).
     Rule("shipping-lookup", 60, 60, _reads(f"{V1}/shipping/")),
     Rule("search", 120, 60, _reads(f"{V1}/catalog/")),

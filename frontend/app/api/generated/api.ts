@@ -1930,6 +1930,12 @@ export interface LoginVerifyRequest {
   scope?: "shop" | "admin";
 }
 
+/** LogoutIn */
+export interface LogoutIn {
+  /** Push Endpoint */
+  push_endpoint?: string | null;
+}
+
 /** MappingIn */
 export interface MappingIn {
   /** Platform */
@@ -3233,6 +3239,251 @@ export interface PublicStoreSettings {
   meta_pixel_id: string;
   /** Google Site Verification */
   google_site_verification: string;
+}
+
+/** PushAlertsResult */
+export interface PushAlertsResult {
+  /**
+   * Reminders
+   * @min 0
+   */
+  reminders: number;
+  /**
+   * Unprocessed
+   * @min 0
+   */
+  unprocessed: number;
+  /**
+   * Reorder
+   * @min 0
+   */
+  reorder: number;
+  /**
+   * Tokens
+   * @min 0
+   */
+  tokens: number;
+  /**
+   * Broadcasts
+   * @min 0
+   */
+  broadcasts: number;
+  /**
+   * Delivered
+   * @min 0
+   */
+  delivered: number;
+}
+
+/** PushBroadcastIn */
+export interface PushBroadcastIn {
+  /**
+   * Title
+   * @minLength 3
+   * @maxLength 60
+   */
+  title: string;
+  /**
+   * Body
+   * @minLength 3
+   * @maxLength 160
+   */
+  body: string;
+  /**
+   * Url
+   * @minLength 1
+   * @maxLength 300
+   */
+  url: string;
+  /** Image Url */
+  image_url?: string | null;
+  /** Send At */
+  send_at?: string | null;
+}
+
+/** PushBroadcastList */
+export interface PushBroadcastList {
+  /** Items */
+  items: PushBroadcastRead[];
+  /** Enabled */
+  enabled: boolean;
+  /** Audience Devices */
+  audience_devices: number;
+  /** Audience Customers */
+  audience_customers: number;
+}
+
+/** PushBroadcastRead */
+export interface PushBroadcastRead {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Title */
+  title: string;
+  /** Body */
+  body: string;
+  /** Url */
+  url: string;
+  /** Image Url */
+  image_url: string | null;
+  /** Status */
+  status: "scheduled" | "sending" | "sent" | "cancelled";
+  /**
+   * Scheduled At
+   * @format date-time
+   */
+  scheduled_at: string;
+  /** Send Day */
+  send_day: string;
+  /**
+   * Created At
+   * @format date-time
+   */
+  created_at: string;
+  /** Created By Email */
+  created_by_email: string | null;
+  /** Sent At */
+  sent_at: string | null;
+  /** Recipients */
+  recipients: number;
+  /** Delivered */
+  delivered: number;
+  /** Failed */
+  failed: number;
+}
+
+/** PushCategory */
+export interface PushCategory {
+  /** Key */
+  key: string;
+  /** Label */
+  label: string;
+  /** Default */
+  default: boolean;
+}
+
+/**
+ * PushConfig
+ * Public. `enabled` false = no VAPID keys: hide every opt-in button (D46).
+ */
+export interface PushConfig {
+  /** Enabled */
+  enabled: boolean;
+  /** Public Key */
+  public_key: string | null;
+  /** Broadcasts Enabled */
+  broadcasts_enabled: boolean;
+  /** Customer Categories */
+  customer_categories: PushCategory[];
+}
+
+/** PushDeviceRead */
+export interface PushDeviceRead {
+  /**
+   * Id
+   * @format uuid
+   */
+  id: string;
+  /** Device Key */
+  device_key: string;
+  /** Audience */
+  audience: "customer" | "staff";
+  /** Device Label */
+  device_label: string;
+  /** Categories */
+  categories: string[];
+  /**
+   * Created At
+   * @format date-time
+   */
+  created_at: string;
+  /** Last Sent At */
+  last_sent_at: string | null;
+  /** Disabled */
+  disabled: boolean;
+}
+
+/** PushEndpointIn */
+export interface PushEndpointIn {
+  /**
+   * Endpoint
+   * @minLength 20
+   * @maxLength 1000
+   */
+  endpoint: string;
+}
+
+/** PushKeys */
+export interface PushKeys {
+  /**
+   * P256Dh
+   * @minLength 40
+   * @maxLength 200
+   * @pattern ^[A-Za-z0-9_-]+={0,2}$
+   */
+  p256dh: string;
+  /**
+   * Auth
+   * @minLength 16
+   * @maxLength 100
+   * @pattern ^[A-Za-z0-9_-]+={0,2}$
+   */
+  auth: string;
+}
+
+/** PushStaffEvent */
+export interface PushStaffEvent {
+  /** Key */
+  key: string;
+  /** Label */
+  label: string;
+  /** Section */
+  section: string;
+  /** Section Label */
+  section_label: string;
+}
+
+/**
+ * PushSubscriptionIn
+ * What `PushSubscription.toJSON()` gives, plus where and what for.
+ */
+export interface PushSubscriptionIn {
+  /**
+   * Endpoint
+   * @minLength 20
+   * @maxLength 1000
+   */
+  endpoint: string;
+  keys: PushKeys;
+  /**
+   * Audience
+   * @default "customer"
+   */
+  audience?: "customer" | "staff";
+  /** Categories */
+  categories?: string[] | null;
+  /**
+   * Device Label
+   * @maxLength 80
+   * @default ""
+   */
+  device_label?: string;
+}
+
+/** PushTestIn */
+export interface PushTestIn {
+  /** Endpoint */
+  endpoint?: string | null;
+}
+
+/** PushTestResult */
+export interface PushTestResult {
+  /** Queued */
+  queued: boolean;
+  /** Devices */
+  devices: number;
 }
 
 /** QuantityIn */
@@ -4826,6 +5077,14 @@ export interface PaymentsSimulatePaymentParams {
   orderId: string;
 }
 
+export interface PushDeleteDeviceParams {
+  /**
+   * Device Id
+   * @format uuid
+   */
+  deviceId: string;
+}
+
 export interface AdminExportsProductsParams {
   /**
    * Page
@@ -6092,6 +6351,14 @@ export interface AdminMediaDeleteParams {
   mediaId: string;
 }
 
+export interface AdminPushBroadcastsCancelParams {
+  /**
+   * Broadcast Id
+   * @format uuid
+   */
+  broadcastId: string;
+}
+
 export interface AdminContentUpdateBannerParams {
   /**
    * Banner Id
@@ -6523,13 +6790,15 @@ export class Api<
      *
      * @tags auth
      * @name AuthLogout
-     * @summary Log out this device (revokes its refresh token family)
+     * @summary Log out this device (revokes its refresh token family, removes its push row)
      * @request POST:/api/v1/auth/logout
      */
-    authLogout: (params: RequestParams = {}) =>
+    authLogout: (data: LogoutIn | null, params: RequestParams = {}) =>
       this.request<void, HTTPValidationError>({
         path: `/api/v1/auth/logout`,
         method: "POST",
+        body: data,
+        type: ContentType.Json,
         ...params,
       }),
 
@@ -7544,6 +7813,22 @@ export class Api<
         format: "json",
         ...params,
       }),
+
+    /**
+     * @description Expiry reminders, paid-but-not-processed orders, reorder dates, expiring platform connections and scheduled A24 broadcasts. Then it sends whatever is queued, so nothing waits for a request to come along.
+     *
+     * @tags jobs
+     * @name JobsPushAlerts
+     * @summary Push reminders, staff alerts and due broadcasts, then send (R27; every 10 minutes)
+     * @request POST:/api/v1/jobs/push-alerts
+     */
+    jobsPushAlerts: (params: RequestParams = {}) =>
+      this.request<PushAlertsResult, ErrorResponse | HTTPValidationError>({
+        path: `/api/v1/jobs/push-alerts`,
+        method: "POST",
+        format: "json",
+        ...params,
+      }),
   };
   marketplace = {
     /**
@@ -7558,6 +7843,106 @@ export class Api<
       this.request<any, void>({
         path: `/api/v1/marketplace/callback`,
         method: "GET",
+        ...params,
+      }),
+  };
+  push = {
+    /**
+     * No description
+     *
+     * @tags push
+     * @name PushGetConfig
+     * @summary Is push on, the VAPID public key and the customer categories
+     * @request GET:/api/v1/push/config
+     */
+    pushGetConfig: (params: RequestParams = {}) =>
+      this.request<PushConfig, any>({
+        path: `/api/v1/push/config`,
+        method: "GET",
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags push
+     * @name PushListSubscriptions
+     * @summary My devices that receive push notifications
+     * @request GET:/api/v1/push/subscriptions
+     * @secure
+     */
+    pushListSubscriptions: (params: RequestParams = {}) =>
+      this.request<PushDeviceRead[], ErrorResponse>({
+        path: `/api/v1/push/subscriptions`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags push
+     * @name PushSaveSubscription
+     * @summary Turn push on for this device, or change its categories
+     * @request POST:/api/v1/push/subscriptions
+     * @secure
+     */
+    pushSaveSubscription: (
+      data: PushSubscriptionIn,
+      params: RequestParams = {},
+    ) =>
+      this.request<PushDeviceRead, ErrorResponse>({
+        path: `/api/v1/push/subscriptions`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags push
+     * @name PushDeleteSubscription
+     * @summary Turn push off for this device (by its endpoint)
+     * @request DELETE:/api/v1/push/subscriptions
+     * @secure
+     */
+    pushDeleteSubscription: (
+      data: PushEndpointIn,
+      params: RequestParams = {},
+    ) =>
+      this.request<void, ErrorResponse>({
+        path: `/api/v1/push/subscriptions`,
+        method: "DELETE",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags push
+     * @name PushDeleteDevice
+     * @summary Remove one of my devices
+     * @request DELETE:/api/v1/push/subscriptions/{device_id}
+     * @secure
+     */
+    pushDeleteDevice: (
+      { deviceId }: PushDeleteDeviceParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<void, ErrorResponse>({
+        path: `/api/v1/push/subscriptions/${deviceId}`,
+        method: "DELETE",
+        secure: true,
         ...params,
       }),
   };
@@ -9904,6 +10289,108 @@ export class Api<
         path: `/api/v1/admin/media/${mediaId}`,
         method: "DELETE",
         secure: true,
+        ...params,
+      }),
+  };
+  adminNotifications = {
+    /**
+     * No description
+     *
+     * @tags admin-notifications
+     * @name AdminNotificationsEvents
+     * @summary Staff events this person may receive (sections they can List)
+     * @request GET:/api/v1/admin/notifikasi/events
+     * @secure
+     */
+    adminNotificationsEvents: (params: RequestParams = {}) =>
+      this.request<PushStaffEvent[], ErrorResponse>({
+        path: `/api/v1/admin/notifikasi/events`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-notifications
+     * @name AdminNotificationsTest
+     * @summary Send a test notification to this device (or all my devices)
+     * @request POST:/api/v1/admin/notifikasi/test
+     * @secure
+     */
+    adminNotificationsTest: (data: PushTestIn, params: RequestParams = {}) =>
+      this.request<PushTestResult, ErrorResponse>({
+        path: `/api/v1/admin/notifikasi/test`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+  };
+  adminPushBroadcasts = {
+    /**
+     * No description
+     *
+     * @tags admin-push-broadcasts
+     * @name AdminPushBroadcastsList
+     * @summary Broadcasts with their counts, and how many customers would get one
+     * @request GET:/api/v1/admin/content/push
+     * @secure
+     */
+    adminPushBroadcastsList: (params: RequestParams = {}) =>
+      this.request<PushBroadcastList, ErrorResponse>({
+        path: `/api/v1/admin/content/push`,
+        method: "GET",
+        secure: true,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-push-broadcasts
+     * @name AdminPushBroadcastsCreate
+     * @summary Send a broadcast now or schedule it (one per WIB day)
+     * @request POST:/api/v1/admin/content/push
+     * @secure
+     */
+    adminPushBroadcastsCreate: (
+      data: PushBroadcastIn,
+      params: RequestParams = {},
+    ) =>
+      this.request<PushBroadcastRead, ErrorResponse>({
+        path: `/api/v1/admin/content/push`,
+        method: "POST",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-push-broadcasts
+     * @name AdminPushBroadcastsCancel
+     * @summary Cancel a scheduled broadcast
+     * @request POST:/api/v1/admin/content/push/{broadcast_id}/cancel
+     * @secure
+     */
+    adminPushBroadcastsCancel: (
+      { broadcastId }: AdminPushBroadcastsCancelParams,
+      params: RequestParams = {},
+    ) =>
+      this.request<PushBroadcastRead, ErrorResponse>({
+        path: `/api/v1/admin/content/push/${broadcastId}/cancel`,
+        method: "POST",
+        secure: true,
+        format: "json",
         ...params,
       }),
   };

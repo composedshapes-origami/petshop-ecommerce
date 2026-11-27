@@ -58,7 +58,9 @@ _LATER_NODES = [
     _migration("20261124_0022_data_retention.py"),
     _migration("20261124_0023_marketplace_pricing.py"),
     _migration("20261124_0024_marketplace_channels.py"),
+    _migration("20261125_0027_push_notifications.py"),
 ]
+_PUSH = _LATER_NODES[-1]
 
 
 async def seed_rbac(session: AsyncSession) -> None:
@@ -96,6 +98,7 @@ async def seed_rbac(session: AsyncSession) -> None:
             module.ADMIN_NODES,
             getattr(module, "BEFORE_GROUP_OF", None),
         )
+    await _add_later_nodes(session, None, _PUSH.SELF_NODES)  # 0027: A23 at the top level
     await session.commit()
 
 

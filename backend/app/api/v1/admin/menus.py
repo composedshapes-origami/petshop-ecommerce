@@ -9,6 +9,7 @@ from typing import Annotated
 from fastapi import Depends, status
 
 from app.api.v1.admin import admin_router
+from app.core.admin_sections import SELF_SECTIONS, section_for_url
 from app.core.audit import AuditDep
 from app.core.db import SessionDep
 from app.core.errors import AppError
@@ -46,7 +47,7 @@ async def sidebar(session: SessionDep, user: AdminUser, audit: AuditDep) -> Menu
                 kids = keep(n.children)
                 if kids:
                     out.append(n.model_copy(update={"children": kids}))
-            elif n.id in allowed:
+            elif n.id in allowed or section_for_url(n.url) in SELF_SECTIONS:
                 out.append(n)
         return out
 

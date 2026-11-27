@@ -7,7 +7,7 @@
 # After the first sync, set these to the real onrender.com URLs and redeploy:
 #   petshop-backend:  APP_URL, CORS_ORIGINS, MEDIA_PUBLIC_URL
 #   petshop-frontend: API_INTERNAL_URL, IMAGE_ORIGINS
-#   petshop-data-retention, petshop-expire-orders: BACKEND_URL
+#   petshop-data-retention, petshop-expire-orders, petshop-push-alerts: BACKEND_URL
 
 databases:
   - name: petshop-db
@@ -122,6 +122,20 @@ services:
         sync: false
       - key: BLIBLI_CLIENT_KEY
         sync: false
+      # Push notifications (R27, D46). Generate once: `npx web-push generate-vapid-keys`.
+      # All three or none (none = push off). Changing the pair drops every subscription.
+      # No worker here: the API sends after each commit in a background task.
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT # mailto:<store email>
+        sync: false
+      - key: PUSH_DELIVERY
+        value: background
+      # A24 promo broadcasts: open question 17. "false" hides A24 and the Promo switch.
+      - key: PUSH_BROADCASTS_ENABLED
+        value: "true"
 
   - type: web
     name: petshop-frontend
@@ -190,6 +204,29 @@ services:
     schedule: "0 17 * * *"
     buildCommand: "true"
     startCommand: python deploy/render/run_job.py expire-orders
+    envVars:
+      - key: BACKEND_URL # https://<backend>.onrender.com (public: plain http gets a 308, D39)
+        sync: false
+      - key: JOBS_SECRET
+        fromService:
+          type: web
+          name: petshop-backend
+          envVarKey: JOBS_SECRET
+
+  # Push alerts (R27, D46): the 30-minute payment reminder, paid orders not processed after
+  # PUSH_UNPROCESSED_HOURS, reorder dates, expiring marketplace connections and scheduled
+  # A24 broadcasts, then sends what's queued. The shop's lazy sweep does the same on
+  # requests; this covers quiet hours. Every 10 minutes, so a reminder lands 20-30 minutes
+  # before expiry. Each run takes seconds. Does nothing while the VAPID keys are empty.
+  - type: cron
+    name: petshop-push-alerts
+    runtime: python
+    plan: starter
+    region: singapore
+    branch: main
+    schedule: "*/10 * * * *"
+    buildCommand: "true"
+    startCommand: python deploy/render/run_job.py push-alerts
     envVars:
       - key: BACKEND_URL # https://<backend>.onrender.com (public: plain http gets a 308, D39)
         sync: false

@@ -57,6 +57,8 @@ export default [
       route("content/faq", "routes/admin/content/faq.tsx"),
       route("content/pages", "routes/admin/content/pages.tsx"),
       route("content/settings", "routes/admin/content/settings.tsx"),
+      route("content/push", "routes/admin/content/push.tsx"),
+      route("notifikasi", "routes/admin/notifications.tsx"),
       route("menus", "routes/admin/access/menus.tsx", { id: "admin-menus-index" }),
       route("menus/:menuKey", "routes/admin/access/menus.tsx"),
       route("roles", "routes/admin/access/roles.tsx"),

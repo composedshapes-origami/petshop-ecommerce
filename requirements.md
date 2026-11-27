@@ -98,7 +98,7 @@ Language: Bahasa Indonesia by default. Currency: IDR shown as `Rp 125.000`, with
   - Email plus an admin-dashboard badge to the admin on a new paid order.
   - WhatsApp notifications are P2 (they need the WhatsApp Business API, which costs extra). P1 is a click-to-chat link with the order number filled in.
   - Browser push notifications on top of email, for customers and staff who opt in (R27). Email always goes out; push never replaces it.
-- **R27 Push notifications** (added 2026-11-25, D46). Standard Web Push (Push API + a service worker, VAPID keys), so it works in Chrome, Edge, Firefox and Safari without a Firebase SDK or a paid push service. **Opt-in only, per device**, and the browser's permission prompt is never shown on page load: only after a click on our own button.
+- **R27 Push notifications** (added 2026-11-25, D46; **built 2026-11-27**, branch `feat/push-notifications`, migration 0027). Standard Web Push (Push API + a service worker, VAPID keys), so it works in Chrome, Edge, Firefox and Safari without a Firebase SDK or a paid push service. **Opt-in only, per device**, and the browser's permission prompt is never shown on page load: only after a click on our own button.
   - **Storefront (customers, logged in):**
     - **Where they turn it on:** a card on the payment page (P8) after an order is placed ("Kabari saya lewat notifikasi"), and a "Notifikasi" section on `/akun` (P9) with a switch per category and the list of devices that receive them (remove any).
     - **Order updates** (on by default once a device opts in): payment received (`paid`), shipped (courier and resi), delivered, plus a reminder 30 minutes before an unpaid order expires and a note when it has expired. A tap opens the order page (P10).

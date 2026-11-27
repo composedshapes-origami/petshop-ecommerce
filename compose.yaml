@@ -31,6 +31,11 @@ services:
       # Without sandbox keys checkout uses the fakes; set real values in .env to try the sandboxes.
       PAYMENT_GATEWAY: ${PAYMENT_GATEWAY:-fake}
       SHIPPING_PROVIDER: ${SHIPPING_PROVIDER:-fake}
+      # Push (R27, D46): keys from .env (empty = off). The worker sends from the outbox.
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+      PUSH_DELIVERY: worker
     # Dev only: migrate on start. Prod has a one-shot `migrate` service (compose.prod.yaml).
     command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload"
     ports: ["127.0.0.1:${BACKEND_PORT:-8000}:8000"]
@@ -49,6 +54,11 @@ services:
     env_file: [{ path: .env, required: false }]
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-petshop}:${POSTGRES_PASSWORD:-petshop}@db:5432/${POSTGRES_DB:-petshop}
+      # Push (R27, D46): keys from .env (empty = off). The worker sends from the outbox.
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+      PUSH_DELIVERY: worker
     command: python -m app.worker.main
     volumes: [./backend/app:/app/app]
     depends_on: { backend: { condition: service_healthy } }

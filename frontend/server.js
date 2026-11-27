@@ -20,6 +20,7 @@ import {
   newNonce,
   parseOrigins,
   securityHeaders,
+  staticFileHeaders,
 } from "./server/security.js";
 
 const here = (/** @type {string} */ path) => fileURLToPath(new URL(path, import.meta.url));
@@ -59,7 +60,17 @@ app.use(
   "/assets",
   express.static(here("./build/client/assets"), { immutable: true, maxAge: "1y" }),
 );
-app.use(express.static(here("./build/client"), { maxAge: "1h", index: false }));
+app.use(
+  express.static(here("./build/client"), {
+    maxAge: "1h",
+    index: false,
+    // sw.js: Cache-Control no-cache, so a deploy replaces the worker at once (D46).
+    setHeaders: (res, filePath) => {
+      for (const [name, value] of Object.entries(staticFileHeaders(filePath)))
+        res.setHeader(name, value);
+    },
+  }),
+);
 app.use(morgan("tiny"));
 
 // CSP violation reports land in the server log (report-only rollout, D30). Capped so

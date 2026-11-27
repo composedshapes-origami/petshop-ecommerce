@@ -18,6 +18,7 @@ from app.api.v1 import (
     marketplace,
     menus,
     payments,
+    push,
     shipping,
     system,
     wishlist,
@@ -33,9 +34,11 @@ from app.api.v1.admin import marketplace as admin_marketplace
 from app.api.v1.admin import marketplace_pricing as admin_marketplace_pricing
 from app.api.v1.admin import media as admin_media
 from app.api.v1.admin import menus as admin_menus
+from app.api.v1.admin import notifications as admin_notifications
 from app.api.v1.admin import orders as admin_orders
 from app.api.v1.admin import payments as admin_payments
 from app.api.v1.admin import products as admin_products
+from app.api.v1.admin import push_broadcasts as admin_push_broadcasts
 from app.api.v1.admin import reports as admin_reports
 from app.api.v1.admin import retention as admin_retention
 from app.api.v1.admin import roles as admin_roles
@@ -61,6 +64,7 @@ ORIGIN_EXEMPT_PATHS: tuple[str, ...] = (
     f"/api/v1{payments.EXPIRE_JOB}",  # Bearer JOBS_SECRET (D9)
     f"/api/v1{jobs.RETENTION_JOB}",  # Bearer JOBS_SECRET (R25)
     f"/api/v1{jobs.MARKETPLACE_SYNC_JOB}",  # Bearer JOBS_SECRET (R24)
+    f"/api/v1{jobs.PUSH_ALERTS_JOB}",  # Bearer JOBS_SECRET (R27)
 )
 
 
@@ -122,6 +126,7 @@ def create_app() -> FastAPI:
     app.include_router(payments.router, prefix=API_PREFIX)
     app.include_router(jobs.router, prefix=API_PREFIX)
     app.include_router(marketplace.router, prefix=API_PREFIX)
+    app.include_router(push.router, prefix=API_PREFIX)
     for admin in (
         admin_exports,  # first: …/export.xlsx must not reach a /{id} route
         admin_branding,
@@ -141,6 +146,8 @@ def create_app() -> FastAPI:
         admin_marketplace_pricing,
         admin_marketplace,
         admin_media,
+        admin_notifications,
+        admin_push_broadcasts,
         admin_content,
     ):
         app.include_router(admin.router, prefix=API_PREFIX)

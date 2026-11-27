@@ -14,6 +14,7 @@ from app.models.base import utcnow
 from app.models.contact import ContactMessage
 from app.schemas.contact import ContactIn
 from app.services import content as content_service
+from app.services import push
 
 log = logging.getLogger(__name__)
 
@@ -74,6 +75,7 @@ async def submit(
         name=body.name, email=email, phone=body.phone.strip(), message=body.message, ip=ip
     )
     session.add(row)
+    await push.contact_message(session)
     await session.commit()
 
     text = (

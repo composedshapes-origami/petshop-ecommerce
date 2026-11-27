@@ -5,6 +5,7 @@ import type { Route } from "./+types/payment";
 import type { CustomerOrderRead, PaymentSession } from "~/api/generated/api";
 import { useOrder, usePaymentSession, useSimulatePayment } from "~/api/queries/checkout";
 import { OrderSummary } from "~/components/orders/OrderSummary";
+import { PushOptInCard } from "~/components/push/PushOptInCard";
 import { t } from "~/i18n/id";
 import { fmtDateTime } from "~/lib/admin/format";
 import { trackPurchaseOnce } from "~/lib/analytics";
@@ -61,6 +62,10 @@ export default function Payment() {
         ) : (
           <>
             <StatusPanel order={order.data} />
+            {/* After the order is placed (R27): offer updates for it, never prompt on load. */}
+            {["cancelled", "expired", "refunded"].includes(order.data.status) ? null : (
+              <PushOptInCard />
+            )}
             <OrderSummary order={order.data} />
           </>
         )}

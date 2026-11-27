@@ -22,6 +22,11 @@ x-backend-prod-env: &backend-prod-env
   STORAGE_BACKEND: local
   MEDIA_DIR: /var/data/media
   MEDIA_PUBLIC_URL: https://${DOMAIN}/media
+  # Push (R27, D46): set all three in .env or none (off). The worker sends from the outbox.
+  VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+  VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+  VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+  PUSH_DELIVERY: worker
 
 services:
   db:

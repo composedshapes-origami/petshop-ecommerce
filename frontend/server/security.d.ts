@@ -14,6 +14,8 @@ export function contentSecurityPolicy(options: {
   analytics?: boolean;
 }): string;
 export function securityHeaders(options: { https: boolean }): Record<string, string>;
+export const SERVICE_WORKER_FILE: string;
+export function staticFileHeaders(filePath: string): Record<string, string>;
 export function clientIp(
   req: { headers: Record<string, string | string[] | undefined>; ip?: string },
   header: string | undefined,

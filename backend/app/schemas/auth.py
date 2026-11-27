@@ -49,3 +49,8 @@ class TokenRead(BaseModel):
     token_type: Literal["bearer"] = "bearer"  # noqa: S105
     expires_in: int
     user: MeRead
+
+
+class LogoutIn(BaseModel):
+    push_endpoint: str | None = Field(default=None, max_length=1000)
+    """This browser's push endpoint, if it has one: its subscription is deleted (R27, D46)."""
