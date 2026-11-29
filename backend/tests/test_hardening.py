@@ -280,6 +280,64 @@ async def test_middleware_answers_429_with_retry_after() -> None:
     assert set(health) == {200}
 
 
+def _verify_app(good_code: str = "123456") -> Starlette:
+    async def verify(request: Request) -> JSONResponse:
+        body = await request.json()
+        ok = body.get("code") == good_code
+        return JSONResponse({"ok": ok}, status_code=200 if ok else 400)
+
+    return Starlette(routes=[Route("/api/v1/auth/verify", verify, methods=["POST"])])
+
+
+async def test_login_verify_allows_5_wrong_codes_a_minute() -> None:
+    clock = Clock()
+    limiter = RateLimiter(clock)
+    app = RateLimitMiddleware(_verify_app(), settings=settings(), limiter=limiter)
+    async with client_for(app) as c:
+        wrong = [
+            (await c.post("/api/v1/auth/verify", json={"code": "000000"})).status_code
+            for _ in range(6)
+        ]
+        blocked = await c.post("/api/v1/auth/verify", json={"code": "123456"})
+        clock.now += 60
+        after = await c.post("/api/v1/auth/verify", json={"code": "123456"})
+    assert wrong == [400] * 5 + [429]
+    assert blocked.status_code == 429  # even the right code waits out the minute
+    assert blocked.json()["error"]["code"] == "RATE_LIMITED"
+    assert blocked.headers["retry-after"] == "60"
+    assert after.status_code == 200
+
+
+async def test_successful_logins_do_not_count() -> None:
+    app = RateLimitMiddleware(_verify_app(), settings=settings(), limiter=RateLimiter(Clock()))
+    async with client_for(app) as c:
+        good = [
+            (await c.post("/api/v1/auth/verify", json={"code": "123456"})).status_code
+            for _ in range(10)
+        ]
+        wrong = [
+            (await c.post("/api/v1/auth/verify", json={"code": "000000"})).status_code
+            for _ in range(6)
+        ]
+    assert good == [200] * 10
+    assert wrong == [400] * 5 + [429]
+
+
+async def test_wrong_codes_are_counted_per_ip() -> None:
+    limiter = RateLimiter(Clock())
+    app = RateLimitMiddleware(_verify_app(), settings=settings(), limiter=limiter)
+    async with client_for(app) as c:
+        for _ in range(5):
+            await c.post("/api/v1/auth/verify", json={"code": "000000"})
+        assert (await c.post("/api/v1/auth/verify", json={"code": "000000"})).status_code == 429
+    other = httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app, client=("10.0.0.10", 1234)),
+        base_url="http://shop.test",
+    )
+    async with other as c:
+        assert (await c.post("/api/v1/auth/verify", json={"code": "000000"})).status_code == 400
+
+
 async def test_global_limit_and_internal_calls() -> None:
     limiter = RateLimiter(Clock())
     s = settings(proxy_secret=SECRET)

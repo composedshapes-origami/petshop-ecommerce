@@ -515,3 +515,15 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
 - **The owner must check in GA:**
   - Enhanced measurement page views stay on.
   - **User-provided data collection is off.** The tag had automatic detection of emails, phones and addresses on, which contradicts D42's "no personal data to Google". That's a GA setting, not code. See `docs/ga4-setup.md`.
+
+### D48 · Login: 5 wrong codes per minute per IP — Accepted, 2026-11-29 (refines D21, D39)
+- **Context:** Iwan wants login capped at 5 wrong tries per minute. D39 allowed 30 code checks per 10 minutes per IP. The 5-wrong-tries burn (D21) only protects one code: someone can request a new code and keep guessing, or guess for many emails from one IP.
+- **Decision:**
+  - The `auth-verify` rule in `app/core/limits.py` is now **5 per 60 seconds per client IP, failures only**. It covers `POST /api/v1/auth/verify` for both the customer and admin scope.
+  - Every attempt is counted when it arrives, so parallel guesses can't all slip past, and **refunded if the response is a success** (status < 400). A wrong, expired, burned or malformed code counts.
+  - After 5 failures the IP gets `429 RATE_LIMITED` with `retry_after` and `Retry-After` for the rest of the minute, even with the right code.
+  - The IP is the trusted client IP from `ProxyMiddleware` (D39). Limits on code *sending* stay in Postgres and don't change.
+- **Why:** 5 a minute is plenty for someone mistyping a code and turns guessing across codes into a crawl. It reuses the existing limiter.
+- **Trade-offs:** in memory per process like the rest of D39, so compose.prod's 2 workers allow up to 10. Shoppers behind one shared IP (office or carrier NAT) share the 5 failures.
+- **Rejected:** SlowAPI. It would add a dependency and a second rate-limit mechanism for what one rule in `limits.py` already does, and it can't easily count only failures.
+
