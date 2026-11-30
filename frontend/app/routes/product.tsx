@@ -139,9 +139,9 @@ function ProductView({ slug }: { slug: string }) {
       <PageHero
         title={p.name}
         crumbs={[
-          { label: t.shop.title, to: "/shop" },
+          { label: t.shop.title, to: "/belanja" },
           ...(p.category_name && p.category_slug
-            ? [{ label: p.category_name, to: `/shop?kategori=${p.category_slug}` }]
+            ? [{ label: p.category_name, to: `/belanja?kategori=${p.category_slug}` }]
             : []),
           { label: p.name },
         ]}
@@ -270,7 +270,7 @@ function ProductView({ slug }: { slug: string }) {
               {p.tags.map((tag) => (
                 <li key={tag}>
                   <Link
-                    to={`/shop?q=${encodeURIComponent(tag)}`}
+                    to={`/belanja?q=${encodeURIComponent(tag)}`}
                     className="rounded-full bg-card px-3 py-1 text-sm hover:bg-aqua-100"
                   >
                     #{tag}

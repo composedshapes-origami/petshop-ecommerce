@@ -53,6 +53,8 @@ async def test_sitemap_lists_only_public_pages(
     assert paths[: len(STATIC_PATHS)] == list(STATIC_PATHS)
     assert f"/produk/{live.slug}" in paths
     assert "/blog/tips-kucing" in paths
+    assert "/belanja" in paths  # D48: one shop page; the old URLs 301 there
+    assert not {"/shop", "/anjing", "/kucing"} & set(paths)
     for path in (
         f"/produk/{hidden.slug}",
         f"/produk/{gone.slug}",

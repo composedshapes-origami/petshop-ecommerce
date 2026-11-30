@@ -308,7 +308,7 @@ async def test_menu_builder_round_trip(client: httpx.AsyncClient, session: Async
     assert [n["text"] for n in public["nodes"]] == ["Beranda", "Belanja", "Promo"]
     assert [c["text"] for c in public["nodes"][1]["children"]] == ["Anjing", "Kucing"]
     [row] = await log_rows(session, entity="menu", action="update")
-    assert row.details == {"added": 5, "updated": 0, "removed": 7}
+    assert row.details == {"added": 5, "updated": 0, "removed": 5}  # seeded header (0028)
 
 
 async def test_menu_rules(client: httpx.AsyncClient, session: AsyncSession) -> None:

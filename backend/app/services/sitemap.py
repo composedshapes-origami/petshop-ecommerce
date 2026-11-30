@@ -21,9 +21,7 @@ MAX_ENTRIES = 50_000
 
 STATIC_PATHS = (
     "/",
-    "/shop",
-    "/anjing",
-    "/kucing",
+    "/belanja",
     "/blog",
     "/faq",
     "/tentang-kami",

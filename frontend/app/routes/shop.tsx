@@ -14,32 +14,26 @@ import { searchTermOf, track } from "~/lib/analytics";
 import { storeNameFrom } from "~/lib/meta";
 import { PAGE_SIZE, parseShopParams, SORTS, withParams } from "~/lib/shopParams";
 
-/** P2 /shop, P4 /anjing, P5 /kucing: one page, the pet is fixed by the route. */
-function fixedPet(pathname: string): "dog" | "cat" | undefined {
-  if (pathname === "/anjing") return "dog";
-  if (pathname === "/kucing") return "cat";
-  return undefined;
-}
-
-const TITLES = { "/anjing": t.shop.dogTitle, "/kucing": t.shop.catTitle } as const;
+/**
+ * P2 /belanja: the one shop page for dog, cat and "both" products (D48). The pet is a
+ * filter (`?jenis=dog|cat`); "both" products show under either pet.
+ */
 
 export async function loader({ request }: Route.LoaderArgs) {
   const url = new URL(request.url);
-  const pet = fixedPet(url.pathname);
-  const query = parseShopParams(url.searchParams, pet);
+  const query = parseShopParams(url.searchParams);
   const queryClient = new QueryClient();
   await Promise.all([
     queryClient.prefetchQuery(productsQuery(query)),
     queryClient.prefetchQuery(facetsQuery(query.pet_type ?? null)),
     queryClient.prefetchQuery(categoriesQuery()),
   ]);
-  return { dehydratedState: dehydrate(queryClient), path: url.pathname };
+  return { dehydratedState: dehydrate(queryClient) };
 }
 
-export function meta({ matches, data, location }: Route.MetaArgs) {
+export function meta({ matches, location }: Route.MetaArgs) {
   const store = storeNameFrom(matches);
-  const path = (data?.path ?? "/shop") as keyof typeof TITLES | "/shop";
-  const title = path === "/shop" ? t.shop.title : TITLES[path];
+  const title = t.shop.title;
   // Filtered and paged views point at the clean URL, so they don't compete in search (M1).
   return [
     { title: `${title} | ${store}` },
@@ -55,22 +49,19 @@ export function meta({ matches, data, location }: Route.MetaArgs) {
 export default function Shop(props: Route.ComponentProps) {
   return (
     <HydrationBoundary state={props.loaderData.dehydratedState}>
-      <ShopView {...props} />
+      <ShopView />
     </HydrationBoundary>
   );
 }
 
-function ShopView({ loaderData }: Route.ComponentProps) {
-  const path = loaderData.path;
-  const pet = fixedPet(path);
+function ShopView() {
   const [sp] = useSearchParams();
   const navigate = useNavigate();
-  const query = parseShopParams(sp, pet);
+  const query = parseShopParams(sp);
   const [layout, setLayout] = useState<"grid" | "list">("grid");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const { data, isError, isFetching, refetch } = useProducts(query);
   const facets = useQuery(facetsQuery(query.pet_type ?? null)).data;
-  const title = path === "/shop" ? t.shop.title : TITLES[path as keyof typeof TITLES];
 
   // One `search` per submitted term (R26): to GA4 (with consent) and to our own anonymous
   // log for "Kata kunci populer" (A22). Paging, sorting or filtering the same term doesn't count.
@@ -114,22 +105,20 @@ function ShopView({ loaderData }: Route.ComponentProps) {
             ))}
         </ul>
       </fieldset>
-      {!pet ? (
-        <fieldset>
-          <legend className="mb-2 font-semibold text-navy-900">{t.shop.petType}</legend>
-          <div className="flex gap-2">
-            {([null, "dog", "cat"] as const).map((p) => (
-              <Chip
-                key={p ?? "all"}
-                active={(query.pet_type ?? null) === p}
-                onClick={() => go({ jenis: p })}
-              >
-                {p === "dog" ? t.nav.dog : p === "cat" ? t.nav.cat : t.shop.allPets}
-              </Chip>
-            ))}
-          </div>
-        </fieldset>
-      ) : null}
+      <fieldset>
+        <legend className="mb-2 font-semibold text-navy-900">{t.shop.petType}</legend>
+        <div className="flex gap-2">
+          {([null, "dog", "cat"] as const).map((p) => (
+            <Chip
+              key={p ?? "all"}
+              active={(query.pet_type ?? null) === p}
+              onClick={() => go({ jenis: p })}
+            >
+              {p === "dog" ? t.nav.dog : p === "cat" ? t.nav.cat : t.shop.allPets}
+            </Chip>
+          ))}
+        </div>
+      </fieldset>
       {facets && facets.brands.length > 0 ? (
         <div>
           <label htmlFor="brand" className="mb-2 block font-semibold text-navy-900">
@@ -188,14 +177,7 @@ function ShopView({ loaderData }: Route.ComponentProps) {
 
   return (
     <>
-      <PageHero
-        title={title}
-        crumbs={
-          path === "/shop"
-            ? [{ label: t.shop.title }]
-            : [{ label: t.shop.title, to: "/shop" }, { label: title }]
-        }
-      />
+      <PageHero title={t.shop.title} crumbs={[{ label: t.shop.title }]} />
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 lg:grid-cols-[16rem_1fr]">
         <aside aria-label={t.shop.filters}>
           <button

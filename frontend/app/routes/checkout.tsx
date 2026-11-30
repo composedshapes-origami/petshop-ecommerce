@@ -83,7 +83,7 @@ export default function Checkout() {
         ) : empty || !cart ? (
           <div>
             <p className="text-muted">{c.emptyCart}</p>
-            <Link to="/shop" className="mt-3 inline-block font-semibold text-navy-900 underline">
+            <Link to="/belanja" className="mt-3 inline-block font-semibold text-navy-900 underline">
               {t.cart.continue}
             </Link>
           </div>

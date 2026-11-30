@@ -12,9 +12,7 @@ import { useSession } from "~/stores/session";
 // server-side with usednd-menu's buildTree() (D19).
 const NAV = [
   { to: "/", label: t.nav.home },
-  { to: "/shop", label: t.nav.shop },
-  { to: "/anjing", label: t.nav.dog },
-  { to: "/kucing", label: t.nav.cat },
+  { to: "/belanja", label: t.nav.shop },
   { to: "/tentang-kami", label: t.nav.about },
   { to: "/blog", label: t.nav.blog },
   { to: "/kontak", label: t.nav.contact },

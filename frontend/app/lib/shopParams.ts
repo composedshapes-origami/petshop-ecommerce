@@ -1,6 +1,6 @@
 import type { ShopQuery } from "~/api/queries/catalog";
 
-/** URL ↔ filters for P2/P4/P5. Page and filters live in the URL so links work and share (R5). */
+/** URL ↔ filters for P2 /belanja (D48). Page and filters live in the URL so links work and share (R5). */
 export const SORTS = ["newest", "price_asc", "price_desc", "best_selling"] as const;
 export type Sort = (typeof SORTS)[number];
 export const PAGE_SIZE = 12;
@@ -10,7 +10,7 @@ const toInt = (v: string | null): number | undefined => {
   return Number(v);
 };
 
-export function parseShopParams(sp: URLSearchParams, fixedPet?: "dog" | "cat"): ShopQuery {
+export function parseShopParams(sp: URLSearchParams): ShopQuery {
   const sort = sp.get("sort");
   const pet = sp.get("jenis");
   const q: ShopQuery = {
@@ -18,7 +18,7 @@ export function parseShopParams(sp: URLSearchParams, fixedPet?: "dog" | "cat"): 
     page_size: PAGE_SIZE,
     sort: SORTS.includes(sort as Sort) ? (sort as Sort) : "newest",
   };
-  const pt = fixedPet ?? (pet === "dog" || pet === "cat" ? pet : undefined);
+  const pt = pet === "dog" || pet === "cat" ? pet : undefined;
   if (pt) q.pet_type = pt;
   const text = sp.get("q")?.trim();
   if (text) q.q = text.slice(0, 100);
@@ -35,7 +35,7 @@ export function parseShopParams(sp: URLSearchParams, fixedPet?: "dog" | "cat"): 
   return q;
 }
 
-/** Only non-default values are written, so `/shop` stays clean. Changing a filter resets the page. */
+/** Only non-default values are written, so `/belanja` stays clean. Changing a filter resets the page. */
 export function withParams(
   sp: URLSearchParams,
   patch: Record<string, string | number | boolean | null | undefined>,

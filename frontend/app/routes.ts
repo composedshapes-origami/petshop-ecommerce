@@ -5,9 +5,11 @@ import { index, layout, prefix, route, type RouteConfig } from "@react-router/de
 export default [
   layout("routes/shop-layout.tsx", [
     index("routes/home.tsx"),
-    route("shop", "routes/shop.tsx", { id: "shop" }),
-    route("anjing", "routes/shop.tsx", { id: "shop-dog" }),
-    route("kucing", "routes/shop.tsx", { id: "shop-cat" }),
+    route("belanja", "routes/shop.tsx"),
+    // Old shop URLs (/shop, /anjing, /kucing) answer 301 to /belanja (D48).
+    route("shop", "routes/shop-redirect.ts", { id: "shop-old" }),
+    route("anjing", "routes/shop-redirect.ts", { id: "shop-old-dog" }),
+    route("kucing", "routes/shop-redirect.ts", { id: "shop-old-cat" }),
     route("produk/:slug", "routes/product.tsx"),
     route("faq", "routes/faq.tsx"),
     route("blog", "routes/blog.tsx"),
