@@ -9,6 +9,7 @@ import pytest
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
+from app.core.config import Settings
 from app.integrations.midtrans import signature, signature_ok
 from app.integrations.midtrans.fake import FakePaymentGateway
 from app.models.base import utcnow
@@ -35,6 +36,31 @@ def test_signature_is_sha512_of_the_four_fields() -> None:
     assert not signature_ok({**note, "gross_amount": "1.00"}, "kunci")
     assert not signature_ok({**note, "signature_key": None}, "kunci")
     assert not signature_ok(note, "kunci-lain")
+
+
+def test_pasted_keys_lose_surrounding_whitespace() -> None:
+    """A server key pasted with a trailing newline broke every webhook signature
+    ("tanda tangan salah") while the Status API still accepted it."""
+    settings = Settings(  # pyright: ignore[reportCallIssue]
+        app_env="test",
+        midtrans_server_key=" kunci\n",
+        midtrans_client_key="klien\t",
+        vapid_subject=" mailto:toko@example.com ",
+        vapid_public_key="pub\n",
+        vapid_private_key="priv\r\n",
+    )
+    assert settings.midtrans_server_key == "kunci"
+    assert settings.midtrans_client_key == "klien"
+    assert (settings.vapid_public_key, settings.vapid_private_key) == ("pub", "priv")
+    assert settings.vapid_subject == "mailto:toko@example.com"
+    sig = signature("PSH-261130-GVLD", "200", "92000.00", "kunci")
+    note = {
+        "order_id": "PSH-261130-GVLD",
+        "status_code": "200",
+        "gross_amount": "92000.00",
+        "signature_key": sig,
+    }
+    assert signature_ok(note, settings.midtrans_server_key)
 
 
 def test_method_names() -> None:
