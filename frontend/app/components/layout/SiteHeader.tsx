@@ -1,4 +1,5 @@
-import { Link, NavLink } from "react-router";
+import { useEffect, useId, useRef, useState } from "react";
+import { Link, NavLink, useLocation } from "react-router";
 
 import type { MediaRead } from "~/api/generated/api";
 import { BrandLogo } from "~/components/brand/BrandLogo";
@@ -24,7 +25,8 @@ export function SiteHeader({ storeName, logo }: { storeName: string; logo: Media
   const loggedIn = useSession((s) => s.status === "authenticated");
   return (
     <header className="sticky top-0 z-40 border-b border-navy-900/10 bg-white/80 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4">
+      <div className="relative mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 md:gap-6">
+        <MobileMenu />
         <Link to="/" className="shrink-0 font-display text-2xl font-bold text-navy-900">
           <BrandLogo
             image={logo}
@@ -114,5 +116,83 @@ export function SiteHeader({ storeName, logo }: { storeName: string; logo: Media
         </Link>
       </div>
     </header>
+  );
+}
+
+/** V3 on phones: the main nav folds into a hamburger left of the logo. */
+export function MobileMenu() {
+  // Open belongs to one location: following a link (or Back) closes it without an effect.
+  const { key } = useLocation();
+  const [openAt, setOpenAt] = useState<string | null>(null);
+  const open = openAt === key;
+  const setOpen = (next: boolean) => setOpenAt(next ? key : null);
+  const panelId = useId();
+  const button = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    panel.current?.querySelector("a")?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpenAt(null);
+      button.current?.focus();
+    };
+    const onPointer = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (!panel.current?.contains(target) && !button.current?.contains(target)) setOpenAt(null);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onPointer);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onPointer);
+    };
+  }, [open]);
+
+  return (
+    <div className="md:hidden">
+      <button
+        ref={button}
+        type="button"
+        aria-expanded={open}
+        aria-controls={panelId}
+        aria-label={open ? t.nav.closeMenu : t.nav.openMenu}
+        data-testid="menu-button"
+        onClick={() => setOpen(!open)}
+        className="-ml-2 inline-flex size-11 items-center justify-center rounded-full hover:bg-card"
+      >
+        <svg aria-hidden viewBox="0 0 24 24" className="size-6 fill-none stroke-navy-900 stroke-2">
+          {open ? (
+            <path d="M6 6l12 12M18 6L6 18" strokeLinecap="round" />
+          ) : (
+            <path d="M4 7h16M4 12h16M4 17h16" strokeLinecap="round" />
+          )}
+        </svg>
+      </button>
+      <nav
+        ref={panel}
+        id={panelId}
+        aria-label="Menu"
+        hidden={!open}
+        className="absolute inset-x-0 top-full border-b border-navy-900/10 bg-white shadow-lg"
+      >
+        <ul className="mx-auto flex max-w-6xl flex-col px-4 py-2">
+          {NAV.map((item) => (
+            <li key={item.to}>
+              <NavLink
+                to={item.to}
+                end
+                className={({ isActive }) =>
+                  `flex min-h-12 items-center rounded-lg px-3 text-base ${isActive ? "bg-card font-semibold text-navy-900" : "text-navy-900 hover:bg-card"}`
+                }
+              >
+                {item.label}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </div>
   );
 }
