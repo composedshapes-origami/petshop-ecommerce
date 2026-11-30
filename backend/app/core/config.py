@@ -10,6 +10,26 @@ _DEV_SECRET = "dev-only-change-me-never-use-in-production"  # noqa: S105
 _PLAIN_PG_SCHEMES = {"postgres", "postgresql"}
 
 
+_PASTED_KEYS = (
+    "kiriminaja_api_key",
+    "midtrans_server_key",
+    "midtrans_client_key",
+    "marketplace_token_key",
+    "shopee_partner_id",
+    "shopee_partner_key",
+    "tiktok_shop_app_key",
+    "tiktok_shop_app_secret",
+    "lazada_app_key",
+    "lazada_app_secret",
+    "blibli_client_id",
+    "blibli_client_key",
+    "vapid_public_key",
+    "vapid_private_key",
+    "vapid_subject",
+)
+"""Third-party keys someone pastes by hand; surrounding whitespace is never part of them."""
+
+
 class Settings(BaseSettings):
     """All runtime configuration. Every field is an env var (see .env.example)."""
 
@@ -191,6 +211,14 @@ class Settings(BaseSettings):
     @property
     def midtrans_is_sandbox(self) -> bool:
         return not self.is_production if self.midtrans_sandbox is None else self.midtrans_sandbox
+
+    @field_validator(*_PASTED_KEYS, mode="before")
+    @classmethod
+    def _strip_pasted_key(cls, value: object) -> object:
+        """Keys pasted into a dashboard often carry a trailing space or newline. Midtrans
+        ignores it on API calls but not in our webhook signature check, so every
+        notification failed as "tanda tangan salah" while payments still settled."""
+        return value.strip() if isinstance(value, str) else value
 
     @field_validator("database_url")
     @classmethod
