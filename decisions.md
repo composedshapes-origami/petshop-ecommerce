@@ -506,6 +506,17 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
   - **One broadcast per WIB day** is a partial unique index, so a second one can't slip in even from two admins at once.
   - **Render:** a `petshop-push-alerts` cron every 10 minutes (reminders, unprocessed orders, reorder dates, expiring connections, scheduled broadcasts), plus the shop's lazy sweep. The reminder can be up to 10 minutes late with no shop traffic.
 
+### D48 · One Belanja page for dog, cat and "both" products — Accepted, 2026-11-30 (changes P2, P4, P5, V3)
+- **Context:** the storefront had three ways into the same catalog: "Belanja" (`/shop`) plus "Anjing" (`/anjing`) and "Kucing" (`/kucing`) in the header, and the A13 header menu pointed "Belanja" at `/belanja`, which didn't exist (404). The client wants one Belanja.
+- **Decision:**
+  - **P2 lives at `/belanja`**, the Indonesian slug the menu already used. It's the only shop page and sells `dog`, `cat` and `both` products.
+  - **The pet is a filter, not a page:** Semua / Anjing / Kucing chips, `?jenis=dog|cat` in the URL. `both` products show under either pet (unchanged backend rule: `pet_type IN (pet, 'both')`).
+  - **Old URLs answer 301:** `/shop` → `/belanja`, `/anjing` → `/belanja?jenis=dog`, `/kucing` → `/belanja?jenis=cat`. Other query params carry over, so old links, sent push URLs and search results keep working.
+  - **Menus:** the header has one "Belanja" with no sub-items. Migration 0028 removes the seeded Anjing/Kucing sub-items from the header and points the footer's Anjing/Kucing links at the filtered shop. It only touches rows that still hold the seeded URLs, so staff edits in A13 stay.
+  - **Home pet cards** (V6 item 2) and the footer link to the filtered shop. The sitemap lists `/belanja` only.
+- **Why:** one place to shop is simpler for customers, and pages that differ only by a filter compete with each other in search.
+- **Rejected:** keeping `/anjing` and `/kucing` as landing pages (the client asked for one Belanja), and keeping `/shop` (an English slug next to `/keranjang`, `/produk`, `/kontak`).
+
 ### D47 · GA4 page views come from enhanced measurement, not from our code — Accepted, 2026-11-25 (refines D42)
 - **What we saw on the live site:** every page was counted twice. The shop's Google tag has enhanced measurement on, which sends a `page_view` on load and on every history change (marked `_ee=1`). Our code (D42) sent its own `page_view` on every route change as well. `send_page_view: false` in the config doesn't stop the enhanced-measurement one.
 - **Decision:**

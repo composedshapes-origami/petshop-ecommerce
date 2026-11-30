@@ -51,7 +51,7 @@ export default function Wishlist() {
             <p className="font-display text-2xl text-navy-900">{t.wishlist.empty}</p>
             <p className="mt-2 text-muted">{t.wishlist.emptyHint}</p>
             <Link
-              to="/shop"
+              to="/belanja"
               className="mt-6 inline-flex min-h-12 items-center rounded-full bg-sun-400 px-7 font-semibold text-navy-900 hover:bg-sun-500"
             >
               {t.wishlist.browse}

@@ -223,8 +223,6 @@ export const id = {
   },
   shop: {
     title: "Belanja",
-    dogTitle: "Untuk Anjing",
-    catTitle: "Untuk Kucing",
     breadcrumb: "Jejak halaman",
     results: (n: number) => `${n} produk`,
     empty: "Belum ada produk yang cocok. Coba kurangi filter.",

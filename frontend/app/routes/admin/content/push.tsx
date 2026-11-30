@@ -173,7 +173,7 @@ function Page() {
 const EMPTY: BroadcastForm = {
   title: "",
   body: "",
-  url: "/shop",
+  url: "/belanja",
   image_url: "",
   when: "now",
   at: "",
@@ -213,7 +213,7 @@ function Composer() {
         <Field
           label="Tautan saat diketuk"
           required
-          hint="Halaman toko, misalnya /shop atau /blog/promo-akhir-tahun"
+          hint="Halaman toko, misalnya /belanja atau /blog/promo-akhir-tahun"
           error={errors.of("url")}
         >
           {(id) => <Input id={id} value={f.url} onChange={(e) => set("url", e.target.value)} />}

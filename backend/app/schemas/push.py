@@ -83,7 +83,7 @@ class PushBroadcastIn(BaseModel):
     title: _Title
     body: _Body
     url: Annotated[str, StringConstraints(min_length=1, max_length=300, strip_whitespace=True)]
-    """A path on our own site, such as /shop or /blog/promo-akhir-tahun."""
+    """A path on our own site, such as /belanja or /blog/promo-akhir-tahun."""
     image_url: _Image | None = None
     send_at: datetime | None = None
     """None = now. A time in the future schedules it."""

@@ -88,7 +88,7 @@ export default function Orders() {
             <div className="rounded-card bg-card p-8 text-center">
               <p className="text-navy-700">{group === "all" ? o.empty : o.emptyTab}</p>
               <Link
-                to="/shop"
+                to="/belanja"
                 className="mt-4 inline-flex min-h-11 items-center rounded-full bg-navy-900 px-6 font-semibold text-white"
               >
                 {o.startShopping}

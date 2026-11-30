@@ -33,8 +33,8 @@ describe("parseShopParams", () => {
     const q = parseShopParams(new URLSearchParams("hal=-2&sort=hack&jenis=bird&min=abc&max=1e9"));
     expect(q).toEqual({ page: 1, page_size: 12, sort: "newest" });
   });
-  it("a category page can't be switched to the other pet", () => {
-    expect(parseShopParams(new URLSearchParams("jenis=cat"), "dog").pet_type).toBe("dog");
+  it("the pet comes from ?jenis= (D48: no fixed-pet pages)", () => {
+    expect(parseShopParams(new URLSearchParams("jenis=cat")).pet_type).toBe("cat");
   });
 });
 
@@ -54,5 +54,22 @@ describe("pageWindow", () => {
     expect(pageWindow(6, 20)).toEqual([1, "gap", 5, 6, 7, "gap", 20]);
     expect(pageWindow(1, 3)).toEqual([1, 2, 3]);
     expect(pageWindow(1, 1)).toEqual([1]);
+  });
+});
+
+describe("old shop URLs (D48)", () => {
+  const go = async (path: string) => {
+    const { loader } = await import("~/routes/shop-redirect");
+    return loader({ request: new Request(`https://toko.example${path}`) } as never);
+  };
+  it.each([
+    ["/shop", "/belanja"],
+    ["/shop?q=kalung&hal=2", "/belanja?q=kalung&hal=2"],
+    ["/anjing", "/belanja?jenis=dog"],
+    ["/kucing?sort=price_asc", "/belanja?sort=price_asc&jenis=cat"],
+  ])("%s → 301 %s", async (from, to) => {
+    const r = await go(from);
+    expect(r.status).toBe(301);
+    expect(r.headers.get("Location")).toBe(to);
   });
 });

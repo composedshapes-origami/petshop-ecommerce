@@ -7,6 +7,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
+import sqlalchemy as sa
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
@@ -61,6 +62,7 @@ _LATER_NODES = [
     _migration("20261125_0027_push_notifications.py"),
 ]
 _PUSH = _LATER_NODES[-1]
+_BELANJA = _migration("20261130_0028_single_belanja.py")  # D48: one shop page
 
 
 async def seed_rbac(session: AsyncSession) -> None:
@@ -91,6 +93,8 @@ async def seed_rbac(session: AsyncSession) -> None:
     add("header", _SEED.HEADER_MENU)
     add("footer", _SEED.FOOTER_MENU)
     await session.flush()
+    for sql, params in _BELANJA.UPGRADE:
+        await session.exec(sa.text(sql).bindparams(**params))  # type: ignore[call-overload]
     for module in _LATER_NODES:
         await _add_later_nodes(
             session,

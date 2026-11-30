@@ -41,7 +41,7 @@ export default function Cart() {
           <div>
             <p className="text-muted">{t.cart.empty}</p>
             <Link
-              to="/shop"
+              to="/belanja"
               className="mt-4 inline-flex min-h-11 items-center rounded-full bg-sun-400 px-6 font-semibold text-navy-900 hover:bg-sun-500"
             >
               {t.cart.continue}
@@ -88,7 +88,10 @@ export default function Cart() {
               >
                 {mode === "server" ? t.cart.checkout : t.cart.loginToCheckout}
               </Link>
-              <Link to="/shop" className="mt-3 block text-center text-sm text-navy-700 underline">
+              <Link
+                to="/belanja"
+                className="mt-3 block text-center text-sm text-navy-700 underline"
+              >
                 {t.cart.continue}
               </Link>
             </aside>
