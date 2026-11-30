@@ -23,6 +23,8 @@ export const id = {
     cart: "Keranjang",
     account: "Akun",
     login: "Masuk",
+    openMenu: "Buka menu",
+    closeMenu: "Tutup menu",
   },
   home: {
     title: "Camilan & kebutuhan anjing dan kucing",
