@@ -100,6 +100,8 @@ class Rule:
     window_seconds: int
     matches: Callable[[str, str], bool]
     """(method, path) → does this rule count the request."""
+    failures_only: bool = False
+    """Count only requests that fail (status ≥ 400): a successful one is refunded."""
 
 
 def _post(pattern: str) -> Callable[[str, str], bool]:
@@ -118,8 +120,9 @@ def _reads(prefix: str) -> Callable[[str, str], bool]:
 V1 = "/api/v1"
 # A request counts against the first matching specific rule *and* the global one.
 RULES: tuple[Rule, ...] = (
-    # Guessing codes for many emails from one IP. Each code also burns after 5 tries (D21).
-    Rule("auth-verify", 30, 600, _post(f"{V1}/auth/verify")),
+    # 5 wrong login codes a minute per IP, across codes and emails (D49). Each code
+    # also burns after 5 wrong tries (D21). A successful login doesn't count.
+    Rule("auth-verify", 5, 60, _post(f"{V1}/auth/verify"), failures_only=True),
     Rule("auth-refresh", 60, 60, _post(f"{V1}/auth/(refresh|logout)")),
     # Placing orders reserves stock (D9); a script could lock the shelf for 24 h.
     Rule("checkout", 10, 600, _post(f"{V1}/checkout")),
@@ -161,6 +164,13 @@ class RateLimiter:
         self.windows[key] = (start, count + 1)
         return None
 
+    def refund(self, rule: Rule, ip: str) -> None:
+        """Takes back one counted request, e.g. a login that succeeded."""
+        key = (rule.name, ip)
+        if key in self.windows:
+            start, count = self.windows[key]
+            self.windows[key] = (start, max(0, count - 1))
+
     def _sweep(self, now: float) -> None:
         longest = max(r.window_seconds for r in (*RULES, GLOBAL))
         self.windows = {k: v for k, v in self.windows.items() if now - v[0] < longest}
@@ -187,6 +197,7 @@ class RateLimitMiddleware:
         path: str = scope["path"]
         client = scope.get("client")
         ip = client[0] if client else "unknown"
+        specific: Rule | None = None
         if path not in NOT_LIMITED:
             specific = next((r for r in RULES if r.matches(method, path)), None)
             for rule in (specific, GLOBAL):
@@ -203,7 +214,24 @@ class RateLimitMiddleware:
                     response.headers["Retry-After"] = str(wait)
                     await response(scope, receive, send)
                     return
-        await self.app(scope, receive, send)
+        if specific is None or not specific.failures_only:
+            await self.app(scope, receive, send)
+            return
+
+        # Counted up front so parallel guesses can't all slip past; refunded on success.
+        status = 500
+
+        async def watching_send(message: Message) -> None:
+            nonlocal status
+            if message["type"] == "http.response.start":
+                status = message["status"]
+            await send(message)
+
+        try:
+            await self.app(scope, receive, watching_send)
+        finally:
+            if status < 400:
+                self.limiter.refund(specific, ip)
 
 
 def _header(scope: Scope, name: bytes) -> str | None:

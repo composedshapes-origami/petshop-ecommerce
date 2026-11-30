@@ -506,6 +506,16 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
   - **One broadcast per WIB day** is a partial unique index, so a second one can't slip in even from two admins at once.
   - **Render:** a `petshop-push-alerts` cron every 10 minutes (reminders, unprocessed orders, reorder dates, expiring connections, scheduled broadcasts), plus the shop's lazy sweep. The reminder can be up to 10 minutes late with no shop traffic.
 
+### D47 · GA4 page views come from enhanced measurement, not from our code — Accepted, 2026-11-25 (refines D42)
+- **What we saw on the live site:** every page was counted twice. The shop's Google tag has enhanced measurement on, which sends a `page_view` on load and on every history change (marked `_ee=1`). Our code (D42) sent its own `page_view` on every route change as well. `send_page_view: false` in the config doesn't stop the enhanced-measurement one.
+- **Decision:**
+  - The storefront sends **no `page_view` of its own**. Enhanced measurement's page views, including "Page changes based on browser history events", **must stay on** in the GA4 web stream; turning them off would stop page views entirely. Its titles are right, because React Router updates `<title>` before GA reads it. Checked live: exactly one `page_view` per page, with the right URL and title.
+  - **Ad tags after a late "Terima":** GA's automatic page view reads only the address bar. `page_location` and `campaign_*` in the config are ignored for it (both checked against the live tag). So on a fresh "Terima", `tagAddressBar()` puts this tab's ad tags back into the URL with `history.replaceState`, right before gtag.js loads. That's before GA's history listener exists, so it adds no extra page view, and the next navigation drops the tags. With consent already stored, GA saw the landing URL itself.
+  - **The cookie-domain message stays on onrender.com.** The real tag ignores the page's `cookie_domain` (hostname or `none`) and first probes the top domain. On `*.onrender.com` that's a public suffix, so Firefox logs "Cookie _ga… has been rejected for invalid domain" before GA stores the cookie on the hostname. It's harmless, and it goes away on the shop's own domain. `cookie_domain` stays in the config as a best effort (PR #25).
+- **The owner must check in GA:**
+  - Enhanced measurement page views stay on.
+  - **User-provided data collection is off.** The tag had automatic detection of emails, phones and addresses on, which contradicts D42's "no personal data to Google". That's a GA setting, not code. See `docs/ga4-setup.md`.
+
 ### D48 · One Belanja page for dog, cat and "both" products — Accepted, 2026-11-30 (changes P2, P4, P5, V3)
 - **Context:** the storefront had three ways into the same catalog: "Belanja" (`/shop`) plus "Anjing" (`/anjing`) and "Kucing" (`/kucing`) in the header, and the A13 header menu pointed "Belanja" at `/belanja`, which didn't exist (404). The client wants one Belanja.
 - **Decision:**
@@ -517,12 +527,14 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
 - **Why:** one place to shop is simpler for customers, and pages that differ only by a filter compete with each other in search.
 - **Rejected:** keeping `/anjing` and `/kucing` as landing pages (the client asked for one Belanja), and keeping `/shop` (an English slug next to `/keranjang`, `/produk`, `/kontak`).
 
-### D47 · GA4 page views come from enhanced measurement, not from our code — Accepted, 2026-11-25 (refines D42)
-- **What we saw on the live site:** every page was counted twice. The shop's Google tag has enhanced measurement on, which sends a `page_view` on load and on every history change (marked `_ee=1`). Our code (D42) sent its own `page_view` on every route change as well. `send_page_view: false` in the config doesn't stop the enhanced-measurement one.
+### D49 · Login: 5 wrong codes per minute per IP — Accepted, 2026-11-29 (refines D21, D39)
+- **Context:** Iwan wants login capped at 5 wrong tries per minute. D39 allowed 30 code checks per 10 minutes per IP. The 5-wrong-tries burn (D21) only protects one code: someone can request a new code and keep guessing, or guess for many emails from one IP.
 - **Decision:**
-  - The storefront sends **no `page_view` of its own**. Enhanced measurement's page views, including "Page changes based on browser history events", **must stay on** in the GA4 web stream; turning them off would stop page views entirely. Its titles are right, because React Router updates `<title>` before GA reads it. Checked live: exactly one `page_view` per page, with the right URL and title.
-  - **Ad tags after a late "Terima":** GA's automatic page view reads only the address bar. `page_location` and `campaign_*` in the config are ignored for it (both checked against the live tag). So on a fresh "Terima", `tagAddressBar()` puts this tab's ad tags back into the URL with `history.replaceState`, right before gtag.js loads. That's before GA's history listener exists, so it adds no extra page view, and the next navigation drops the tags. With consent already stored, GA saw the landing URL itself.
-  - **The cookie-domain message stays on onrender.com.** The real tag ignores the page's `cookie_domain` (hostname or `none`) and first probes the top domain. On `*.onrender.com` that's a public suffix, so Firefox logs "Cookie _ga… has been rejected for invalid domain" before GA stores the cookie on the hostname. It's harmless, and it goes away on the shop's own domain. `cookie_domain` stays in the config as a best effort (PR #25).
-- **The owner must check in GA:**
-  - Enhanced measurement page views stay on.
-  - **User-provided data collection is off.** The tag had automatic detection of emails, phones and addresses on, which contradicts D42's "no personal data to Google". That's a GA setting, not code. See `docs/ga4-setup.md`.
+  - The `auth-verify` rule in `app/core/limits.py` is now **5 per 60 seconds per client IP, failures only**. It covers `POST /api/v1/auth/verify` for both the customer and admin scope.
+  - Every attempt is counted when it arrives, so parallel guesses can't all slip past, and **refunded if the response is a success** (status < 400). A wrong, expired, burned or malformed code counts.
+  - After 5 failures the IP gets `429 RATE_LIMITED` with `retry_after` and `Retry-After` for the rest of the minute, even with the right code.
+  - The IP is the trusted client IP from `ProxyMiddleware` (D39). Limits on code *sending* stay in Postgres and don't change.
+- **Why:** 5 a minute is plenty for someone mistyping a code and turns guessing across codes into a crawl. It reuses the existing limiter.
+- **Trade-offs:** in memory per process like the rest of D39, so compose.prod's 2 workers allow up to 10. Shoppers behind one shared IP (office or carrier NAT) share the 5 failures.
+- **Rejected:** SlowAPI. It would add a dependency and a second rate-limit mechanism for what one rule in `limits.py` already does, and it can't easily count only failures.
+

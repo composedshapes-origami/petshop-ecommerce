@@ -311,6 +311,7 @@ There is **no password**, and **customers have no register page**. The same code
 - **Storage:** only an HMAC-SHA256 of the code is stored, keyed with `AUTH_CODE_SECRET`, in `login_codes(id, email, code_hash, expires_at, attempts, consumed_at, ip, created_at)`. Never store or log the plain code. In development it shows up in Mailpit only.
 - **Lifetime:** the code expires after **10 minutes** and works **once**. Requesting a new code invalidates the previous one for that email.
 - **Wrong guesses:** after **5** wrong tries the code is burned and the user must request a new one. Compare with `hmac.compare_digest`.
+- **Per-IP limit on wrong codes (D49):** `POST /api/v1/auth/verify` allows **5 failed attempts per minute per client IP**, shop and admin scope alike. The 6th gets `429 RATE_LIMITED` with `retry_after`, even with the right code. A successful verify is refunded, so it never counts. It's the `auth-verify` rule in `app/core/limits.py` (`failures_only=True`), no extra library. The burn rule protects one code; this one stops an IP guessing across new codes and emails.
 - **Send limits:**
   - Per email: 1 code every 60 seconds, 5 per hour.
   - Per IP: 20 per hour.
@@ -379,7 +380,7 @@ There is **no password**, and **customers have no register page**. The same code
 
 ### Abuse limits (D39)
 - **Body caps:** 1 MiB by default (`MAX_BODY_BYTES`), multipart uploads under `/api/v1/admin/` get `UPLOAD_MAX_BYTES` + 64 KiB, the /api proxy refuses anything over 10 MiB + 64 KiB. `413 BODY_TOO_LARGE`.
-- **Per-IP rate limits** (`app/core/limits.py`, in memory per process): checkout, order payment, checkout quotes, cart and address writes, code verify, refresh/logout, catalog reads, shipping lookups, each webhook, and 600/min across all of /api. `429 RATE_LIMITED` with `retry_after` and `Retry-After`. Add a rule there for any new expensive or abusable endpoint. Login-code and voucher limits stay in Postgres (exact, shared).
+- **Per-IP rate limits** (`app/core/limits.py`, in memory per process): checkout, order payment, checkout quotes, cart and address writes, wrong login codes (5/min, failures only, D49), refresh/logout, catalog reads, shipping lookups, each webhook, and 600/min across all of /api. `429 RATE_LIMITED` with `retry_after` and `Retry-After`. Add a rule there for any new expensive or abusable endpoint. Login-code and voucher limits stay in Postgres (exact, shared).
 - **Tokens never live in `localStorage`.** The access token is in memory (Zustand session store) and the refresh token is an httpOnly cookie, so an XSS bug can't read a long-lived credential.
 - **Uploads:** images are re-encoded with Pillow to WebP/AVIF and JPEG. SVG, HTML and anything else is rejected, and the original file is never served. Stored files get a fixed `Content-Type` and `Content-Disposition: inline` (S3 objects and `/media` alike, D43).
 - **Emails:** Jinja2 templates with `autoescape=True`. Order notes, names and addresses are escaped.

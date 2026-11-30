@@ -2,6 +2,7 @@
 
 import re
 from datetime import timedelta
+from typing import cast
 
 import httpx
 import pytest
@@ -12,6 +13,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from app.integrations.email import RecordingEmailSender
 from app.models.auth import LoginCode, RefreshToken, User
 from app.services.auth import utcnow
+from tests.conftest import FRONTEND_ORIGIN
 
 pytestmark = pytest.mark.db
 
@@ -199,8 +201,20 @@ async def test_wrong_codes_count_down_then_lock(
         }
     fifth = await verify(client, wrong)
     assert fifth.json()["error"]["code"] == "CODE_LOCKED"
-    # Burned: even the right code no longer works.
-    assert (await verify(client, right)).json()["error"]["code"] == "CODE_LOCKED"
+    # 5 wrong codes this minute from this IP: it waits, even with the right code (D49).
+    sixth = await verify(client, right)
+    assert sixth.status_code == 429
+    assert sixth.json()["error"]["code"] == "RATE_LIMITED"
+    # Burned: from another IP the right code still doesn't work.
+    transport = cast(httpx.ASGITransport, client._transport)  # pyright: ignore[reportPrivateUsage]
+    app = transport.app
+    other = httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app, client=("127.0.0.2", 123)),
+        base_url="http://localhost",
+        headers={"Origin": FRONTEND_ORIGIN},
+    )
+    async with other:
+        assert (await verify(other, right)).json()["error"]["code"] == "CODE_LOCKED"
 
 
 async def test_expired_code(

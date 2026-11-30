@@ -276,7 +276,8 @@ The screenshots are the **Petly** HTML template. Use them for layout, spacing, c
   - **XSS.** React's escaping is kept, and raw HTML renders only through one sanitised component (rich text sanitised server-side with `nh3` on save and in the browser with DOMPurify). JSON-LD is escaped. `javascript:` links are rejected. A nonce-based Content-Security-Policy is enforced. Tokens are never in `localStorage`. Uploads are re-encoded images only (no SVG). Excel exports are protected from formula injection.
   - No passwords are stored (R20). Login codes are stored only as an HMAC-SHA256, expire in 10 minutes, work once, and are burned after 5 wrong tries.
   - JWT access token (15 min) plus a rotating refresh token in an httpOnly, Secure, SameSite=Lax cookie.
-  - Rate limits on login-code sending (per email: 1 a minute, 5 an hour; per IP: 20 an hour), code verification and voucher check.
+  - Rate limits on login-code sending (per email: 1 a minute, 5 an hour; per IP: 20 an hour) and voucher check.
+  - **Login: at most 5 wrong codes per minute per IP**, on `/masuk` and `/admin/masuk` alike. After the 5th the IP waits out the minute (`429`), even with the right code. Successful logins don't count (D49).
   - Input validated by Pydantic. Admin routes check roles and permissions on the server (D26).
   - Secrets live only in env vars, never in the repo.
   - Dependency audits (`pip-audit`, `bun audit`) in CI, and an OWASP ZAP baseline scan of staging before launch.
