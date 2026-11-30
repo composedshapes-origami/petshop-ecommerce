@@ -9,9 +9,9 @@ const COLUMNS = [
   {
     title: "Belanja",
     links: [
-      { to: "/shop", label: "Semua produk" },
-      { to: "/anjing", label: "Untuk anjing" },
-      { to: "/kucing", label: "Untuk kucing" },
+      { to: "/belanja", label: "Semua produk" },
+      { to: "/belanja?jenis=dog", label: "Untuk anjing" },
+      { to: "/belanja?jenis=cat", label: "Untuk kucing" },
       { to: "/wishlist", label: "Wishlist" },
     ],
   },

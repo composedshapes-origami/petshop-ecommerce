@@ -516,7 +516,18 @@ Every decision that shapes the build, with the reason for it. Newest entries go 
   - Enhanced measurement page views stay on.
   - **User-provided data collection is off.** The tag had automatic detection of emails, phones and addresses on, which contradicts D42's "no personal data to Google". That's a GA setting, not code. See `docs/ga4-setup.md`.
 
-### D48 · Login: 5 wrong codes per minute per IP — Accepted, 2026-11-29 (refines D21, D39)
+### D48 · One Belanja page for dog, cat and "both" products — Accepted, 2026-11-30 (changes P2, P4, P5, V3)
+- **Context:** the storefront had three ways into the same catalog: "Belanja" (`/shop`) plus "Anjing" (`/anjing`) and "Kucing" (`/kucing`) in the header, and the A13 header menu pointed "Belanja" at `/belanja`, which didn't exist (404). The client wants one Belanja.
+- **Decision:**
+  - **P2 lives at `/belanja`**, the Indonesian slug the menu already used. It's the only shop page and sells `dog`, `cat` and `both` products.
+  - **The pet is a filter, not a page:** Semua / Anjing / Kucing chips, `?jenis=dog|cat` in the URL. `both` products show under either pet (unchanged backend rule: `pet_type IN (pet, 'both')`).
+  - **Old URLs answer 301:** `/shop` → `/belanja`, `/anjing` → `/belanja?jenis=dog`, `/kucing` → `/belanja?jenis=cat`. Other query params carry over, so old links, sent push URLs and search results keep working.
+  - **Menus:** the header has one "Belanja" with no sub-items. Migration 0028 removes the seeded Anjing/Kucing sub-items from the header and points the footer's Anjing/Kucing links at the filtered shop. It only touches rows that still hold the seeded URLs, so staff edits in A13 stay.
+  - **Home pet cards** (V6 item 2) and the footer link to the filtered shop. The sitemap lists `/belanja` only.
+- **Why:** one place to shop is simpler for customers, and pages that differ only by a filter compete with each other in search.
+- **Rejected:** keeping `/anjing` and `/kucing` as landing pages (the client asked for one Belanja), and keeping `/shop` (an English slug next to `/keranjang`, `/produk`, `/kontak`).
+
+### D49 · Login: 5 wrong codes per minute per IP — Accepted, 2026-11-29 (refines D21, D39)
 - **Context:** Iwan wants login capped at 5 wrong tries per minute. D39 allowed 30 code checks per 10 minutes per IP. The 5-wrong-tries burn (D21) only protects one code: someone can request a new code and keep guessing, or guess for many emails from one IP.
 - **Decision:**
   - The `auth-verify` rule in `app/core/limits.py` is now **5 per 60 seconds per client IP, failures only**. It covers `POST /api/v1/auth/verify` for both the customer and admin scope.

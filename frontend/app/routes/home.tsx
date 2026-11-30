@@ -61,7 +61,7 @@ function HomeSections() {
           <h1 className="text-display max-w-3xl text-navy-900">{t.home.title}</h1>
           <p className="mt-5 max-w-xl text-lg text-muted md:text-xl">{t.home.lead}</p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-5">
-            <Link to="/shop" className={primary}>
+            <Link to="/belanja" className={primary}>
               {t.home.cta}
             </Link>
           </div>
@@ -69,8 +69,8 @@ function HomeSections() {
           <ul className="mt-12 grid w-full max-w-3xl gap-3 sm:grid-cols-2">
             {(
               [
-                ["/anjing", t.home.forDog, t.home.forDogLead],
-                ["/kucing", t.home.forCat, t.home.forCatLead],
+                ["/belanja?jenis=dog", t.home.forDog, t.home.forDogLead],
+                ["/belanja?jenis=cat", t.home.forCat, t.home.forCatLead],
               ] as const
             ).map(([to, title, lead]) => (
               <li key={to}>
@@ -93,7 +93,7 @@ function HomeSections() {
           <div className="mb-8 flex items-end justify-between gap-4">
             <h2 className="text-headline text-navy-900">{t.home.featured}</h2>
             <Link
-              to="/shop?sort=best_selling"
+              to="/belanja?sort=best_selling"
               className="min-h-11 py-2 font-medium text-navy-700 underline-offset-4 hover:underline"
             >
               {t.home.seeAll} ›

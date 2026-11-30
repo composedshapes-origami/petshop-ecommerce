@@ -55,7 +55,7 @@ export default function Payment() {
         ) : order.isError || !order.data ? (
           <div role="alert">
             <p className="text-red-700">{p.notFound}</p>
-            <Link to="/shop" className="mt-3 inline-block font-semibold text-navy-900 underline">
+            <Link to="/belanja" className="mt-3 inline-block font-semibold text-navy-900 underline">
               {p.shopAgain}
             </Link>
           </div>
@@ -99,7 +99,7 @@ function StatusPanel({ order }: { order: CustomerOrderRead }) {
           {p.viewOrder}
         </Link>
         <Link
-          to="/shop"
+          to="/belanja"
           className="inline-flex min-h-11 items-center rounded-full border border-navy-900 px-6 font-semibold text-navy-900"
         >
           {p.shopAgain}

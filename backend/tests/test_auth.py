@@ -201,7 +201,7 @@ async def test_wrong_codes_count_down_then_lock(
         }
     fifth = await verify(client, wrong)
     assert fifth.json()["error"]["code"] == "CODE_LOCKED"
-    # 5 wrong codes this minute from this IP: it waits, even with the right code (D48).
+    # 5 wrong codes this minute from this IP: it waits, even with the right code (D49).
     sixth = await verify(client, right)
     assert sixth.status_code == 429
     assert sixth.json()["error"]["code"] == "RATE_LIMITED"

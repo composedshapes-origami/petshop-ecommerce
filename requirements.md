@@ -35,10 +35,10 @@ Language: Bahasa Indonesia by default. Currency: IDR shown as `Rp 125.000`, with
 | ID | Page | Route | Reference | Notes |
 |---|---|---|---|---|
 | P1 | Homepage | `/` | `14-home-variant-b`, `08-home-variant-a` | See section 8 for the sections |
-| P2 | Shop / catalog | `/shop` | `13-shop-list-filters`, `09-collections-grid` | Grid/list toggle, filters, sorting, pagination |
+| P2 | Belanja (shop / catalog) | `/belanja` | `13-shop-list-filters`, `09-collections-grid` | **The one shop page** for dog, cat and "both" products (D48). Pet filter Semua / Anjing / Kucing (`?jenis=dog|cat`); "both" products show under either pet. Grid/list toggle, filters, sorting, pagination. The old `/shop`, `/anjing` and `/kucing` answer 301 here |
 | P3 | Product detail | `/produk/:slug` | `12-product-detail` | Gallery, variants, stock, reviews tab, related products |
-| P4 | Dog category | `/anjing` | `09-collections-grid` | Shop page pre-filtered to `pet_type=dog` |
-| P5 | Cat category | `/kucing` | `09-collections-grid` | Shop page pre-filtered to `pet_type=cat` |
+| P4 | ~~Dog category~~ | ~~`/anjing`~~ | (none) | **Merged into P2** (D48): `/anjing` → 301 `/belanja?jenis=dog` |
+| P5 | ~~Cat category~~ | ~~`/kucing`~~ | (none) | **Merged into P2** (D48): `/kucing` → 301 `/belanja?jenis=cat` |
 | P6 | Cart | `/keranjang` | `15-cart` | Works for guests (R12) |
 | P7 | Checkout | `/checkout` | `10-checkout` | Login required. Indonesian address form, not the template's |
 | P8 | Payment | `/checkout/bayar/:orderId` | (none) | Midtrans Snap. Pending, success and failure states. Offers push notifications for this order's updates (R27) |
@@ -249,12 +249,12 @@ The screenshots are the **Petly** HTML template. Use them for layout, spacing, c
   - Corner radius 12–16 px on cards and full pills on buttons.
   - Hex values are sampled from the screenshots. Final values come from the client's brand, entered by the client in A17 Store branding (D31).
 - **V2 Type.** Rounded heavy display font for headings (Fredoka-like, weight 700) and a clean geometric sans for body text (Jost-like). Load from Google Fonts or self-host. Pick final fonts with the client. The client can switch between allow-listed fonts in A17.
-- **V3 Header:** logo, main nav with dropdowns (default items Home, Tentang Kami, Belanja, Blog, Kontak; editable in A13), language switch (P2), search, account, wishlist, and cart with a count badge. Sticky. On mobile it becomes a hamburger plus cart icon.
+- **V3 Header:** logo, main nav with dropdowns (default items Beranda, Tentang Kami, Belanja, Blog, Kontak; editable in A13). **One Belanja link** to `/belanja`, with no Anjing/Kucing sub-items (D48), language switch (P2), search, account, wishlist, and cart with a count badge. Sticky. On mobile it becomes a hamburger plus cart icon.
 - **V4 Inner page hero:** big centered title, breadcrumb, aqua gradient with a wave (every inner screenshot).
 - **V5 Footer:** dark navy with a faint pet photo overlay. Tagline, logo, social icons, address, email, WhatsApp, and Terms/Privacy/Cookie links. **Drop the "Download For" app-store buttons** since there's no app.
 - **V6 Homepage sections**, in this order (from `14-home-variant-b`, trimmed to scope):
   1. Hero with headline, CTA and pet photo (the photo is uploaded in A11; with none the hero is plain)
-  2. Pet categories: **Anjing and Kucing only**, not the template's birds, fish, hamster and rabbit, plus product-type chips (Treats, Snack, Makanan, Aksesoris)
+  2. Pet categories: **Anjing and Kucing only**, not the template's birds, fish, hamster and rabbit, plus product-type chips (Treats, Snack, Makanan, Aksesoris). The two cards open Belanja with the pet filter (`/belanja?jenis=dog|cat`), not separate pages (D48)
   3. Featured products
   4. Promo banner ("Up to 30% OFF" block)
   5. "Why choose us" (4 cards, rewritten for products: Original, Fast shipping, Secure payment, Responsive CS)
@@ -277,7 +277,7 @@ The screenshots are the **Petly** HTML template. Use them for layout, spacing, c
   - No passwords are stored (R20). Login codes are stored only as an HMAC-SHA256, expire in 10 minutes, work once, and are burned after 5 wrong tries.
   - JWT access token (15 min) plus a rotating refresh token in an httpOnly, Secure, SameSite=Lax cookie.
   - Rate limits on login-code sending (per email: 1 a minute, 5 an hour; per IP: 20 an hour) and voucher check.
-  - **Login: at most 5 wrong codes per minute per IP**, on `/masuk` and `/admin/masuk` alike. After the 5th the IP waits out the minute (`429`), even with the right code. Successful logins don't count (D48).
+  - **Login: at most 5 wrong codes per minute per IP**, on `/masuk` and `/admin/masuk` alike. After the 5th the IP waits out the minute (`429`), even with the right code. Successful logins don't count (D49).
   - Input validated by Pydantic. Admin routes check roles and permissions on the server (D26).
   - Secrets live only in env vars, never in the repo.
   - Dependency audits (`pip-audit`, `bun audit`) in CI, and an OWASP ZAP baseline scan of staging before launch.

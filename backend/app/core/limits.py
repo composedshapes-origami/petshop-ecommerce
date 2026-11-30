@@ -120,7 +120,7 @@ def _reads(prefix: str) -> Callable[[str, str], bool]:
 V1 = "/api/v1"
 # A request counts against the first matching specific rule *and* the global one.
 RULES: tuple[Rule, ...] = (
-    # 5 wrong login codes a minute per IP, across codes and emails (D48). Each code
+    # 5 wrong login codes a minute per IP, across codes and emails (D49). Each code
     # also burns after 5 wrong tries (D21). A successful login doesn't count.
     Rule("auth-verify", 5, 60, _post(f"{V1}/auth/verify"), failures_only=True),
     Rule("auth-refresh", 60, 60, _post(f"{V1}/auth/(refresh|logout)")),

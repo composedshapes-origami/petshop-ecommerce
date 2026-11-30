@@ -67,7 +67,7 @@ export function SearchOverlay() {
               e.preventDefault();
               if (q.length < 1) return;
               close();
-              void navigate(`/shop?q=${encodeURIComponent(q)}`);
+              void navigate(`/belanja?q=${encodeURIComponent(q)}`);
             }}
           >
             <input
@@ -131,7 +131,7 @@ export function SearchOverlay() {
                   </ul>
                   {data.total > data.items.length ? (
                     <Link
-                      to={`/shop?q=${encodeURIComponent(q)}`}
+                      to={`/belanja?q=${encodeURIComponent(q)}`}
                       onClick={close}
                       className="mt-2 inline-block min-h-11 font-medium underline"
                     >
