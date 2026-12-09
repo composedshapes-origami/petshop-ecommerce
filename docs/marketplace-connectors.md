@@ -8,8 +8,15 @@ The admin's **Kanal & Stok** page (A19) connects the shop to TikTok Shop, Shopee
 
 1. **Register an app** on the platform's developer programme, in the client's name (N8). Approval can take weeks.
 2. **Register the callback URL**, the same for every OAuth platform:
-   `https://<shop domain>/api/v1/marketplace/callback`
-   It goes through the shop's own domain (the frontend's `/api` proxy, D34). Shopee only asks for the domain.
+   `https://<shop domain>/api/v1/marketplace/callback`, today `https://www.elpoly.com/api/v1/marketplace/callback`.
+   It goes through the shop's own domain (the frontend's `/api` proxy, D34), so it must be the domain in `APP_URL`, not `api.elpoly.com`.
+
+   **Shopee** asks for a domain, not the full URL, and it lives on the app, not behind "Get Access":
+   - "Get Access" / "Get Access Now" on open.shopee.com is for signing up as a developer and getting into the Console. It doesn't ask for any URL.
+   - After that: **Console → App List → your app → Edit**. Fill **Test Redirect URL Domain** with `https://www.elpoly.com` and save. Use the app's **Test Partner ID** and **Test API Partner Key** with `MARKETPLACE_SANDBOX=true`.
+   - For real shops: press **Go Live** on the same app page, fill **Live Redirect URL Domain** with `https://www.elpoly.com`, and wait for Shopee's review. The **Live Partner ID** and **Live API Partner Key** then appear on the app page; use them with `MARKETPLACE_SANDBOX` empty or `false`. Test and live keys don't mix.
+   - Shopee refuses an authorisation whose redirect isn't on the registered domain. Our redirect is `https://www.elpoly.com/api/v1/marketplace/callback?state=…`, which matches.
+   - These labels come from integration guides, not Shopee's own docs; if your Console names them differently, look for the redirect domain on the app's edit page.
 3. **Set the keys** on the backend (`.env`, or Render → petshop-backend → Environment):
 
    | Setting | What |
