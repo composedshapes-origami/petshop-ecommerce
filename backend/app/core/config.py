@@ -33,7 +33,8 @@ _PASTED_KEYS = (
 class Settings(BaseSettings):
     """All runtime configuration. Every field is an env var (see .env.example)."""
 
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    # hide_input_in_errors: a refused setting must not print the other values (keys) to logs.
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore", hide_input_in_errors=True)
 
     app_env: Literal["development", "test", "production"] = "development"
     app_name: str = "Petshop API"

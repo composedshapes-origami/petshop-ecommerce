@@ -163,3 +163,13 @@ async def test_preflight_refuses_unlisted_headers(api: httpx.AsyncClient) -> Non
         },
     )
     assert r.status_code == 400
+
+
+def test_refused_settings_dont_echo_values() -> None:
+    """A refused production config logs the reason, never the other values (keys included)."""
+    with pytest.raises(ValidationError) as caught:
+        prod(payment_gateway="fake", midtrans_server_key="SB-Mid-server-rahasia")
+    message = str(caught.value)
+    assert "can't be fake in production" in message
+    assert "SB-Mid-server-rahasia" not in message
+    assert STRONG not in message
