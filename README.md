@@ -58,7 +58,7 @@ Log in at `/admin/masuk` with `SUPERADMIN_EMAIL`. The code is in Mailpit. Withou
 docker compose -f compose.yaml -f compose.prod.yaml up -d --build
 ```
 
-`migrate` runs `alembic upgrade head` first; the backend and worker start only if it succeeds. The backend, worker and migrate share one production environment. Uploaded images live on the `media` volume and Caddy serves them at `https://DOMAIN/media`, the same setup as the Render Disk (D43). No S3 needed.
+`migrate` runs `alembic upgrade head` and `media-init` hands the `media` volume to the app user first; the backend and worker start only if both succeed. Production always uses Midtrans and KiriminAja (`PAYMENT_GATEWAY`/`SHIPPING_PROVIDER` are pinned) and SMTP with STARTTLS (`SMTP_STARTTLS=false` in `.env` turns it off). Use a hex `POSTGRES_PASSWORD` (`openssl rand -hex 32`): `/ @ # ? :` break the database URL. If the SMTP provider restricts sending IPs (Brevo "Authorised IPs"), add the server's IP. The backend, worker and migrate share one production environment. Uploaded images live on the `media` volume and Caddy serves them at `https://DOMAIN/media`, the same setup as the Render Disk (D43). No S3 needed.
 
 Caddy gets the HTTPS certificate automatically. Backups run nightly at 02:00 WIB: the database dump plus a `media-*.tar.gz` of the images.
 

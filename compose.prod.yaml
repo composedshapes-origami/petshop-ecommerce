@@ -18,6 +18,11 @@ x-backend-prod-env: &backend-prod-env
   PROXY_SECRET: ${PROXY_SECRET:?set PROXY_SECRET in .env}
   SMTP_HOST: ${SMTP_HOST:?set SMTP_HOST in .env}
   SMTP_PORT: ${SMTP_PORT:-587}
+  # compose.yaml hard-codes Mailpit's plain SMTP; a real relay (Brevo) refuses login without TLS.
+  SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+  # compose.yaml defaults both to the fakes, which production refuses to start with.
+  PAYMENT_GATEWAY: midtrans
+  SHIPPING_PROVIDER: kiriminaja
   # Images on the `media` volume, served at https://DOMAIN/media (D43, as render.yaml).
   STORAGE_BACKEND: local
   MEDIA_DIR: /var/data/media
@@ -43,6 +48,15 @@ services:
       db: { condition: service_healthy }
     restart: "no"
 
+  # A fresh `media` volume is root-owned when another service (backup) mounts it
+  # first, and the backend (user `app`) then refuses to start. Hand it over on every `up`.
+  media-init:
+    build: { context: ./backend, target: base }
+    user: root
+    command: chown -R app /var/data/media
+    volumes: [media:/var/data/media]
+    restart: "no"
+
   backend:
     build: { context: ./backend, target: base }
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2 --no-proxy-headers
@@ -50,6 +64,7 @@ services:
     depends_on: !override
       db: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
+      media-init: { condition: service_completed_successfully }
     ports: !reset []
     volumes: !override [media:/var/data/media]
     restart: unless-stopped
