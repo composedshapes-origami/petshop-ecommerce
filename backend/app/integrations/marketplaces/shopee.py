@@ -42,7 +42,9 @@ from app.integrations.marketplaces.base import (
 )
 
 PRODUCTION = "https://partner.shopeemobile.com"
-SANDBOX = "https://partner.test-stable.shopeemobile.com"
+SANDBOX = "https://openplatform.sandbox.test-stable.shopee.sg"
+"""Shopee's current sandbox. Test keys from today's Console answer `error_sign` on the old
+partner.test-stable.shopeemobile.com host (seen live 2026-12-17)."""
 MAX_WINDOW = timedelta(days=15)
 """get_order_list accepts at most 15 days per call."""
 REFRESH_LIFETIME = timedelta(days=30)
