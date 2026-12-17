@@ -102,7 +102,7 @@ async def test_shopee_signs_and_connects() -> None:
     ch = shopee(rec, connected=False)
     url = urlsplit(ch.authorize_url("st4te", "https://toko.id/api/v1/marketplace/callback"))
     q = {k: v[0] for k, v in parse_qs(url.query).items()}
-    assert url.netloc == "partner.test-stable.shopeemobile.com"
+    assert url.netloc == "openplatform.sandbox.test-stable.shopee.sg"
     assert q["sign"] == shopee_sign(f"1001/api/v2/shop/auth_partner{q['timestamp']}")
     assert q["redirect"] == "https://toko.id/api/v1/marketplace/callback?state=st4te"
 
