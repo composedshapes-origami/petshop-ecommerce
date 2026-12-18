@@ -489,9 +489,56 @@ async def import_platform(
             session.add(row)
         row.platform_item_id, row.name = listing.platform_item_id, listing.name[:255]
         row.listed_stock, row.synced_at = listing.stock, now
+    await session.flush()
+    await auto_map(session, platform, counts)
     conn.orders_synced_until = newest or now
     conn.last_sync_at, conn.last_error, conn.updated_at = now, None, now
     await session.flush()
+
+
+async def auto_map(session: AsyncSession, platform: str, counts: _Counts) -> int:
+    """Link each unmapped platform SKU that equals one of our SKUs exactly (spaces trimmed).
+
+    Skipped, for the admin to map by hand: a variant already linked to another SKU on this
+    platform, a deleted variant, and one at 0 stock while the platform still lists stock,
+    because mapping makes ours the truth (D9) and the next push would sell it out there.
+    """
+    unmapped = (
+        await session.exec(
+            select(MarketplaceListing).where(
+                MarketplaceListing.platform == platform,
+                col(MarketplaceListing.variant_id).is_(None),
+                col(MarketplaceListing.platform_sku).is_not(None),
+            )
+        )
+    ).all()
+    by_sku = {(r.platform_sku or "").strip(): r for r in unmapped if (r.platform_sku or "").strip()}
+    if not by_sku:
+        return 0
+    variants = (
+        await session.exec(
+            select(ProductVariant).where(
+                col(ProductVariant.sku).in_(list(by_sku)),
+                col(ProductVariant.deleted_at).is_(None),
+            )
+        )
+    ).all()
+    taken = set((await _mapping(session, platform)).values())
+    linked = 0
+    for v in variants:
+        row = by_sku[v.sku]
+        if v.id in taken or (v.stock == 0 and (row.listed_stock or 0) > 0):
+            continue
+        _, applied = await set_mapping(session, platform, row.platform_sku or "", v.id)
+        taken.add(v.id)
+        counts.sold += applied.sold
+        counts.returned += applied.returned
+        counts.short += applied.short
+        counts.touched |= applied.touched
+        linked += 1
+    if linked:
+        log.info("marketplace %s: %d SKU dipetakan otomatis", platform, linked)
+    return linked
 
 
 async def push_platform(
