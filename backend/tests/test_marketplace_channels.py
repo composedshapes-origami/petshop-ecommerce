@@ -240,6 +240,46 @@ async def test_orders_take_our_stock_and_balance_goes_out(
 
 
 @pytest.mark.db
+async def test_sync_maps_skus_that_equal_ours(
+    client: httpx.AsyncClient, session: AsyncSession, fakes: dict[str, FakeMarketplaceChannel]
+) -> None:
+    owner = await superadmin(session)
+    h = bearer(owner)
+    _, (a, b, z, taken) = await product(
+        session,
+        "Snack",
+        [("SNK-A", 20_000, 7), ("SNK-B", 20_000, 4), ("SNK-Z", 20_000, 0), ("SNK-T", 20_000, 5)],
+    )
+    shopee = fakes["shopee"]
+    shopee.add_listing(" SNK-A ", 3)  # equal once trimmed: mapped, ours (7) goes out
+    shopee.add_listing("SNK-Z", 9)  # ours is 0 while Shopee sells 9: left for a person
+    shopee.add_listing("snk-b", 4)  # case differs: not the same SKU
+    shopee.add_listing("OTHER-1", 2)  # SNK-T is already linked to it by hand
+    shopee.add_listing("SNK-T", 2)
+    await connect(client, h, "shopee")
+    res = await client.put(
+        f"{API}/listings/mapping",
+        json={"platform": "shopee", "platform_sku": "OTHER-1", "variant_id": str(taken.id)},
+        headers=h,
+    )
+    assert res.status_code == 200, res.text
+    # A sale that arrived before the SKU was mapped takes stock as soon as it is.
+    shopee.add_order("2512180001", [("SNK-B", 1, 20_000)])
+    await client.post(f"{API}/sync", headers=h)
+
+    res = await client.get(f"{API}/listings", headers=h)
+    mapped = {x["platform_sku"]: x["sku"] for x in res.json()["items"]}
+    assert mapped[" SNK-A "] == "SNK-A"
+    assert mapped["SNK-B"] == "SNK-B"  # remembered from the order, then matched
+    assert mapped["SNK-Z"] is None and mapped["snk-b"] is None and mapped["SNK-T"] is None
+    assert mapped["OTHER-1"] == "SNK-T"
+    assert await _stock(session, b) == 3
+    assert (" SNK-A ", 7) in shopee.pushed
+    assert not any(sku == "SNK-Z" for sku, _ in shopee.pushed)
+    assert await _stock(session, a) == 7 and await _stock(session, z) == 0
+
+
+@pytest.mark.db
 async def test_failing_platform_doesnt_stop_the_others(
     client: httpx.AsyncClient,
     session: AsyncSession,
