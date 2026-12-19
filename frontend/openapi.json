@@ -13935,6 +13935,82 @@
         ]
       }
     },
+    "/api/v1/admin/marketplace/listings/import-products": {
+      "post": {
+        "tags": [
+          "admin-marketplace"
+        ],
+        "summary": "Make draft products from a platform's unmapped SKUs and map them",
+        "operationId": "admin-marketplace_import_products",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportProductsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportProductsResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/marketplace/stock": {
       "get": {
         "tags": [
@@ -21170,6 +21246,72 @@
         ],
         "title": "HomeContent",
         "description": "What the Beranda (homepage) needs from A11 besides banners, products and posts."
+      },
+      "ImportProductsIn": {
+        "properties": {
+          "platform": {
+            "type": "string",
+            "enum": [
+              "tiktok_shop",
+              "shopee",
+              "tokopedia",
+              "blibli",
+              "lazada"
+            ],
+            "title": "Platform"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "platform"
+        ],
+        "title": "ImportProductsIn"
+      },
+      "ImportProductsResult": {
+        "properties": {
+          "products": {
+            "type": "integer",
+            "title": "Products"
+          },
+          "variants": {
+            "type": "integer",
+            "title": "Variants"
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/ImportSkippedRead"
+            },
+            "type": "array",
+            "title": "Skipped"
+          }
+        },
+        "type": "object",
+        "required": [
+          "products",
+          "variants",
+          "skipped"
+        ],
+        "title": "ImportProductsResult",
+        "description": "Draft products made from a platform's unmapped SKUs, each SKU mapped to its variant."
+      },
+      "ImportSkippedRead": {
+        "properties": {
+          "platform_sku": {
+            "type": "string",
+            "title": "Platform Sku"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "platform_sku",
+          "reason"
+        ],
+        "title": "ImportSkippedRead"
       },
       "InventoryItem": {
         "properties": {

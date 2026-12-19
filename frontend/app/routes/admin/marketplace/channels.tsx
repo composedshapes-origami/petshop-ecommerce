@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 
-import type { ChannelRead, ListingRead, StockRow } from "~/api/generated/api";
+import type { ChannelRead, ImportProductsResult, ListingRead, StockRow } from "~/api/generated/api";
 import { errorMessage } from "~/api/queries/admin/common";
 import {
   useChannels,
@@ -9,6 +9,7 @@ import {
   useStartConnect,
   useDailySales,
   useFakeOrder,
+  useImportProducts,
   useListings,
   useMarketplaceOrders,
   useMarketplaceSettings,
@@ -837,8 +838,48 @@ function MappingTab({ f, set }: { f: Filters; set: SetFilters }) {
     }),
   );
   const [map, setMap] = useState<ListingRead | null>(null);
+  const importProducts = useImportProducts();
+  const [imported, setImported] = useState<ImportProductsResult | null>(null);
+  const platform = isPlatform(f.platform) ? f.platform : null;
   return (
     <Panel>
+      {can("marketplace", "update") && can("products", "create") ? (
+        <div className="mb-4 rounded-lg border border-zinc-200 bg-zinc-50 p-3 text-sm text-zinc-700">
+          {platform ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="min-w-0 flex-1">
+                Belum punya produknya di toko? Setiap SKU {PLATFORM_LABELS[platform]} yang belum
+                dipetakan dibuat jadi produk <strong>draf</strong> (nama, harga, stok dari{" "}
+                {PLATFORM_LABELS[platform]}, berat sementara 1 kg) lalu langsung dipetakan. Lengkapi
+                foto, kategori, deskripsi dan berat sebelum produk diaktifkan.
+              </p>
+              <ConfirmButton
+                size="sm"
+                variant="primary"
+                label={`Buat produk dari ${PLATFORM_LABELS[platform]}`}
+                title={`Buat produk dari ${PLATFORM_LABELS[platform]}?`}
+                body={`Stok awal tiap varian sama dengan stok di ${PLATFORM_LABELS[platform]} sekarang. Setelah ini stok toko yang berlaku dan dikirim ke ${PLATFORM_LABELS[platform]} setiap sinkron, jadi hitung ulang stok gudang setelahnya.`}
+                confirmLabel="Buat produk draf"
+                onConfirm={async () => setImported(await importProducts.mutateAsync(platform))}
+              />
+            </div>
+          ) : (
+            <p>Pilih satu platform di filter untuk membuat produk draf dari SKU-nya.</p>
+          )}
+          {imported?.skipped.length ? (
+            <div className="mt-3">
+              <p className="font-medium">Dilewati ({imported.skipped.length}):</p>
+              <ul className="mt-1 list-disc pl-5 text-xs">
+                {imported.skipped.map((x) => (
+                  <li key={x.platform_sku}>
+                    <code>{x.platform_sku}</code>: {x.reason}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
       <Toolbar>
         <SearchBox
           value={f.q}

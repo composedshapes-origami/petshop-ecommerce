@@ -6,14 +6,15 @@ from urllib.parse import urlsplit
 
 import httpx
 import pytest
-from sqlmodel import select
+from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.core.config import get_settings
 from app.integrations import marketplaces
+from app.integrations.marketplaces import ChannelListing
 from app.integrations.marketplaces.fake import FakeMarketplaceChannel
 from app.models.activity import AdminActivity
-from app.models.catalog import ProductVariant, StockMovement
+from app.models.catalog import Product, ProductVariant, StockMovement
 from app.models.marketplace import MarketplaceConnection, MarketplaceOrder
 from app.services import retention
 from app.services.marketplace import forecast
@@ -448,3 +449,78 @@ async def test_tokens_are_refreshed_before_and_after_expiry(
     assert not res["ok"]
     await session.refresh(conn)
     assert conn.status == "expired"
+
+
+@pytest.mark.db
+async def test_draft_products_from_platform_listings(
+    client: httpx.AsyncClient, session: AsyncSession, fakes: dict[str, FakeMarketplaceChannel]
+) -> None:
+    owner = await superadmin(session)
+    h = bearer(owner)
+    await product(session, "Lama", [("EXIST-1", 10_000, 0)])
+    shopee = fakes["shopee"]
+    listings = {  # one item with two models, one plain item, a SKU that's ours, an odd SKU
+        "MULTI-A": ChannelListing("MULTI-A", "500:1", "Snack Kucing", 8, 25_000),
+        "MULTI-B": ChannelListing("MULTI-B", "500:2", "Snack Kucing", 3, 27_000),
+        "SOLO": ChannelListing("SOLO", "600:0", "Pasir Wangi", 5, 90_000),
+        "exist-1": ChannelListing("exist-1", "700:0", "Lama", 4, 10_000),
+        "pk 1/kg": ChannelListing("pk 1/kg", "800:0", "Pakan", 2, None),
+    }
+    shopee._listings.update(listings)  # pyright: ignore[reportPrivateUsage]
+    await connect(client, h, "shopee")
+    # Shopee already took 2 for an order that came in before anything was mapped.
+    shopee.add_order("2512190001", [("MULTI-A", 2, 25_000)])
+    shopee._listings["MULTI-A"] = listings["MULTI-A"]  # pyright: ignore[reportPrivateUsage]
+    await client.post(f"{API}/sync", headers=h)
+
+    staffer = await staff(session, {"marketplace": ["list", "update"]})
+    res = await client.post(
+        f"{API}/listings/import-products", json={"platform": "shopee"}, headers=bearer(staffer)
+    )
+    assert res.status_code == 403  # making products needs products/create too
+
+    res = await client.post(
+        f"{API}/listings/import-products", json={"platform": "shopee"}, headers=h
+    )
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert (body["products"], body["variants"]) == (3, 4)
+    assert body["skipped"] == [
+        {"platform_sku": "exist-1", "reason": "SKU EXIST-1 sudah ada di toko"}
+    ]
+
+    ours = ["MULTI-A", "MULTI-B", "SOLO", "PK-1-KG"]
+    variants = {
+        v.sku: v
+        for v in (
+            await session.exec(
+                select(ProductVariant).where(
+                    col(ProductVariant.sku).in_(["MULTI-A", "MULTI-B", "SOLO", "PK-1-KG"])
+                )
+            )
+        ).all()
+    }
+    assert set(variants) == set(ours)
+    assert variants["MULTI-A"].product_id == variants["MULTI-B"].product_id
+    # Shopee's 8 is after the order; we end at 8 too, not 6.
+    assert await _stock(session, variants["MULTI-A"]) == 8
+    assert await _stock(session, variants["SOLO"]) == 5
+    assert variants["MULTI-B"].price == 27_000 and variants["PK-1-KG"].price == 0
+    assert variants["SOLO"].name == "Default" and variants["MULTI-A"].name == "MULTI-A"
+    products = (
+        await session.exec(
+            select(Product).where(col(Product.id).in_([v.product_id for v in variants.values()]))
+        )
+    ).all()
+    assert {p.name for p in products} == {"Snack Kucing", "Pasir Wangi", "Pakan"}
+    assert not any(p.is_active for p in products)  # drafts never reach the shop
+
+    res = await client.get(f"{API}/listings", params={"mapped": False}, headers=h)
+    assert [x["platform_sku"] for x in res.json()["items"]] == ["exist-1"]
+    # Nothing left to import a second time; the next sync pushes nothing new.
+    again = await client.post(
+        f"{API}/listings/import-products", json={"platform": "shopee"}, headers=h
+    )
+    assert again.json()["products"] == 0
+    await client.post(f"{API}/sync", headers=h)
+    assert not any(sku in {"MULTI-A", "SOLO"} for sku, _ in shopee.pushed)

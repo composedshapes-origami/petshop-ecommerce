@@ -1783,6 +1783,33 @@ export interface HomeContent {
   hero_alt: string;
 }
 
+/** ImportProductsIn */
+export interface ImportProductsIn {
+  /** Platform */
+  platform: "tiktok_shop" | "shopee" | "tokopedia" | "blibli" | "lazada";
+}
+
+/**
+ * ImportProductsResult
+ * Draft products made from a platform's unmapped SKUs, each SKU mapped to its variant.
+ */
+export interface ImportProductsResult {
+  /** Products */
+  products: number;
+  /** Variants */
+  variants: number;
+  /** Skipped */
+  skipped: ImportSkippedRead[];
+}
+
+/** ImportSkippedRead */
+export interface ImportSkippedRead {
+  /** Platform Sku */
+  platform_sku: string;
+  /** Reason */
+  reason: string;
+}
+
 /** InventoryItem */
 export interface InventoryItem {
   /**
@@ -10041,6 +10068,29 @@ export class Api<
       this.request<SyncResult, ErrorResponse>({
         path: `/api/v1/admin/marketplace/listings/mapping`,
         method: "PUT",
+        body: data,
+        secure: true,
+        type: ContentType.Json,
+        format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags admin-marketplace
+     * @name AdminMarketplaceImportProducts
+     * @summary Make draft products from a platform's unmapped SKUs and map them
+     * @request POST:/api/v1/admin/marketplace/listings/import-products
+     * @secure
+     */
+    adminMarketplaceImportProducts: (
+      data: ImportProductsIn,
+      params: RequestParams = {},
+    ) =>
+      this.request<ImportProductsResult, ErrorResponse>({
+        path: `/api/v1/admin/marketplace/listings/import-products`,
+        method: "POST",
         body: data,
         secure: true,
         type: ContentType.Json,

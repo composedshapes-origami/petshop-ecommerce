@@ -142,6 +142,18 @@ export const useSetMapping = () =>
     ok: "Pemetaan SKU disimpan.",
   });
 
+export const useImportProducts = () =>
+  useAdminMutation(
+    (platform: Platform) => api.adminMarketplace.adminMarketplaceImportProducts({ platform }),
+    {
+      invalidate: [...afterSync.invalidate, adminKey("products")],
+      ok: (r) =>
+        r.products
+          ? `${r.products} produk draf (${r.variants} SKU) dibuat dan dipetakan.`
+          : "Tidak ada SKU yang bisa dibuat jadi produk.",
+    },
+  );
+
 export const useStockRows = (f: AdminMarketplaceListStockParams) =>
   useAdminQuery(channelKeys.stock(f), () =>
     api.adminMarketplace.adminMarketplaceListStock(clean(f)),
