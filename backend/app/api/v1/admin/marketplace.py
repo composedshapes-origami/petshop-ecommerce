@@ -29,6 +29,9 @@ from app.schemas.marketplace import (
     DailySales,
     DailySalesParams,
     FakeOrderIn,
+    ImportProductsIn,
+    ImportProductsResult,
+    ImportSkippedRead,
     ListingFilters,
     ListingRead,
     MappingIn,
@@ -50,6 +53,7 @@ router = admin_router("/marketplace", "admin-marketplace")
 CanList = Annotated[User, Depends(require_permission("marketplace", "list"))]
 CanView = Annotated[User, Depends(require_permission("marketplace", "view"))]
 CanUpdate = Annotated[User, Depends(require_permission("marketplace", "update"))]
+CanCreateProducts = Annotated[User, Depends(require_permission("products", "create"))]
 
 
 async def _superadmin(session: SessionDep, user: User) -> None:
@@ -204,6 +208,38 @@ async def set_mapping(
                 platform=body.platform, ok=True, units_sold=counts.sold, units_short=counts.short
             )
         ]
+    )
+
+
+@router.post(
+    "/listings/import-products",
+    response_model=ImportProductsResult,
+    status_code=200,
+    summary="Make draft products from a platform's unmapped SKUs and map them",
+    name="import_products",
+)
+async def import_products(
+    session: SessionDep,
+    _: CanCreateProducts,
+    user: CanUpdate,
+    audit: AuditDep,
+    body: ImportProductsIn,
+) -> ImportProductsResult:
+    result = await svc.import_products(session, body.platform, user.id)
+    audit.record(
+        "marketplace_listing",
+        None,
+        platform=body.platform,
+        products=result.products,
+        variants=result.variants,
+        skipped=len(result.skipped),
+    )
+    return ImportProductsResult(
+        products=result.products,
+        variants=result.variants,
+        skipped=[
+            ImportSkippedRead(platform_sku=x.platform_sku, reason=x.reason) for x in result.skipped
+        ],
     )
 
 

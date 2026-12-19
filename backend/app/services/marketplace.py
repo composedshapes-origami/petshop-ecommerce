@@ -17,6 +17,7 @@ endpoint, which commit per platform.
 
 import hashlib
 import logging
+import re
 import secrets
 import uuid
 from collections.abc import Callable
@@ -54,6 +55,7 @@ from app.models.marketplace import (
     MarketplaceOrderItem,
     MarketplaceSettings,
 )
+from app.schemas.catalog import ProductCreate, VariantCreate
 from app.schemas.marketplace import (
     ChannelRead,
     DailySales,
@@ -66,7 +68,7 @@ from app.schemas.marketplace import (
     StockRow,
     SyncPlatformResult,
 )
-from app.services import push
+from app.services import catalog, push
 from app.services import stock as stock_service
 from app.services.reports import WIB, sales_by_variant, sales_daily, today_wib, wib_range
 from app.services.stock import StockChange
@@ -489,6 +491,8 @@ async def import_platform(
             session.add(row)
         row.platform_item_id, row.name = listing.platform_item_id, listing.name[:255]
         row.listed_stock, row.synced_at = listing.stock, now
+        if listing.price is not None:
+            row.listed_price = listing.price
     await session.flush()
     await auto_map(session, platform, counts)
     conn.orders_synced_until = newest or now
@@ -804,6 +808,131 @@ async def set_mapping(
             await _reconcile_item(session, order, item, counts)
         await session.flush()
     return before, counts
+
+
+# ---------------------------------------------------------------- products from platform listings
+
+PLACEHOLDER_WEIGHT_GRAMS = 1000
+"""Platforms don't send weight with a listing; staff set the real one before activating."""
+_SKU_BAD = re.compile(r"[^A-Za-z0-9._-]+")
+
+
+@dataclass
+class ImportSkipped:
+    platform_sku: str
+    reason: str
+
+
+@dataclass
+class ImportResult:
+    products: int = 0
+    variants: int = 0
+    skipped: list[ImportSkipped] = field(default_factory=lambda: list[ImportSkipped]())
+
+
+def our_sku(platform_sku: str, platform_item_id: str | None) -> str:
+    """A platform SKU as one of ours: ours allow only letters, digits, `.`, `_` and `-`, upper case.
+    A listing with no SKU of its own (the platform's ids instead) gets one from those ids."""
+    sku = _SKU_BAD.sub("-", platform_sku.strip()).strip("-").upper()
+    if not sku or platform_sku == platform_item_id:
+        sku = "MP-" + _SKU_BAD.sub("-", platform_item_id or platform_sku).strip("-").upper()
+    return sku[:64]
+
+
+async def import_products(session: AsyncSession, platform: str, user_id: uuid.UUID) -> ImportResult:
+    """Every unmapped SKU of a platform becomes a variant of a new **draft** product, mapped.
+
+    One product per platform item, one variant per platform SKU, with the platform's name and
+    price and a placeholder weight. Opening stock is the platform's stock plus the units of
+    orders already waiting for that SKU: mapping then takes those units again, so we end at
+    exactly what the platform shows (it took them when the orders came in).
+    """
+    result = ImportResult()
+    rows = (
+        await session.exec(
+            select(MarketplaceListing)
+            .where(
+                MarketplaceListing.platform == platform,
+                col(MarketplaceListing.variant_id).is_(None),
+                col(MarketplaceListing.platform_sku).is_not(None),
+            )
+            .order_by(col(MarketplaceListing.name), col(MarketplaceListing.platform_sku))
+        )
+    ).all()
+    if not rows:
+        return result
+    waiting = dict(
+        (
+            await session.exec(
+                select(MarketplaceOrderItem.platform_sku, func.sum(MarketplaceOrderItem.quantity))
+                .join(
+                    MarketplaceOrder, col(MarketplaceOrder.id) == col(MarketplaceOrderItem.order_id)
+                )
+                .where(
+                    MarketplaceOrder.platform == platform,
+                    col(MarketplaceOrderItem.variant_id).is_(None),
+                    col(MarketplaceOrder.status).not_in(RETURNED),
+                )
+                .group_by(col(MarketplaceOrderItem.platform_sku))
+            )
+        ).all()
+    )
+    taken = set(
+        (
+            await session.exec(
+                select(ProductVariant.sku).where(
+                    col(ProductVariant.sku).in_(
+                        [our_sku(r.platform_sku or "", r.platform_item_id) for r in rows]
+                    )
+                )
+            )
+        ).all()
+    )
+    groups: dict[str, list[tuple[MarketplaceListing, str]]] = {}
+    for r in rows:
+        raw = r.platform_sku or ""
+        sku = our_sku(raw, r.platform_item_id)
+        if sku in taken:
+            result.skipped.append(ImportSkipped(raw, f"SKU {sku} sudah ada di toko"))
+            continue
+        taken.add(sku)
+        item = (r.platform_item_id or raw).split(":")[0]
+        groups.setdefault(item, []).append((r, sku))
+    for listings in groups.values():
+        first = listings[0][0]
+        name = (first.name or first.platform_sku or "Produk").strip()[:160] or "Produk"
+        keep, extra = listings[:50], listings[50:]
+        for r, _ in extra:
+            result.skipped.append(ImportSkipped(r.platform_sku or "", "lebih dari 50 varian"))
+        body = ProductCreate(
+            name=name,
+            is_active=False,
+            variants=[
+                VariantCreate(
+                    sku=sku,
+                    name="Default" if len(keep) == 1 else (r.platform_sku or sku)[:80],
+                    price=max(r.listed_price or 0, 0),
+                    weight_grams=PLACEHOLDER_WEIGHT_GRAMS,
+                    stock=max(r.listed_stock or 0, 0) + int(waiting.get(r.platform_sku or "") or 0),
+                    position=i,
+                )
+                for i, (r, sku) in enumerate(keep)
+            ],
+        )
+        product = await catalog.create_product(session, body, user_id)
+        variants = {
+            v.sku: v
+            for v in (
+                await session.exec(
+                    select(ProductVariant).where(ProductVariant.product_id == product.id)
+                )
+            ).all()
+        }
+        for r, sku in keep:
+            await set_mapping(session, platform, r.platform_sku or "", variants[sku].id)
+        result.products += 1
+        result.variants += len(keep)
+    return result
 
 
 # ---------------------------------------------------------------- stock balance + replenishment

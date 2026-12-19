@@ -287,6 +287,25 @@ class MappingIn(BaseModel):
     """None removes the mapping (stock already taken stays taken)."""
 
 
+class ImportProductsIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    platform: Platform
+
+
+class ImportSkippedRead(BaseModel):
+    platform_sku: str
+    reason: str
+
+
+class ImportProductsResult(BaseModel):
+    """Draft products made from a platform's unmapped SKUs, each SKU mapped to its variant."""
+
+    products: int
+    variants: int
+    skipped: list[ImportSkippedRead]
+
+
 class PlatformStock(BaseModel):
     platform: Platform
     platform_sku: str | None
